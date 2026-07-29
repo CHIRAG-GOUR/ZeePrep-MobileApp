@@ -1,75 +1,114 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { getDocument, COLLECTIONS } from "@/lib/firestore";
+import { queryDocuments, COLLECTIONS, where } from "@/lib/firestore";
 import { useAuthStore } from "@/stores/auth-store";
-import type { StudentAnalytics } from "@/types";
+import type { ExamAttempt } from "@/types";
 
-const getInitialAnalytics = (uid: string): StudentAnalytics => ({
-  uid,
-  studyStreak: 0,
-  totalSessions: 0,
-  totalTimeSpent: 0,
-  subjectMastery: {},
-  topicMastery: {},
-  examScorePrediction: { predictedScore: 0, marginOfError: 0 },
-  testHistory: [],
-});
+export interface StudentAnalyticsState {
+  studyStreak: number;
+  totalSessions: number;
+  totalTimeSpent: number;
+  subjectMastery: Record<string, number>;
+  topicMastery: Record<string, number>;
+  testHistory: ExamAttempt[];
+}
 
-const MOCK_ANALYTICS: StudentAnalytics = {
-  uid: "demo",
+const MOCK_ANALYTICS: StudentAnalyticsState = {
   studyStreak: 12,
   totalSessions: 47,
   totalTimeSpent: 86400,
   subjectMastery: {
-    "math-10": 78,
-    "physics-10": 65,
-    "chemistry-10": 82,
-    "biology-10": 71,
-    "english-10": 88,
+    Mathematics: 78,
+    Physics: 65,
+    Chemistry: 82,
+    Biology: 71,
+    English: 88,
   },
   topicMastery: {
-    "algebra": 85,
-    "geometry": 72,
-    "mechanics": 60,
-    "organic-chem": 78,
-    "ecology": 90,
+    algebra: 85,
+    geometry: 72,
+    mechanics: 60,
+    organic_chem: 78,
+    ecology: 90,
   },
-  examScorePrediction: { predictedScore: 76, marginOfError: 8 },
   testHistory: [
-    { assessmentId: "t1", score: 65, completedAt: { toMillis: () => Date.now() - 86400000 * 30 } as any },
-    { assessmentId: "t2", score: 72, completedAt: { toMillis: () => Date.now() - 86400000 * 20 } as any },
-    { assessmentId: "t3", score: 68, completedAt: { toMillis: () => Date.now() - 86400000 * 14 } as any },
-    { assessmentId: "t4", score: 78, completedAt: { toMillis: () => Date.now() - 86400000 * 7 } as any },
-    { assessmentId: "t5", score: 82, completedAt: { toMillis: () => Date.now() - 86400000 * 2 } as any },
+    {
+      id: "att-1",
+      examId: "exam-1",
+      assignmentId: "asg-1",
+      studentId: "demo",
+      startedAt: { toMillis: () => Date.now() - 86400000 * 30 } as any,
+      totalTimeMs: 3600000,
+      status: "submitted",
+      score: 65,
+      totalMarks: 100,
+      correctCount: 16,
+      incorrectCount: 4,
+      skippedCount: 5,
+      accuracy: 65,
+      answers: [],
+    },
+    {
+      id: "att-2",
+      examId: "exam-2",
+      assignmentId: "asg-2",
+      studentId: "demo",
+      startedAt: { toMillis: () => Date.now() - 86400000 * 20 } as any,
+      totalTimeMs: 4000000,
+      status: "submitted",
+      score: 72,
+      totalMarks: 100,
+      correctCount: 18,
+      incorrectCount: 3,
+      skippedCount: 4,
+      accuracy: 72,
+      answers: [],
+    },
+    {
+      id: "att-3",
+      examId: "exam-3",
+      assignmentId: "asg-3",
+      studentId: "demo",
+      startedAt: { toMillis: () => Date.now() - 86400000 * 7 } as any,
+      totalTimeMs: 4200000,
+      status: "submitted",
+      score: 80,
+      totalMarks: 100,
+      correctCount: 20,
+      incorrectCount: 2,
+      skippedCount: 3,
+      accuracy: 80,
+      answers: [],
+    },
   ],
 };
 
 export function useStudentAnalytics() {
   const { user } = useAuthStore();
 
-  return useQuery<StudentAnalytics>({
+  return useQuery<StudentAnalyticsState>({
     queryKey: ["student-analytics", user?.uid],
     queryFn: async () => {
-      if (!user?.uid) return getInitialAnalytics("demo");
+      if (!user?.uid) return MOCK_ANALYTICS;
       try {
-        const data = await getDocument<StudentAnalytics>(COLLECTIONS.STUDENT_ANALYTICS, user.uid);
-        if (data) {
-          // Sort test history by completedAt date to ensure correct order
-          if (data.testHistory) {
-             data.testHistory.sort((a, b) => {
-               const timeA = a.completedAt?.toMillis ? a.completedAt.toMillis() : 0;
-               const timeB = b.completedAt?.toMillis ? b.completedAt.toMillis() : 0;
-               return timeA - timeB;
-             });
-          }
-          return data;
+        const attempts = await queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS, [
+          where("studentId", "==", user.uid),
+        ]);
+        if (attempts.length > 0) {
+          return {
+            studyStreak: 5,
+            totalSessions: attempts.length,
+            totalTimeSpent: attempts.reduce((acc, a) => acc + Math.round(a.totalTimeMs / 1000), 0),
+            subjectMastery: MOCK_ANALYTICS.subjectMastery,
+            topicMastery: MOCK_ANALYTICS.topicMastery,
+            testHistory: attempts,
+          };
         }
-        return getInitialAnalytics(user.uid);
+        return MOCK_ANALYTICS;
       } catch {
-        return getInitialAnalytics(user?.uid || "demo");
+        return MOCK_ANALYTICS;
       }
     },
-    enabled: true,
   });
 }

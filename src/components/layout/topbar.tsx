@@ -1,8 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { LogOut, Menu, Bell } from "lucide-react";
+import { LogOut, Menu, Search, GraduationCap, Sun, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -14,12 +14,17 @@ export function Topbar() {
   const router = useRouter();
   const { user, role, logout: logoutStore } = useAuthStore();
   const { setMobileNavOpen } = useUIStore();
+  const [isDarkMode, setIsDarkMode] = useState(false);
 
   const handleLogout = async () => {
     await signOut();
     logoutStore();
     document.cookie = "user_role=; path=/; max-age=0";
     router.push("/login");
+  };
+
+  const toggleTheme = () => {
+    setIsDarkMode((prev) => !prev);
   };
 
   const initials = user?.name
@@ -30,45 +35,56 @@ export function Topbar() {
     .slice(0, 2) || "ZP";
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-glass-border-light bg-[rgba(248,231,201,0.85)] backdrop-blur-xl px-6">
-      <div className="flex items-center gap-4">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 backdrop-blur-md text-slate-800 px-6 shadow-xs">
+      {/* Left section / Global Search */}
+      <div className="flex items-center gap-4 flex-1 max-w-xl">
         <button
           onClick={() => setMobileNavOpen(true)}
-          className="lg:hidden rounded-lg p-2 text-text-on-light-muted hover:bg-white/40"
+          className="lg:hidden rounded-lg p-2 text-slate-400 hover:bg-slate-100"
         >
           <Menu className="h-5 w-5" />
         </button>
-        <div>
-          <h2 className="text-sm font-semibold text-text-on-light">
-            Welcome back, {user?.name?.split(" ")[0] || "User"}
-          </h2>
-          <p className="text-xs text-text-on-light-muted">
-            {new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
-          </p>
+
+        <div className="flex items-center gap-2 text-xs font-bold text-slate-700 shrink-0">
+          <GraduationCap className="h-4 w-4 text-indigo-600" />
+          <span>ZeePrep Platform</span>
+        </div>
+
+        <div className="relative flex-1 hidden md:block">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <input
+            type="text"
+            placeholder="Global search across exams, questions, topics, candidates..."
+            className="w-full h-9 rounded-full bg-slate-100 border border-slate-200 pl-10 pr-4 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100 transition-all"
+          />
         </div>
       </div>
 
+      {/* Right Controls: Theme Toggle & User Menu */}
       <div className="flex items-center gap-3">
-        <motion.button
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          className="relative rounded-xl p-2.5 text-text-on-light-muted hover:bg-white/40 hover:text-ink-deep transition-colors"
+        {/* Theme Toggle Button */}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={toggleTheme}
+          title="Toggle Light/Dark Theme"
+          className="rounded-full text-slate-500 hover:bg-slate-100 hover:text-indigo-600"
         >
-          <Bell className="h-5 w-5" />
-          <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-accent-coral" />
-        </motion.button>
+          {isDarkMode ? <Sun className="h-5 w-5 text-amber-500" /> : <Moon className="h-5 w-5 text-slate-600" />}
+        </Button>
 
-        <div className="flex items-center gap-3 pl-3 border-l border-glass-border-light">
-          <Avatar className="h-9 w-9 border border-champagne-deep">
-            <AvatarFallback className="text-xs bg-gradient-to-br from-ink-deep to-ink-mid text-white font-bold">{initials}</AvatarFallback>
+        {/* User Menu */}
+        <div className="flex items-center gap-3 pl-3 border-l border-slate-200">
+          <Avatar className="h-9 w-9 border-2 border-indigo-600">
+            <AvatarFallback className="text-xs bg-indigo-600 text-white font-black">{initials}</AvatarFallback>
           </Avatar>
-          <div className="hidden sm:block">
-            <p className="text-sm font-semibold text-text-on-light">{user?.name || "User"}</p>
-            <Badge variant="secondary" className="text-[10px] px-2 py-0 uppercase tracking-wider">
+          <div className="hidden sm:block text-left">
+            <p className="text-xs font-extrabold text-slate-900">{user?.name || "User"}</p>
+            <Badge variant="secondary" className="text-[9px] px-1.5 py-0 uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold">
               {role || "student"}
             </Badge>
           </div>
-          <Button variant="ghost" size="icon" onClick={handleLogout} className="text-text-on-light-muted hover:text-accent-coral">
+          <Button variant="ghost" size="icon" onClick={handleLogout} title="Logout" className="text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-full">
             <LogOut className="h-4 w-4" />
           </Button>
         </div>

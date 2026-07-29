@@ -1,61 +1,80 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Brain, Clock, ArrowRight, CheckCircle2 } from "lucide-react";
+import { Brain, Clock, ArrowRight, BookOpen } from "lucide-react";
 import Link from "next/link";
-
-const MOCK_TESTS = [
-  { id: "test-1", title: "Mathematics - Algebra", subject: "Mathematics", questions: 30, duration: "45 min", status: "available" },
-  { id: "test-2", title: "Physics - Mechanics", subject: "Physics", questions: 25, duration: "40 min", status: "available" },
-  { id: "test-3", title: "Chemistry - Organic", subject: "Chemistry", questions: 30, duration: "45 min", status: "completed" },
-];
+import { useAssessments } from "@/hooks/use-assessments";
+import { GRADE_6_SCIENCE_EXAM } from "@/lib/seed-data";
+import type { Exam } from "@/types";
 
 export default function TestListPage() {
+  const { data: exams = [] } = useAssessments();
+
+  const allExams = exams.length > 0 ? exams : [GRADE_6_SCIENCE_EXAM];
+
   return (
-    <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-extrabold text-slate-800">Mock Tests</h1>
-        <p className="text-sm text-slate-500 mt-1">Adaptive tests powered by IRT 2PL model</p>
+    <div className="space-y-6 max-w-5xl">
+      <div>
+        <h1 className="text-2xl font-black text-slate-900 font-display">Student Mock Examinations</h1>
+        <p className="text-xs text-slate-500 mt-1">Adaptive 3-level assessments powered by ZeePrep IRT & Diagnostic Engine</p>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {MOCK_TESTS.map((test, i) => (
-          <motion.div
-            key={test.id}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.08 }}
-          >
-            <Card className="hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
-              <CardContent className="p-6 space-y-4">
-                <div className="flex items-start justify-between">
-                  <div className="h-12 w-12 rounded-xl bg-indigo-50 flex items-center justify-center">
-                    <Brain className="h-6 w-6 text-indigo-500" />
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {allExams.map((exam: Exam, i: number) => {
+          const gradeTag = ((exam as unknown) as Record<string, unknown>).grade || "6";
+          const subjectTag = exam.subjectIds?.[0] || "Science";
+          const durationVal = exam.duration || 45;
+
+          return (
+            <motion.div
+              key={exam.id}
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.08 }}
+            >
+              <Card className="figma-card p-6 bg-white border border-slate-200 rounded-3xl hover:border-indigo-300 transition-all flex flex-col justify-between h-56">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="h-10 w-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow-xs">
+                        <Brain className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <Badge className="bg-indigo-50 text-indigo-700 border-indigo-200 text-[10px] font-extrabold uppercase">
+                          Grade {String(gradeTag)} {subjectTag}
+                        </Badge>
+                      </div>
+                    </div>
+                    <Badge variant="outline" className="font-mono text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200">
+                      Live Active
+                    </Badge>
                   </div>
-                  <Badge variant={test.status === "completed" ? "success" : "default"}>
-                    {test.status === "completed" ? <><CheckCircle2 className="h-3 w-3 mr-1" />Done</> : "Available"}
-                  </Badge>
+
+                  <div>
+                    <h3 className="font-extrabold text-base text-slate-900 font-display leading-snug">{exam.title}</h3>
+                    <p className="text-xs text-slate-500 mt-1 line-clamp-2">{exam.description}</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-bold text-slate-800">{test.title}</h3>
-                  <p className="text-xs text-slate-500 mt-1">{test.subject}</p>
+
+                <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+                  <div className="flex items-center gap-3 text-xs font-bold text-slate-600">
+                    <span className="flex items-center gap-1"><BookOpen className="h-3.5 w-3.5 text-indigo-500" /> 25 Questions</span>
+                    <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5 text-purple-500" /> {durationVal} mins</span>
+                  </div>
+
+                  <Link href={`/exam/${exam.id}`}>
+                    <Button className="h-9 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs gap-1 shadow-sm">
+                      Start Exam <ArrowRight className="h-3.5 w-3.5" />
+                    </Button>
+                  </Link>
                 </div>
-                <div className="flex items-center gap-4 text-xs text-slate-500">
-                  <span className="flex items-center gap-1"><Brain className="h-3 w-3" />{test.questions} questions</span>
-                  <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{test.duration}</span>
-                </div>
-                <Link href={`/student/test/${test.id}`}>
-                  <Button className="w-full" variant={test.status === "completed" ? "outline" : "default"}>
-                    {test.status === "completed" ? "Review" : "Start Test"}
-                    <ArrowRight className="h-4 w-4 ml-1" />
-                  </Button>
-                </Link>
-              </CardContent>
-            </Card>
-          </motion.div>
-        ))}
+              </Card>
+            </motion.div>
+          );
+        })}
       </div>
     </div>
   );

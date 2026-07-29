@@ -16,7 +16,15 @@ export function useBulkUpload() {
       const result = await parseExcelFile(file);
       setValidationResult(result);
     } catch (err) {
-      setValidationResult({ valid: [], errors: [{ row: 0, message: String(err) }], totalRows: 0 });
+      setValidationResult({
+        valid: [],
+        errors: [{ row: 0, column: "file", message: String(err), severity: "error" }],
+        warnings: [],
+        totalRows: 0,
+        validCount: 0,
+        errorCount: 1,
+        warningCount: 0,
+      });
     } finally {
       setIsValidating(false);
     }

@@ -1,8 +1,20 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import type { ChatMessage, QueryChip } from "@/types";
 import { generateId } from "@/lib/utils";
+
+export interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  timestamp: number;
+}
+
+export interface QueryChip {
+  id: string;
+  label: string;
+  query: string;
+}
 
 const QUERY_CHIPS: QueryChip[] = [
   { id: "1", label: "Explain this concept", query: "Can you explain this concept in simple terms?" },
@@ -18,15 +30,17 @@ const MOCK_RESPONSES: Record<string, string> = {
   example: "Here is a practical example to help you understand:\n\n**Problem:** Calculate the velocity of an object that travels 100 meters in 10 seconds.\n\n**Solution:**\n- Velocity = Distance / Time\n- V = 100m / 10s\n- V = 10 m/s\n\nThe object moves at 10 meters per second. This is a straightforward application of the velocity formula.\n\nWant to try a more challenging problem?",
 };
 
+const INITIAL_MESSAGES: ChatMessage[] = [
+  {
+    id: "welcome",
+    role: "assistant",
+    content: "Hello! I am your AI study companion. Ask me anything about your subjects and I will help you understand concepts, solve problems, and prepare for competitive exams. What would you like to learn today?",
+    timestamp: 0,
+  },
+];
+
 export function useAiTutor() {
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: "welcome",
-      role: "assistant",
-      content: "Hello! I am your AI study companion. Ask me anything about your subjects and I will help you understand concepts, solve problems, and prepare for exams. What would you like to learn today?",
-      timestamp: Date.now(),
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [isStreaming, setIsStreaming] = useState(false);
 
   const sendMessage = useCallback(async (content: string) => {
@@ -39,7 +53,6 @@ export function useAiTutor() {
     setMessages((prev) => [...prev, userMessage]);
     setIsStreaming(true);
 
-    // Simulate streaming delay
     await new Promise((r) => setTimeout(r, 800 + Math.random() * 1200));
 
     const responseKey = content.toLowerCase().includes("explain") ? "explain"

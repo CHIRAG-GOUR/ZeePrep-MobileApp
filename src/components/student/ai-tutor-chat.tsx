@@ -64,7 +64,7 @@ export function AiTutorChat() {
                   ? "bg-indigo-600 text-white rounded-tr-md"
                   : "bg-slate-100 text-slate-700 rounded-tl-md"
               )}>
-                {msg.content.split("\n").map((line, i) => (
+                {msg.content.split("\n").map((line: string, i: number) => (
                   <p key={i} className={i > 0 ? "mt-2" : ""}>{line}</p>
                 ))}
               </div>

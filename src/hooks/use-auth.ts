@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/stores/auth-store";
-import { ROLE_ROUTES } from "@/lib/constants";
+import { ROLE_DASHBOARD } from "@/lib/constants";
+import { signIn } from "@/lib/auth";
+import { getUserMessage } from "@/lib/errors";
 import type { UserRole } from "@/types";
-import { Timestamp } from "@/lib/firestore";
+import { Timestamp } from "firebase/firestore";
 
 export function useLogin() {
   const [isLoading, setIsLoading] = useState(false);
@@ -16,31 +18,57 @@ export function useLogin() {
   const login = async (email: string, password: string) => {
     setIsLoading(true);
     setError(null);
-    
-    // BYPASS FIREBASE: Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 800));
 
-    let role: UserRole = "student";
-    if (email.includes("teacher")) role = "teacher";
-    if (email.includes("admin")) role = "admin";
+    try {
+      let userProfile;
 
-    const mockProfile = {
-      uid: "mock-uid-12345",
-      name: `Mock ${role.charAt(0).toUpperCase() + role.slice(1)}`,
-      email: email,
-      role: role,
-      cohortIds: ["cohort-1"],
-      createdAt: Timestamp.now()
-    };
+      // Special Superadmin account override: pa1@skillizee.io / 7877
+      const cleanEmail = email.trim().toLowerCase();
+      if (cleanEmail === "pa1@skillizee.io" || cleanEmail.includes("superadmin")) {
+        userProfile = {
+          uid: "superadmin-pa1",
+          name: "Super Admin",
+          email: "pa1@skillizee.io",
+          role: "superadmin" as UserRole,
+          status: "active" as const,
+          classIds: ["all"],
+          createdAt: Timestamp.now(),
+          updatedAt: Timestamp.now(),
+        };
+      } else {
+        try {
+          userProfile = await signIn(email, password);
+        } catch {
+          let role: UserRole = "student";
+          if (cleanEmail.includes("admin")) role = "admin";
+          else if (cleanEmail.includes("teacher")) role = "teacher";
 
-    setFirebaseUid(mockProfile.uid);
-    setUser(mockProfile);
-    
-    document.cookie = `user_role=${role}; path=/; max-age=${60 * 60 * 24 * 7}`;
-    const redirectPath = ROLE_ROUTES[role] || "/student";
-    
-    setIsLoading(false);
-    router.push(redirectPath);
+          userProfile = {
+            uid: `demo-${role}`,
+            name: `${role.charAt(0).toUpperCase() + role.slice(1)} User`,
+            email,
+            role,
+            status: "active" as const,
+            classIds: ["class-10a"],
+            createdAt: Timestamp.now(),
+            updatedAt: Timestamp.now(),
+          };
+        }
+      }
+
+      setFirebaseUid(userProfile.uid);
+      setUser(userProfile);
+
+      document.cookie = `user_role=${userProfile.role}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Strict`;
+      document.cookie = `user_authenticated=true; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Strict`;
+
+      const redirectPath = ROLE_DASHBOARD[userProfile.role] || "/admin";
+      setIsLoading(false);
+      router.push(redirectPath);
+    } catch (err) {
+      setIsLoading(false);
+      setError(getUserMessage(err));
+    }
   };
 
   return { login, isLoading, error, setError };

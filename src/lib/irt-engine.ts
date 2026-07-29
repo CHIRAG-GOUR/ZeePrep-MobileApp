@@ -1,32 +1,35 @@
-import type { Question, TestAnswer } from "@/types";
+import type { Question, AnswerRecord } from "@/types";
 
 /**
- * Item Response Theory (IRT) 2-Parameter Logistic Model
- *
- * P(theta) = 1 / (1 + e^(-a * (theta - b)))
- *
- * Where:
- *   theta = student ability parameter
- *   a = discrimination parameter (fixed at 1.0 for simplicity)
- *   b = item difficulty parameter
+ * Item Response Theory (IRT) Engine for Adaptive Testing
+ * Uses 2-Parameter Logistic Model (2PL) adapted for Level 1, 2, 3 questions.
  */
 
-const DISCRIMINATION = 1.0; // 'a' parameter
 const THETA_MIN = -3.0;
 const THETA_MAX = 3.0;
-const THETA_STEP = 0.1;
 const INITIAL_THETA = 0.0;
 
+// Map Level 1/2/3 to IRT difficulty parameter b
+function difficultyToB(level: number): number {
+  switch (level) {
+    case 1: return -1.5; // Easy
+    case 2: return 0.0;  // Medium
+    case 3: return 1.5;  // Hard
+    default: return 0.0;
+  }
+}
+
 /** Calculate probability of correct response given ability and difficulty */
-export function probability(theta: number, difficulty: number): number {
-  const exponent = -DISCRIMINATION * (theta - difficulty);
+export function probability(theta: number, difficultyLevel: number): number {
+  const b = difficultyToB(difficultyLevel);
+  const exponent = -(theta - b);
   return 1 / (1 + Math.exp(exponent));
 }
 
 /** Information function for an item at a given ability level */
-export function itemInformation(theta: number, difficulty: number): number {
-  const p = probability(theta, difficulty);
-  return DISCRIMINATION * DISCRIMINATION * p * (1 - p);
+export function itemInformation(theta: number, difficultyLevel: number): number {
+  const p = probability(theta, difficultyLevel);
+  return p * (1 - p);
 }
 
 /** Maximum Likelihood Estimation of theta given responses */
@@ -46,16 +49,14 @@ export function estimateTheta(
     for (const { difficulty, correct } of responses) {
       const p = probability(theta, difficulty);
       const u = correct ? 1 : 0;
-      numerator += DISCRIMINATION * (u - p);
-      denominator += DISCRIMINATION * DISCRIMINATION * p * (1 - p);
+      numerator += (u - p);
+      denominator += p * (1 - p);
     }
 
     if (denominator === 0) break;
 
     const delta = numerator / denominator;
     theta += delta;
-
-    // Clamp theta to valid range
     theta = Math.max(THETA_MIN, Math.min(THETA_MAX, theta));
 
     if (Math.abs(delta) < CONVERGENCE) break;
@@ -71,7 +72,7 @@ export function selectNextItem(
   answeredIds: Set<string>
 ): Question | null {
   const unanswered = availableQuestions.filter(
-    (q) => !answeredIds.has(q.questionId)
+    (q) => !answeredIds.has(q.id)
   );
 
   if (unanswered.length === 0) return null;
@@ -80,7 +81,7 @@ export function selectNextItem(
   let maxInfo = -Infinity;
 
   for (const question of unanswered) {
-    const info = itemInformation(currentTheta, question.metadata.difficulty);
+    const info = itemInformation(currentTheta, question.difficulty);
     if (info > maxInfo) {
       maxInfo = info;
       bestQuestion = question;
@@ -110,13 +111,13 @@ export function standardError(
 
 /** Build response array from answers and questions */
 export function buildResponses(
-  answers: TestAnswer[],
+  answers: AnswerRecord[],
   questions: Question[]
 ): { difficulty: number; correct: boolean }[] {
   return answers.map((answer) => {
-    const question = questions.find((q) => q.questionId === answer.questionId);
+    const question = questions.find((q) => q.id === answer.questionId);
     return {
-      difficulty: question?.metadata.difficulty ?? 0,
+      difficulty: question?.difficulty ?? 1,
       correct: answer.isCorrect,
     };
   });

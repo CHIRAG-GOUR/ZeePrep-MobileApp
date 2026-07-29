@@ -1,8 +1,19 @@
-import { storage, db } from "@/lib/firebase";
+import { storage } from "@/lib/firebase";
 import { ref, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { setDocument, COLLECTIONS } from "@/lib/firestore";
 import { Timestamp } from "firebase/firestore";
-import type { Resource, ResourceType } from "@/types";
+import { safeAsync } from "@/lib/errors";
+import type { ResourceType } from "@/types";
+
+export interface StudyResource {
+  id: string;
+  topicId: string;
+  type: ResourceType;
+  title: string;
+  url: string;
+  uploadedBy: string;
+  createdAt: Timestamp;
+}
 
 export async function uploadResourceFile(
   file: File,
@@ -10,7 +21,6 @@ export async function uploadResourceFile(
   onProgress?: (progress: number) => void
 ): Promise<string> {
   return new Promise((resolve, reject) => {
-    // Generate a unique filename to prevent overwrites
     const uniqueFilename = `${Date.now()}_${file.name}`;
     const storageRef = ref(storage, `resources/${topicId}/${uniqueFilename}`);
 
@@ -23,7 +33,6 @@ export async function uploadResourceFile(
         if (onProgress) onProgress(progress);
       },
       (error) => {
-        console.error("Upload failed:", error);
         reject(error);
       },
       async () => {
@@ -44,15 +53,17 @@ export async function createResource(data: {
   title: string;
   url: string;
   uploadedBy: string;
-}): Promise<Resource> {
-  const resourceId = `res_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-  
-  const resource: Resource = {
-    resourceId,
-    ...data,
-    createdAt: Timestamp.now(),
-  };
+}): Promise<StudyResource> {
+  return safeAsync(async () => {
+    const id = `res_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 
-  await setDocument(COLLECTIONS.RESOURCES, resourceId, resource);
-  return resource;
+    const resource: StudyResource = {
+      id,
+      ...data,
+      createdAt: Timestamp.now(),
+    };
+
+    await setDocument("resources", id, resource);
+    return resource;
+  }, { action: "createResource", topicId: data.topicId });
 }

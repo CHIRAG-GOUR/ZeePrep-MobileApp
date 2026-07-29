@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { collection, doc, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { SEED_QUESTIONS } from "@/lib/seed-data";
+import { SEED_QUESTIONS, mapDifficultyToLevel } from "@/lib/seed-data";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toaster";
@@ -14,7 +14,6 @@ export default function SeedPage() {
   const { toast } = useToast();
 
   const handleDownloadTemplate = () => {
-    // Generate CSV headers based on ExcelQuestionRow
     const headers = [
       "text",
       "optionA",
@@ -27,10 +26,8 @@ export default function SeedPage() {
       "subjectId",
       "topicId",
       "difficulty",
-      "section",
     ];
 
-    // Create a few sample rows using the rubric structure
     const sampleRows = SUBJECTS_CONFIG.map((subject) => {
       const topic = subject.topics[0];
       return [
@@ -44,8 +41,7 @@ export default function SeedPage() {
         subject.grade,
         subject.subjectId,
         topic ? topic.topicId : "topic-id",
-        "0.5",
-        "B",
+        "1",
       ].join(",");
     });
 
@@ -68,7 +64,6 @@ export default function SeedPage() {
   const handleSeedDatabase = async () => {
     setIsSeeding(true);
     try {
-      // We will batch the writes (Firestore allows up to 500 writes per batch)
       const batches = [];
       let currentBatch = writeBatch(db);
       let operationCount = 0;
@@ -76,25 +71,26 @@ export default function SeedPage() {
       for (let i = 0; i < SEED_QUESTIONS.length; i++) {
         const seedQ = SEED_QUESTIONS[i];
 
-        // Format to match Question type
         const questionDoc = {
-          questionId: seedQ.questionId,
-          text: seedQ.text,
+          id: seedQ.questionId,
+          questionText: seedQ.text,
           options: [
             { id: "A", text: seedQ.optionA },
             { id: "B", text: seedQ.optionB },
             { id: "C", text: seedQ.optionC },
             { id: "D", text: seedQ.optionD },
           ],
-          correctOptionId: seedQ.correctOption,
+          correctAnswer: seedQ.correctOption,
           explanation: seedQ.explanation,
-          metadata: {
-            grade: seedQ.grade,
-            subjectId: seedQ.subjectId,
-            topicId: seedQ.topicId,
-            difficulty: seedQ.difficulty,
-            section: seedQ.section,
-          },
+          subjectId: seedQ.subjectId,
+          chapterId: "ch-1",
+          topicId: seedQ.topicId,
+          difficulty: mapDifficultyToLevel(seedQ.difficulty),
+          questionType: "mcq",
+          marks: 4,
+          negativeMarks: 1,
+          status: "active",
+          createdBy: "system",
         };
 
         const docRef = doc(collection(db, "questions"), seedQ.questionId);
@@ -112,7 +108,6 @@ export default function SeedPage() {
         batches.push(currentBatch);
       }
 
-      // Commit all batches
       for (const batch of batches) {
         await batch.commit();
       }
@@ -136,7 +131,7 @@ export default function SeedPage() {
   return (
     <div className="p-6 max-w-4xl mx-auto space-y-6">
       <h1 className="text-3xl font-bold">Data Management</h1>
-      
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card>
           <CardHeader>
@@ -162,9 +157,9 @@ export default function SeedPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button 
-              onClick={handleSeedDatabase} 
-              disabled={isSeeding} 
+            <Button
+              onClick={handleSeedDatabase}
+              disabled={isSeeding}
               variant="secondary"
               className="w-full"
             >

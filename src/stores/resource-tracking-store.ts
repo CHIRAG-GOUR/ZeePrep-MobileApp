@@ -1,5 +1,12 @@
 import { create } from "zustand";
-import type { ResourceEngagement } from "@/types";
+
+export interface ResourceEngagement {
+  resourceId: string;
+  viewDuration: number;
+  clicks: number;
+  completed: boolean;
+  lastAccessed: number;
+}
 
 interface ResourceTrackingState {
   engagements: Record<string, ResourceEngagement>;
@@ -14,7 +21,6 @@ interface ResourceTrackingState {
 export const useResourceTrackingStore = create<ResourceTrackingState>((set) => ({
   engagements: {},
   activeResourceId: null,
-
   trackView: (resourceId) =>
     set((state) => ({
       engagements: {
@@ -28,7 +34,6 @@ export const useResourceTrackingStore = create<ResourceTrackingState>((set) => (
         },
       },
     })),
-
   trackClick: (resourceId) =>
     set((state) => ({
       engagements: {
@@ -43,7 +48,6 @@ export const useResourceTrackingStore = create<ResourceTrackingState>((set) => (
         },
       },
     })),
-
   markCompleted: (resourceId) =>
     set((state) => ({
       engagements: {
@@ -58,9 +62,7 @@ export const useResourceTrackingStore = create<ResourceTrackingState>((set) => (
         },
       },
     })),
-
   setActiveResource: (resourceId) => set({ activeResourceId: resourceId }),
-
   updateDuration: (resourceId, seconds) =>
     set((state) => ({
       engagements: {

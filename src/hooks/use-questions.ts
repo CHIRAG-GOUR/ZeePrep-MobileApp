@@ -5,14 +5,19 @@ import { queryDocuments, batchWriteDocuments, COLLECTIONS, where } from "@/lib/f
 import type { Question, ExcelQuestionRow } from "@/types";
 import { generateId } from "@/lib/utils";
 
+import { convertSeedToQuestions } from "@/lib/seed-data";
+
 export function useQuestions(subjectId?: string) {
   return useQuery<Question[]>({
     queryKey: ["questions", subjectId],
     queryFn: async () => {
       try {
-        const constraints = subjectId ? [where("metadata.subjectId", "==", subjectId)] : [];
-        return await queryDocuments<Question>(COLLECTIONS.QUESTIONS, constraints);
-      } catch { return []; }
+        const constraints = subjectId ? [where("subjectId", "==", subjectId)] : [];
+        const docs = await queryDocuments<Question>(COLLECTIONS.QUESTIONS, constraints);
+        return docs.length > 0 ? docs : convertSeedToQuestions();
+      } catch {
+        return convertSeedToQuestions();
+      }
     },
   });
 }
@@ -26,23 +31,25 @@ export function useBulkCreateQuestions() {
         return {
           id,
           data: {
-            questionId: id,
-            text: row.text,
+            id,
+            questionText: row.questionText,
             options: [
-              { id: "a", text: row.optionA },
-              { id: "b", text: row.optionB },
-              { id: "c", text: row.optionC },
-              { id: "d", text: row.optionD },
+              { id: "A", text: row.optionA },
+              { id: "B", text: row.optionB },
+              { id: "C", text: row.optionC },
+              { id: "D", text: row.optionD },
             ],
-            correctOptionId: row.correctOption.toLowerCase() === "a" ? "a" : row.correctOption.toLowerCase() === "b" ? "b" : row.correctOption.toLowerCase() === "c" ? "c" : "d",
+            correctAnswer: row.correctAnswer,
             explanation: row.explanation,
-            metadata: {
-              grade: row.grade,
-              subjectId: row.subjectId,
-              topicId: row.topicId,
-              difficulty: row.difficulty,
-              section: row.section,
-            },
+            subjectId: row.subject,
+            chapterId: row.chapter,
+            topicId: row.topic,
+            difficulty: row.difficulty,
+            questionType: row.questionType || "mcq",
+            marks: row.marks || 4,
+            negativeMarks: row.negativeMarks || 1,
+            status: "active",
+            createdBy: "teacher",
           },
         };
       });
@@ -56,9 +63,9 @@ export function useBulkCreateQuestions() {
 export function useCreateQuestion() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (question: Omit<Question, "questionId">) => {
+    mutationFn: async (question: Omit<Question, "id" | "createdAt" | "updatedAt">) => {
       const id = generateId();
-      const doc = { ...question, questionId: id };
+      const doc = { ...question, id };
       await batchWriteDocuments(COLLECTIONS.QUESTIONS, [{ id, data: doc }]);
       return id;
     },

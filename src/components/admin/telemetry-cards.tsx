@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { AnimatedCounter } from "@/components/shared/animated-counter";
 import { useAdminTelemetry } from "@/hooks/use-admin-telemetry";
 import { DashboardSkeleton } from "@/components/shared/loading-skeleton";
-import { Users, UserCheck, HelpCircle, BookOpen, Layers, ClipboardList } from "lucide-react";
+import { Users, UserCheck, HelpCircle, BookOpen, ClipboardList, Shield } from "lucide-react";
 
 const cardMotion: Variants = {
   hidden: { opacity: 0, y: 20 },
@@ -20,10 +20,10 @@ export function TelemetryCards() {
   const cards = [
     { label: "Total Students", value: data.totalStudents, icon: Users, color: "text-blue-500", bg: "bg-blue-50" },
     { label: "Total Teachers", value: data.totalTeachers, icon: UserCheck, color: "text-emerald-500", bg: "bg-emerald-50" },
+    { label: "Admins", value: data.totalAdmins, icon: Shield, color: "text-rose-500", bg: "bg-rose-50" },
     { label: "Questions Bank", value: data.totalQuestions, icon: HelpCircle, color: "text-purple-500", bg: "bg-purple-50" },
     { label: "Subjects", value: data.totalSubjects, icon: BookOpen, color: "text-amber-500", bg: "bg-amber-50" },
-    { label: "Cohorts", value: data.totalCohorts, icon: Layers, color: "text-indigo-500", bg: "bg-indigo-50" },
-    { label: "Assessments", value: data.totalAssessments, icon: ClipboardList, color: "text-rose-500", bg: "bg-rose-50" },
+    { label: "Total Exams", value: data.totalExams, icon: ClipboardList, color: "text-indigo-500", bg: "bg-indigo-50" },
   ];
 
   return (

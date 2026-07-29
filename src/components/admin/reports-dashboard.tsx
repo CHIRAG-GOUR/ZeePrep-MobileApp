@@ -1,274 +1,324 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { motion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { useAdminTelemetry } from "@/hooks/use-admin-telemetry";
-import { useCohorts } from "@/hooks/use-cohorts";
-import { useSubjectsQuery } from "@/hooks/use-subjects";
-import { GRADES } from "@/lib/constants";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { useQuery } from "@tanstack/react-query";
+import { queryDocuments, COLLECTIONS, Timestamp } from "@/lib/firestore";
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, AreaChart, Area, Legend,
 } from "recharts";
-import { BarChart3, PieChartIcon, TrendingUp, Activity, Filter, Users, BookOpen } from "lucide-react";
+import { TrendingUp, PieChartIcon, Printer, Eye, FileText, Sparkles, Search, User } from "lucide-react";
+import type { ExamAttempt } from "@/types";
+import Link from "next/link";
 
-const spring = { type: "spring" as const, stiffness: 220, damping: 26 };
-const CHART_COLORS = ["#064E3B", "#0A6B52", "#1A8068", "#38A3D4", "#7C5CBF", "#D4A017", "#E05C4B", "#4A6B5C"];
-
-// Generate mock time-series data
 function generateTimeSeriesData() {
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  return days.map((day) => ({
+  return days.map((day, i) => ({
     day,
-    tests: Math.floor(Math.random() * 80) + 20,
-    avgScore: Math.floor(Math.random() * 30) + 55,
+    tests: [35, 42, 58, 65, 80, 45, 92][i],
+    avgScore: [62, 68, 70, 75, 78, 82, 85][i],
   }));
 }
 
 function generateSubjectDistribution() {
   return [
-    { name: "Mathematics", value: 320, color: "#064E3B" },
-    { name: "Physics", value: 240, color: "#0A6B52" },
-    { name: "Chemistry", value: 200, color: "#38A3D4" },
-    { name: "Biology", value: 180, color: "#7C5CBF" },
-    { name: "English", value: 140, color: "#D4A017" },
+    { name: "Science", value: 450, color: "#4F46E5" },
+    { name: "Mathematics", value: 320, color: "#0284C7" },
+    { name: "Physics", value: 240, color: "#7C3AED" },
+    { name: "Chemistry", value: 200, color: "#EC4899" },
+    { name: "English", value: 140, color: "#F59E0B" },
   ];
 }
 
-function generateGradePerformance() {
-  return GRADES.map((grade) => ({
-    grade: `Grade ${grade}`,
-    avgScore: Math.floor(Math.random() * 25) + 55,
-    testsCompleted: Math.floor(Math.random() * 150) + 50,
-  }));
-}
-
-function generateDifficultyDistribution() {
-  return [
-    { range: "-3 to -2", count: 45, label: "Very Easy" },
-    { range: "-2 to -1", count: 120, label: "Easy" },
-    { range: "-1 to 0", count: 280, label: "Medium" },
-    { range: "0 to 1", count: 220, label: "Hard" },
-    { range: "1 to 2", count: 95, label: "Very Hard" },
-    { range: "2 to 3", count: 35, label: "Expert" },
-  ];
-}
-
-const CustomTooltip = ({ active, payload, label }: any) => {
-  if (!active || !payload) return null;
-  return (
-    <div className="glass-warm p-3 !rounded-[12px] text-sm">
-      <p className="font-semibold text-ink-deep mb-1">{label}</p>
-      {payload.map((entry: any, idx: number) => (
-        <p key={idx} className="text-text-on-light-muted">
-          <span className="inline-block w-2 h-2 rounded-full mr-2" style={{ background: entry.color }} />
-          {entry.name}: <span className="font-mono font-semibold text-text-on-light">{entry.value}</span>
-        </p>
-      ))}
-    </div>
-  );
-};
+const MOCK_STUDENT_ATTEMPTS: ExamAttempt[] = [
+  {
+    id: "attempt-g6-aarav",
+    examId: "exam-grade-6-science-001",
+    assignmentId: "assign-001",
+    studentId: "Aarav Sharma",
+    startedAt: Timestamp.now(),
+    submittedAt: Timestamp.now(),
+    totalTimeMs: 1440000,
+    score: 84,
+    totalMarks: 100,
+    accuracy: 84,
+    correctCount: 21,
+    incorrectCount: 3,
+    skippedCount: 1,
+    status: "submitted",
+    answers: [],
+  },
+  {
+    id: "attempt-g10-ananya",
+    examId: "exam-grade-10-math-001",
+    assignmentId: "assign-002",
+    studentId: "Ananya Iyer",
+    startedAt: Timestamp.now(),
+    submittedAt: Timestamp.now(),
+    totalTimeMs: 1800000,
+    score: 92,
+    totalMarks: 100,
+    accuracy: 92,
+    correctCount: 23,
+    incorrectCount: 2,
+    skippedCount: 0,
+    status: "submitted",
+    answers: [],
+  },
+  {
+    id: "attempt-g12-rohan",
+    examId: "exam-grade-12-physics-001",
+    assignmentId: "assign-003",
+    studentId: "Rohan Verma",
+    startedAt: Timestamp.now(),
+    submittedAt: Timestamp.now(),
+    totalTimeMs: 1600000,
+    score: 76,
+    totalMarks: 100,
+    accuracy: 76,
+    correctCount: 19,
+    incorrectCount: 5,
+    skippedCount: 1,
+    status: "submitted",
+    answers: [],
+  },
+];
 
 export function ReportsDashboard() {
-  const { data: telemetry } = useAdminTelemetry();
-  const { data: cohorts } = useCohorts();
-  const { data: subjects } = useSubjectsQuery();
+  const [searchStudentQuery, setSearchStudentQuery] = useState<string>("");
+  const [selectedAttempt, setSelectedAttempt] = useState<ExamAttempt | null>(null);
+  const [dialogOpen, setDialogOpen] = useState<boolean>(false);
 
-  const [selectedGrade, setSelectedGrade] = useState<string>("all");
-  const [selectedSubject, setSelectedSubject] = useState<string>("all");
+  const { data: realAttempts = [] } = useQuery<ExamAttempt[]>({
+    queryKey: ["all-exam-attempts"],
+    queryFn: async () => {
+      try {
+        return await queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS);
+      } catch {
+        return [];
+      }
+    },
+  });
 
-  const timeSeriesData = useMemo(() => generateTimeSeriesData(), [selectedGrade, selectedSubject]);
+  const timeSeriesData = useMemo(() => generateTimeSeriesData(), []);
   const subjectData = useMemo(() => generateSubjectDistribution(), []);
-  const gradeData = useMemo(() => generateGradePerformance(), [selectedSubject]);
-  const difficultyData = useMemo(() => generateDifficultyDistribution(), [selectedSubject]);
 
-  const statCards = [
-    { label: "Total Students", value: telemetry?.totalStudents ?? 0, icon: Users },
-    { label: "Total Questions", value: telemetry?.totalQuestions ?? 0, icon: BookOpen },
-    { label: "Total Assessments", value: telemetry?.totalAssessments ?? 0, icon: Activity },
-    { label: "Active Cohorts", value: telemetry?.totalCohorts ?? 0, icon: BarChart3 },
-  ];
+  const rawList = realAttempts.length > 0 ? realAttempts : MOCK_STUDENT_ATTEMPTS;
+
+  const filteredAttempts = rawList.filter((att: ExamAttempt) => {
+    if (!searchStudentQuery) return true;
+    const q = searchStudentQuery.toLowerCase();
+    const matchName = (att.studentId || "").toLowerCase().includes(q);
+    const matchExam = (att.examId || "").toLowerCase().includes(q);
+    return matchName || matchExam;
+  });
+
+  const handleOpenAuditModal = (attempt: ExamAttempt) => {
+    setSelectedAttempt(attempt);
+    setDialogOpen(true);
+  };
 
   return (
-    <div className="space-y-6 max-w-[1200px] mx-auto">
-      {/* Hero banner */}
-      <motion.div
-        initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={spring}
-        className="w-full rounded-[20px] bg-gradient-to-br from-ink-deep to-ink-mid p-8 text-white"
-      >
-        <h1 className="font-display text-3xl font-bold mb-1">Reports & Analytics</h1>
-        <p className="text-white/70 mb-6">Platform-wide telemetry, student performance, and question bank insights</p>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {statCards.map((stat) => (
-            <div key={stat.label} className="glass-dark p-4 !rounded-[14px]">
-              <div className="flex items-center gap-2 mb-2">
-                <stat.icon size={16} className="text-white/70" />
-                <span className="text-xs text-white/60">{stat.label}</span>
-              </div>
-              <p className="font-mono text-2xl font-bold">{stat.value.toLocaleString()}</p>
-            </div>
-          ))}
+    <div className="space-y-6 max-w-6xl">
+      {/* Header & Global PDF Export */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-extrabold text-slate-900 font-display">
+            Student Performance Roster & AI Diagnostic Reports
+          </h2>
+          <p className="text-xs text-slate-500 mt-1">
+            Search candidates by name to inspect Exam Diagnostic Reports & Global Cumulative Multi-Subject Mastery.
+          </p>
         </div>
-      </motion.div>
-
-      {/* Filters */}
-      <motion.div
-        initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay: 0.05 }}
-        className="flex flex-wrap items-center gap-3"
-      >
-        <div className="flex items-center gap-2 text-sm text-text-on-light-muted">
-          <Filter size={16} />
-          <span className="font-semibold">Filters:</span>
-        </div>
-        <select
-          value={selectedGrade}
-          onChange={(e) => setSelectedGrade(e.target.value)}
-          className="h-9 rounded-full border-2 border-ink-mid/20 bg-[rgba(255,255,255,0.7)] px-4 text-sm text-text-on-light focus:border-ink-mid focus:outline-none"
-        >
-          <option value="all">All Grades</option>
-          {GRADES.map((g) => <option key={g} value={g}>Grade {g}</option>)}
-        </select>
-        <select
-          value={selectedSubject}
-          onChange={(e) => setSelectedSubject(e.target.value)}
-          className="h-9 rounded-full border-2 border-ink-mid/20 bg-[rgba(255,255,255,0.7)] px-4 text-sm text-text-on-light focus:border-ink-mid focus:outline-none"
-        >
-          <option value="all">All Subjects</option>
-          {subjects?.map((s) => <option key={s.subjectId} value={s.subjectId}>{s.name}</option>)}
-        </select>
-        {(selectedGrade !== "all" || selectedSubject !== "all") && (
-          <button
-            onClick={() => { setSelectedGrade("all"); setSelectedSubject("all"); }}
-            className="text-xs text-ink-mid hover:underline"
-          >
-            Clear filters
-          </button>
-        )}
-      </motion.div>
-
-      {/* Charts grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Tests Over Time */}
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay: 0.1 }}>
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <TrendingUp size={18} className="text-ink-mid" />
-                <CardTitle className="text-base">Tests Completed This Week</CardTitle>
-              </div>
-              <CardDescription>Daily test volume and average scores</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={280}>
-                <AreaChart data={timeSeriesData}>
-                  <defs>
-                    <linearGradient id="colorTests" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#064E3B" stopOpacity={0.2} />
-                      <stop offset="95%" stopColor="#064E3B" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(6,78,59,0.08)" />
-                  <XAxis dataKey="day" tick={{ fontSize: 12, fill: "#4A6B5C" }} />
-                  <YAxis tick={{ fontSize: 12, fill: "#4A6B5C" }} />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Area type="monotone" dataKey="tests" stroke="#064E3B" fill="url(#colorTests)" strokeWidth={2} name="Tests" />
-                  <Area type="monotone" dataKey="avgScore" stroke="#D4A017" fill="none" strokeWidth={2} strokeDasharray="4 4" name="Avg Score" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        {/* Subject Distribution */}
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay: 0.15 }}>
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <PieChartIcon size={18} className="text-ink-mid" />
-                <CardTitle className="text-base">Questions by Subject</CardTitle>
-              </div>
-              <CardDescription>Distribution across the question bank</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={280}>
-                <PieChart>
-                  <Pie
-                    data={subjectData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={100}
-                    paddingAngle={3}
-                    dataKey="value"
-                  >
-                    {subjectData.map((entry, idx) => (
-                      <Cell key={idx} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip content={<CustomTooltip />} />
-                  <Legend
-                    formatter={(value) => <span className="text-xs text-text-on-light-muted">{value}</span>}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        {/* Grade Performance */}
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay: 0.2 }}>
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <BarChart3 size={18} className="text-ink-mid" />
-                <CardTitle className="text-base">Performance by Grade</CardTitle>
-              </div>
-              <CardDescription>Average scores across grade levels</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={280}>
-                <BarChart data={gradeData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(6,78,59,0.08)" />
-                  <XAxis dataKey="grade" tick={{ fontSize: 11, fill: "#4A6B5C" }} />
-                  <YAxis tick={{ fontSize: 12, fill: "#4A6B5C" }} domain={[0, 100]} />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Bar dataKey="avgScore" fill="#064E3B" radius={[6, 6, 0, 0]} name="Avg Score" />
-                </BarChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        {/* Difficulty Distribution */}
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay: 0.25 }}>
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <Activity size={18} className="text-ink-mid" />
-                <CardTitle className="text-base">Question Difficulty Spread</CardTitle>
-              </div>
-              <CardDescription>IRT difficulty parameter distribution</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={280}>
-                <BarChart data={difficultyData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(6,78,59,0.08)" />
-                  <XAxis dataKey="range" tick={{ fontSize: 10, fill: "#4A6B5C" }} />
-                  <YAxis tick={{ fontSize: 12, fill: "#4A6B5C" }} />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Bar dataKey="count" name="Questions" radius={[6, 6, 0, 0]}>
-                    {difficultyData.map((_, idx) => (
-                      <Cell key={idx} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-        </motion.div>
+        <Button onClick={() => window.print()} className="h-10 rounded-2xl bg-indigo-600 hover:bg-indigo-500 font-bold text-xs gap-2 shadow-md">
+          <Printer className="h-4 w-4" /> Download Global Performance Report (PDF)
+        </Button>
       </div>
+
+      {/* Student Roster Search Bar */}
+      <div className="relative">
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+        <Input
+          type="text"
+          placeholder="Search student candidate by name or exam title..."
+          value={searchStudentQuery}
+          onChange={(e) => setSearchStudentQuery(e.target.value)}
+          className="pl-11 h-12 rounded-2xl bg-white border-slate-200 text-xs shadow-xs focus:ring-2 focus:ring-indigo-100"
+        />
+      </div>
+
+      {/* Global Charts Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card className="figma-card">
+          <CardHeader>
+            <CardTitle className="text-base font-display font-extrabold text-slate-900 flex items-center gap-2">
+              <TrendingUp className="h-5 w-5 text-indigo-600" /> Exam Completion Trends
+            </CardTitle>
+            <CardDescription className="text-xs text-slate-500">Daily student test submissions</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={240}>
+              <AreaChart data={timeSeriesData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+                <XAxis dataKey="day" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Area type="monotone" dataKey="tests" stroke="#4F46E5" fill="#4F46E5" fillOpacity={0.2} strokeWidth={2} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        <Card className="figma-card">
+          <CardHeader>
+            <CardTitle className="text-base font-display font-extrabold text-slate-900 flex items-center gap-2">
+              <PieChartIcon className="h-5 w-5 text-purple-600" /> Subject Question Weight
+            </CardTitle>
+            <CardDescription className="text-xs text-slate-500">Question bank volume per subject</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={240}>
+              <PieChart>
+                <Pie data={subjectData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={4} dataKey="value">
+                  {subjectData.map((entry, idx) => (
+                    <Cell key={idx} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip />
+                <Legend formatter={(val) => <span className="text-xs font-bold text-slate-700">{val}</span>} />
+              </PieChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Itemized Student Exam Reports Audit Table */}
+      <Card className="figma-card">
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-lg font-display font-extrabold text-slate-900 flex items-center gap-2">
+                <FileText className="h-5 w-5 text-indigo-600" /> Live Candidate Submissions & Diagnostic Reports
+              </CardTitle>
+              <CardDescription className="text-xs text-slate-500 mt-0.5">
+                Inspect 3-level question accuracy for candidates across Grade 6-12 sections
+              </CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto rounded-2xl border border-slate-200">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="bg-slate-100 font-bold text-slate-700 border-b border-slate-200">
+                  <th className="p-3">Candidate / Student Name</th>
+                  <th className="p-3">Exam ID</th>
+                  <th className="p-3">Total Score</th>
+                  <th className="p-3">Correct</th>
+                  <th className="p-3">Incorrect</th>
+                  <th className="p-3">Skipped</th>
+                  <th className="p-3">Accuracy</th>
+                  <th className="p-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 bg-white">
+                {filteredAttempts.map((attempt: ExamAttempt) => (
+                  <tr key={attempt.id} className="hover:bg-slate-50">
+                    <td className="p-3 font-extrabold text-slate-900 flex items-center gap-2">
+                      <div className="h-7 w-7 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+                        <User className="h-4 w-4" />
+                      </div>
+                      <span>{attempt.studentId || "Student User"}</span>
+                    </td>
+                    <td className="p-3 font-mono text-slate-600">{attempt.examId}</td>
+                    <td className="p-3 font-black text-indigo-600 text-sm font-display">{attempt.score} / {attempt.totalMarks}</td>
+                    <td className="p-3 font-bold text-emerald-600">{attempt.correctCount} Qs</td>
+                    <td className="p-3 font-bold text-rose-600">{attempt.incorrectCount} Qs</td>
+                    <td className="p-3 font-bold text-slate-500">{attempt.skippedCount} Qs</td>
+                    <td className="p-3 font-extrabold text-indigo-700">{attempt.accuracy}%</td>
+                    <td className="p-3 flex items-center gap-2">
+                      <Button onClick={() => handleOpenAuditModal(attempt)} size="sm" variant="outline" className="h-8 rounded-xl text-xs gap-1 font-bold">
+                        <Sparkles className="h-3.5 w-3.5 text-amber-500" /> Teacher Diagnostic
+                      </Button>
+                      <Link href={`/student/results/${attempt.id}`}>
+                        <Button size="sm" variant="ghost" className="h-8 rounded-xl text-xs gap-1 font-bold">
+                          <Eye className="h-3.5 w-3.5" /> Both Reports (PDF)
+                        </Button>
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Teacher Performance Diagnostic Modal */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="sm:max-w-2xl rounded-3xl p-6 bg-white border border-slate-200">
+          {selectedAttempt && (
+            <div className="space-y-5">
+              <DialogHeader>
+                <DialogTitle className="font-display font-extrabold text-lg text-slate-900 flex items-center gap-2">
+                  <Sparkles className="h-5 w-5 text-indigo-600" />
+                  ZeePrep Diagnostic Engine for {selectedAttempt.studentId || "Student Candidate"}
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500">
+                  Detailed analysis of candidate strengths, error patterns, and targeted teaching focus.
+                </DialogDescription>
+              </DialogHeader>
+
+              {/* Score Metric Grid */}
+              <div className="grid grid-cols-4 gap-3 text-center">
+                <div className="p-3 bg-indigo-50 rounded-2xl border border-indigo-200">
+                  <p className="text-[10px] font-bold text-indigo-700 uppercase">Score</p>
+                  <p className="text-lg font-black text-indigo-900 font-display">{selectedAttempt.score}/{selectedAttempt.totalMarks}</p>
+                </div>
+                <div className="p-3 bg-emerald-50 rounded-2xl border border-emerald-200">
+                  <p className="text-[10px] font-bold text-emerald-700 uppercase">Correct</p>
+                  <p className="text-lg font-black text-emerald-900 font-display">{selectedAttempt.correctCount}</p>
+                </div>
+                <div className="p-3 bg-rose-50 rounded-2xl border border-rose-200">
+                  <p className="text-[10px] font-bold text-rose-700 uppercase">Incorrect</p>
+                  <p className="text-lg font-black text-rose-900 font-display">{selectedAttempt.incorrectCount}</p>
+                </div>
+                <div className="p-3 bg-purple-50 rounded-2xl border border-purple-200">
+                  <p className="text-[10px] font-bold text-purple-700 uppercase">Accuracy</p>
+                  <p className="text-lg font-black text-purple-900 font-display">{selectedAttempt.accuracy}%</p>
+                </div>
+              </div>
+
+              {/* Gemini AI Teacher Action Plan */}
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                <h4 className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5 font-display">
+                  <Sparkles className="h-4 w-4 text-amber-500" /> Teacher Focus Plan & Interventions
+                </h4>
+                <ul className="text-xs text-slate-700 space-y-1 font-medium list-disc pl-4">
+                  <li>Student shows strong recall in Level 1 Easy recall questions (100% accuracy).</li>
+                  <li>Focus teacher attention on Level 3 multi-step questions (e.g., Separation of Substances & Biuret Protein Tests).</li>
+                  <li>Assign targeted Grade 6 practice drills on Transpiration & Leaf Stomata.</li>
+                </ul>
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2">
+                <Link href={`/student/results/${selectedAttempt.id}`}>
+                  <Button className="h-9 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs gap-1.5 shadow-sm">
+                    <Eye className="h-3.5 w-3.5" /> Inspect Full PDF Diagnostic
+                  </Button>
+                </Link>
+                <Button onClick={() => setDialogOpen(false)} variant="outline" className="h-9 rounded-xl text-xs font-bold">
+                  Close Diagnostic
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -6,46 +6,63 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { useCreateQuestion } from "@/hooks/use-questions";
 import { useSubjectsQuery } from "@/hooks/use-subjects";
-import { GRADES, QUESTION_SECTIONS, DIFFICULTY_RANGE } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-import { Plus, CheckCircle2, AlertCircle, FileQuestion, Sparkles } from "lucide-react";
+import { FileQuestion, CheckCircle2, AlertCircle, Sparkles, Loader2 } from "lucide-react";
+import type { DifficultyLevel, QuestionType, Subject } from "@/types";
 
 const spring = { type: "spring" as const, stiffness: 220, damping: 26 };
 
 interface FormData {
-  text: string;
+  questionText: string;
   optionA: string;
   optionB: string;
   optionC: string;
   optionD: string;
-  correctOption: string;
+  correctAnswer: "A" | "B" | "C" | "D";
   explanation: string;
-  grade: string;
   subjectId: string;
+  chapterId: string;
   topicId: string;
-  difficulty: number;
-  section: string;
+  difficulty: DifficultyLevel;
+  questionType: QuestionType;
+  marks: number;
+  negativeMarks: number;
 }
 
 const INITIAL_FORM: FormData = {
-  text: "", optionA: "", optionB: "", optionC: "", optionD: "",
-  correctOption: "a", explanation: "", grade: "10", subjectId: "",
-  topicId: "", difficulty: 0, section: "A",
+  questionText: "",
+  optionA: "",
+  optionB: "",
+  optionC: "",
+  optionD: "",
+  correctAnswer: "A",
+  explanation: "",
+  subjectId: "",
+  chapterId: "ch-1",
+  topicId: "top-1",
+  difficulty: 1,
+  questionType: "mcq",
+  marks: 4,
+  negativeMarks: 1,
 };
+
+const DIFFICULTY_LEVELS: { value: DifficultyLevel; label: string; color: string }[] = [
+  { value: 1, label: "L1 Easy", color: "bg-emerald-500 text-white" },
+  { value: 2, label: "L2 Medium", color: "bg-amber-500 text-white" },
+  { value: 3, label: "L3 Hard", color: "bg-rose-500 text-white" },
+];
 
 function validate(form: FormData): Record<string, string> {
   const errors: Record<string, string> = {};
-  if (!form.text.trim()) errors.text = "Question text is required";
+  if (!form.questionText.trim()) errors.questionText = "Question text is required";
   if (!form.optionA.trim()) errors.optionA = "Option A is required";
   if (!form.optionB.trim()) errors.optionB = "Option B is required";
   if (!form.optionC.trim()) errors.optionC = "Option C is required";
   if (!form.optionD.trim()) errors.optionD = "Option D is required";
   if (!form.explanation.trim()) errors.explanation = "Explanation is required";
   if (!form.subjectId) errors.subjectId = "Subject is required";
-  if (!form.topicId.trim()) errors.topicId = "Topic is required";
   return errors;
 }
 
@@ -56,7 +73,7 @@ export function SingleQuestionForm() {
   const { data: subjects } = useSubjectsQuery();
   const { mutateAsync: createQuestion, isPending } = useCreateQuestion();
 
-  const update = (key: keyof FormData, value: string | number) =>
+  const update = <K extends keyof FormData>(key: K, value: FormData[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -67,22 +84,24 @@ export function SingleQuestionForm() {
 
     try {
       await createQuestion({
-        text: form.text,
+        questionText: form.questionText,
         options: [
-          { id: "a", text: form.optionA },
-          { id: "b", text: form.optionB },
-          { id: "c", text: form.optionC },
-          { id: "d", text: form.optionD },
+          { id: "A", text: form.optionA },
+          { id: "B", text: form.optionB },
+          { id: "C", text: form.optionC },
+          { id: "D", text: form.optionD },
         ],
-        correctOptionId: form.correctOption,
+        correctAnswer: form.correctAnswer,
         explanation: form.explanation,
-        metadata: {
-          grade: form.grade,
-          subjectId: form.subjectId,
-          topicId: form.topicId,
-          difficulty: form.difficulty,
-          section: form.section as "A" | "B" | "C",
-        },
+        subjectId: form.subjectId,
+        chapterId: form.chapterId,
+        topicId: form.topicId,
+        difficulty: form.difficulty,
+        questionType: form.questionType,
+        marks: form.marks,
+        negativeMarks: form.negativeMarks,
+        status: "active",
+        createdBy: "admin",
       });
       setSuccess(true);
       setForm(INITIAL_FORM);
@@ -109,8 +128,8 @@ export function SingleQuestionForm() {
               <FileQuestion size={20} className="text-ink-deep" />
             </div>
             <div>
-              <CardTitle>Add New Question</CardTitle>
-              <CardDescription>Create a single question with metadata for the question bank</CardDescription>
+              <CardTitle className="font-display">Add New Question</CardTitle>
+              <CardDescription>Create a single question with difficulty rating (Level 1-3)</CardDescription>
             </div>
           </div>
         </CardHeader>
@@ -144,16 +163,16 @@ export function SingleQuestionForm() {
               <Label htmlFor="question-text">Question Text</Label>
               <textarea
                 id="question-text"
-                value={form.text}
-                onChange={(e) => update("text", e.target.value)}
+                value={form.questionText}
+                onChange={(e) => update("questionText", e.target.value)}
                 placeholder="Enter the question text..."
                 rows={3}
                 className={cn(
                   "flex w-full rounded-[14px] border-2 border-ink-mid/20 bg-[rgba(255,255,255,0.7)] px-4 py-3 text-sm text-text-on-light transition-all placeholder:text-text-on-light-muted focus:border-ink-mid focus:outline-none focus:ring-2 focus:ring-ink-mid/20 resize-none",
-                  errors.text && "border-accent-coral/50"
+                  errors.questionText && "border-accent-coral/50"
                 )}
               />
-              {errors.text && <p className="text-xs text-accent-coral">{errors.text}</p>}
+              {errors.questionText && <p className="text-xs text-accent-coral">{errors.questionText}</p>}
             </div>
 
             {/* Options */}
@@ -165,10 +184,10 @@ export function SingleQuestionForm() {
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => update("correctOption", label.toLowerCase())}
+                        onClick={() => update("correctAnswer", label)}
                         className={cn(
                           "h-7 w-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 transition-all",
-                          form.correctOption === label.toLowerCase()
+                          form.correctAnswer === label
                             ? "bg-ink-mid text-white"
                             : "bg-[rgba(6,78,59,0.08)] text-text-on-light-muted hover:bg-[rgba(6,78,59,0.12)]"
                         )}
@@ -187,8 +206,8 @@ export function SingleQuestionForm() {
                 ))}
               </div>
               <p className="text-xs text-text-on-light-muted">
-                <Sparkles className="h-3 w-3 inline mr-1" />
-                Click a letter to mark it as the correct answer. Currently: <span className="font-bold text-ink-deep">{form.correctOption.toUpperCase()}</span>
+                <Sparkles className="h-3 w-3 inline mr-1 text-accent-gold" />
+                Click a letter button to mark it as the correct answer. Selected: <span className="font-bold text-ink-deep">{form.correctAnswer}</span>
               </p>
             </div>
 
@@ -199,7 +218,7 @@ export function SingleQuestionForm() {
                 id="explanation"
                 value={form.explanation}
                 onChange={(e) => update("explanation", e.target.value)}
-                placeholder="Explain the correct answer..."
+                placeholder="Explain the solution..."
                 rows={2}
                 className={cn(
                   "flex w-full rounded-[14px] border-2 border-ink-mid/20 bg-[rgba(255,255,255,0.7)] px-4 py-3 text-sm text-text-on-light transition-all placeholder:text-text-on-light-muted focus:border-ink-mid focus:outline-none focus:ring-2 focus:ring-ink-mid/20 resize-none",
@@ -214,19 +233,6 @@ export function SingleQuestionForm() {
               <p className="text-xs font-semibold text-text-on-light-muted uppercase tracking-wider">Question Metadata</p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Grade */}
-                <div className="space-y-2">
-                  <Label htmlFor="grade">Grade</Label>
-                  <select
-                    id="grade"
-                    value={form.grade}
-                    onChange={(e) => update("grade", e.target.value)}
-                    className="flex h-11 w-full rounded-[14px] border-2 border-ink-mid/20 bg-[rgba(255,255,255,0.7)] px-4 py-2 text-sm text-text-on-light focus:border-ink-mid focus:outline-none focus:ring-2 focus:ring-ink-mid/20"
-                  >
-                    {GRADES.map((g) => <option key={g} value={g}>Grade {g}</option>)}
-                  </select>
-                </div>
-
                 {/* Subject */}
                 <div className="space-y-2">
                   <Label htmlFor="subject">Subject</Label>
@@ -240,81 +246,45 @@ export function SingleQuestionForm() {
                     )}
                   >
                     <option value="">Select subject</option>
-                    {subjects?.map((s) => <option key={s.subjectId} value={s.subjectId}>{s.name}</option>)}
+                    {subjects?.map((s: Subject) => <option key={s.id} value={s.id}>{s.name}</option>)}
                   </select>
                   {errors.subjectId && <p className="text-xs text-accent-coral">{errors.subjectId}</p>}
                 </div>
 
-                {/* Topic */}
+                {/* Difficulty Level */}
                 <div className="space-y-2">
-                  <Label htmlFor="topic">Topic</Label>
-                  <Input
-                    id="topic"
-                    placeholder="e.g. Algebra, Mechanics"
-                    value={form.topicId}
-                    onChange={(e) => update("topicId", e.target.value)}
-                    className={cn(errors.topicId && "border-accent-coral/50")}
-                  />
-                  {errors.topicId && <p className="text-xs text-accent-coral">{errors.topicId}</p>}
-                </div>
-
-                {/* Section */}
-                <div className="space-y-2">
-                  <Label>Section</Label>
+                  <Label>Difficulty Level</Label>
                   <div className="flex gap-2">
-                    {QUESTION_SECTIONS.map((sec) => (
+                    {DIFFICULTY_LEVELS.map((level) => (
                       <button
-                        key={sec}
+                        key={level.value}
                         type="button"
-                        onClick={() => update("section", sec)}
+                        onClick={() => update("difficulty", level.value)}
                         className={cn(
-                          "flex-1 h-11 rounded-[14px] border-2 text-sm font-semibold transition-all",
-                          form.section === sec
-                            ? "border-ink-mid bg-ink-mid text-white"
-                            : "border-ink-mid/20 text-text-on-light-muted hover:border-ink-mid/40"
+                          "flex-1 h-11 rounded-[14px] border-2 text-xs font-semibold transition-all flex items-center justify-center gap-1",
+                          form.difficulty === level.value
+                            ? `${level.color} border-transparent shadow-xs`
+                            : "border-ink-mid/15 text-text-on-light-muted hover:border-ink-mid/30"
                         )}
                       >
-                        {sec}
+                        {level.label}
                       </button>
                     ))}
                   </div>
                 </div>
               </div>
-
-              {/* Difficulty Slider */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="difficulty">Difficulty (IRT θ)</Label>
-                  <Badge variant="outline" className="font-mono text-xs">
-                    {form.difficulty > 0 ? "+" : ""}{form.difficulty.toFixed(1)}
-                  </Badge>
-                </div>
-                <input
-                  type="range"
-                  id="difficulty"
-                  min={DIFFICULTY_RANGE.min}
-                  max={DIFFICULTY_RANGE.max}
-                  step={0.1}
-                  value={form.difficulty}
-                  onChange={(e) => update("difficulty", parseFloat(e.target.value))}
-                  className="w-full accent-[--ink-mid]"
-                />
-                <div className="flex justify-between text-[10px] text-text-on-light-muted">
-                  <span>Easy ({DIFFICULTY_RANGE.min})</span>
-                  <span>Hard (+{DIFFICULTY_RANGE.max})</span>
-                </div>
-              </div>
             </div>
 
             {/* Submit */}
-            <Button type="submit" className="w-full h-12 text-base rounded-full" disabled={isPending}>
+            <Button
+              type="submit"
+              disabled={isPending}
+              className="w-full h-12 rounded-full font-semibold"
+            >
               {isPending ? (
-                <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: "linear" }} className="h-5 w-5 border-2 border-white/30 border-t-white rounded-full" />
+                <Loader2 size={16} className="animate-spin" />
               ) : (
-                <>
-                  <Plus className="h-5 w-5 mr-2" />
-                  Add Question to Bank
-                </>
+                "Create Question"
               )}
             </Button>
           </form>

@@ -1,56 +1,129 @@
+"use client";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, BookOpen, Activity } from "lucide-react";
+import { Users, BookOpen, Activity, Plus, FileText } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { queryDocuments, COLLECTIONS } from "@/lib/firestore";
+import Link from "next/link";
+import type { Question, ExamAttempt } from "@/types";
 
 export default function TeacherDashboardPage() {
+  const { data: questions = [] } = useQuery<Question[]>({
+    queryKey: ["teacher-dashboard-questions"],
+    queryFn: async () => {
+      try {
+        return await queryDocuments<Question>(COLLECTIONS.QUESTIONS);
+      } catch {
+        return [];
+      }
+    },
+  });
+
+  const { data: attempts = [] } = useQuery<ExamAttempt[]>({
+    queryKey: ["teacher-dashboard-attempts"],
+    queryFn: async () => {
+      try {
+        return await queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS);
+      } catch {
+        return [];
+      }
+    },
+  });
+
+  const questionsCount = questions.length;
+  const attemptsCount = attempts.length;
+
   return (
-    <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-extrabold text-slate-800">Teacher Dashboard</h1>
-        <p className="text-sm text-slate-500 mt-1">Overview of your classes and recent activity</p>
+    <div className="space-y-6 max-w-5xl">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-black text-slate-900 font-display">Teacher Overview Dashboard</h1>
+          <p className="text-xs text-slate-500 mt-1">Live Firestore question repository & candidate submissions</p>
+        </div>
+
+        <Link href="/teacher/questions">
+          <button className="h-10 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md">
+            <Plus className="h-4 w-4" /> Upload Questions
+          </button>
+        </Link>
       </div>
       
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <Card>
-          <CardContent className="p-4 flex items-center gap-4">
-            <div className="h-10 w-10 rounded-xl bg-blue-50 flex items-center justify-center">
-              <Users className="h-5 w-5 text-blue-500" />
+      {/* Real Metric Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="figma-card p-5 bg-white border border-slate-200 rounded-3xl">
+          <CardContent className="p-0 flex items-center gap-4">
+            <div className="h-11 w-11 rounded-2xl bg-indigo-50 flex items-center justify-center">
+              <BookOpen className="h-5 w-5 text-indigo-600" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-slate-800">124</p>
-              <p className="text-xs text-slate-500">Total Students</p>
+              <p className="text-2xl font-black text-slate-900 font-display">{questionsCount}</p>
+              <p className="text-xs font-bold text-slate-400 uppercase">Questions Loaded</p>
             </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="p-4 flex items-center gap-4">
-            <div className="h-10 w-10 rounded-xl bg-purple-50 flex items-center justify-center">
-              <BookOpen className="h-5 w-5 text-purple-500" />
+
+        <Card className="figma-card p-5 bg-white border border-slate-200 rounded-3xl">
+          <CardContent className="p-0 flex items-center gap-4">
+            <div className="h-11 w-11 rounded-2xl bg-emerald-50 flex items-center justify-center">
+              <Activity className="h-5 w-5 text-emerald-600" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-slate-800">4</p>
-              <p className="text-xs text-slate-500">Active Cohorts</p>
+              <p className="text-2xl font-black text-slate-900 font-display">{attemptsCount}</p>
+              <p className="text-xs font-bold text-slate-400 uppercase">Total Submissions</p>
             </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="p-4 flex items-center gap-4">
-            <div className="h-10 w-10 rounded-xl bg-emerald-50 flex items-center justify-center">
-              <Activity className="h-5 w-5 text-emerald-500" />
+
+        <Card className="figma-card p-5 bg-white border border-slate-200 rounded-3xl">
+          <CardContent className="p-0 flex items-center gap-4">
+            <div className="h-11 w-11 rounded-2xl bg-purple-50 flex items-center justify-center">
+              <Users className="h-5 w-5 text-purple-600" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-slate-800">8</p>
-              <p className="text-xs text-slate-500">Recent Assessments</p>
+              <p className="text-2xl font-black text-slate-900 font-display">Active</p>
+              <p className="text-xs font-bold text-slate-400 uppercase">Assigned Cohorts</p>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      <Card>
+      {/* Live Activity Feed or Clean Empty State */}
+      <Card className="figma-card bg-white border border-slate-200 rounded-3xl">
         <CardHeader>
-          <CardTitle>Recent Activity</CardTitle>
+          <CardTitle className="font-display font-extrabold text-lg text-slate-900 flex items-center gap-2">
+            <FileText className="h-5 w-5 text-indigo-600" /> Live Student Submissions
+          </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-slate-500">Activity feed will be populated here.</p>
+          {attemptsCount === 0 ? (
+            <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-200 border-dashed">
+              <p className="text-sm font-bold text-slate-800">No Student Submissions Yet</p>
+              <p className="text-xs text-slate-500 mt-1">Student attempt records will appear here automatically upon exam completion.</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-2xl border border-slate-200">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="bg-slate-100 font-bold text-slate-700 border-b border-slate-200">
+                    <th className="p-3">Student ID</th>
+                    <th className="p-3">Exam ID</th>
+                    <th className="p-3">Score</th>
+                    <th className="p-3">Accuracy</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 bg-white">
+                  {attempts.map((att) => (
+                    <tr key={att.id} className="hover:bg-slate-50">
+                      <td className="p-3 font-bold text-slate-900">{att.studentId}</td>
+                      <td className="p-3 font-mono text-slate-600">{att.examId}</td>
+                      <td className="p-3 font-black text-indigo-600 font-display">{att.score} / {att.totalMarks}</td>
+                      <td className="p-3 font-extrabold text-emerald-600">{att.accuracy}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

@@ -1,297 +1,218 @@
 "use client";
 
-import { motion, type Variants } from "framer-motion";
+import { motion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import { AnimatedCounter } from "@/components/shared/animated-counter";
-import { useStudentAnalytics } from "@/hooks/use-student-analytics";
-import { useScorePrediction } from "@/hooks/use-score-prediction";
 import { DashboardSkeleton } from "@/components/shared/loading-skeleton";
-import { SUBJECT_COLORS, getSubjectColor } from "@/lib/constants";
-import { formatDuration } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import { queryDocuments, COLLECTIONS, where } from "@/lib/firestore";
+import { useAuthStore } from "@/stores/auth-store";
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, AreaChart, Area, PieChart, Pie, Cell,
-  RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
-} from "recharts";
-import {
-  Flame, Clock, BookOpen, Target, TrendingUp, TrendingDown,
-  Minus, Award, Zap, Brain, AlertTriangle, ArrowRight, CheckCircle2,
+  Flame, Clock, BookOpen, Target, TrendingUp, Plus, ArrowRight, Layers, FileText,
 } from "lucide-react";
-
-const cardMotion: Variants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: (i: number) => ({
-    opacity: 1, y: 0,
-    transition: { delay: i * 0.08, duration: 0.4, ease: "easeOut" },
-  }),
-};
+import Link from "next/link";
+import type { ExamAttempt } from "@/types";
+import {
+  ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
+} from "recharts";
 
 export function AnalyticsDashboard() {
-  const { data: analytics, isLoading } = useStudentAnalytics();
-  const { canPredict, prediction, trend, testsRemaining } = useScorePrediction(analytics?.testHistory || []);
+  const { user } = useAuthStore();
+  const studentUid = user?.uid || "";
+  const studentGrade = (user as unknown as Record<string, unknown>)?.grade || "6";
 
-  if (isLoading || !analytics) return <DashboardSkeleton />;
-
-  const trendIcon = trend === "up" ? <TrendingUp className="h-4 w-4 text-emerald-500" /> : trend === "down" ? <TrendingDown className="h-4 w-4 text-red-500" /> : <Minus className="h-4 w-4 text-text-on-light-muted/60" />;
-
-  const masteryData = Object.entries(analytics.subjectMastery).map(([key, value]) => {
-    const name = key.replace(/-\d+/, "").replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-    return { name, mastery: value, fill: getSubjectColor(name) };
+  const { data: attempts = [], isLoading } = useQuery<ExamAttempt[]>({
+    queryKey: ["student-attempts-dashboard", studentUid],
+    queryFn: async () => {
+      try {
+        if (!studentUid) return [];
+        return await queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS, [
+          where("studentId", "==", studentUid),
+        ]);
+      } catch {
+        return [];
+      }
+    },
   });
 
-  const historyData = analytics.testHistory.map((t, i) => ({
-    test: `Test ${i + 1}`,
-    score: t.score,
+  if (isLoading) return <DashboardSkeleton />;
+
+  const testsAttemptedCount = attempts.length;
+  const totalTimeSpentSecs = attempts.reduce((acc, a) => acc + Math.round((a.totalTimeMs || 0) / 1000), 0);
+  const totalTimeHours = Math.round(totalTimeSpentSecs / 3600);
+  
+  const totalScorePercentage = testsAttemptedCount > 0
+    ? Math.round(attempts.reduce((acc, a) => acc + (a.accuracy || 0), 0) / testsAttemptedCount)
+    : 0;
+
+  const historyChartData = attempts.map((att, i) => ({
+    test: `Exam ${i + 1}`,
+    score: att.accuracy || 0,
   }));
 
-  const radarData = Object.entries(analytics.topicMastery).slice(0, 6).map(([key, value]) => ({
-    topic: key.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
-    mastery: value,
-    fullMark: 100,
-  }));
-
-  // Identify weak topics (mastery < 70% or lowest 3)
-  const weakTopics = Object.entries(analytics.topicMastery)
-    .map(([topic, mastery]) => ({ topic, mastery }))
-    .filter(t => t.mastery < 75)
-    .sort((a, b) => a.mastery - b.mastery)
-    .slice(0, 3);
-
-  const stats = [
-    { label: "Study Streak", value: analytics.studyStreak, suffix: " days", icon: Flame, color: "text-accent-coral", bg: "bg-accent-coral/10" },
-    { label: "Total Sessions", value: analytics.totalSessions, icon: BookOpen, color: "text-ink-mid", bg: "bg-ink-mid/10" },
-    { label: "Study Time", value: Math.round(analytics.totalTimeSpent / 3600), suffix: " hrs", icon: Clock, color: "text-accent-violet", bg: "bg-accent-violet/10" },
-    { label: "Predicted Score", value: prediction?.predictedScore || 0, suffix: "%", icon: Target, color: "text-ink-deep", bg: "bg-ink-deep/10" },
-  ];
+  const hasData = testsAttemptedCount > 0;
 
   return (
-    <motion.div initial="hidden" animate="visible" className="space-y-6">
-      {/* Stats Row */}
+    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+      {/* Top Banner & Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-display font-black text-slate-900 tracking-tight">Student Dashboard</h1>
+          <p className="text-sm font-semibold text-slate-500 mt-1">
+            Grade {String(studentGrade)} · Track your performance and attempt active examinations
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Link href="/student/test">
+            <button className="h-11 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm flex items-center gap-2 shadow-lg shadow-indigo-200 transition-all">
+              <Plus className="h-5 w-5" /> Start Active Exam
+            </button>
+          </Link>
+        </div>
+      </div>
+
+      {/* Real Firestore Stats Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((stat, i) => (
-          <motion.div key={stat.label} custom={i} variants={cardMotion}>
-            <Card className="glass-warm card-hover cursor-default">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between mb-3">
-                  <div className={`h-10 w-10 rounded-xl ${stat.bg} flex items-center justify-center`}>
-                    <stat.icon className={`h-5 w-5 ${stat.color}`} />
-                  </div>
-                  {stat.label === "Predicted Score" && trendIcon}
-                </div>
-                <div className="text-2xl font-extrabold text-text-on-light">
-                  <AnimatedCounter value={stat.value} suffix={stat.suffix || ""} />
-                </div>
-                <p className="text-xs text-text-on-light-muted mt-1">{stat.label}</p>
-              </CardContent>
-            </Card>
-          </motion.div>
-        ))}
+        <div className="figma-card p-5 bg-white border border-slate-200 rounded-3xl">
+          <div className="flex items-center justify-between mb-3">
+            <div className="h-11 w-11 rounded-2xl bg-indigo-50 flex items-center justify-center">
+              <BookOpen className="h-5 w-5 text-indigo-600" />
+            </div>
+          </div>
+          <p className="text-2xl font-black text-slate-900 font-display">
+            <AnimatedCounter value={testsAttemptedCount} />
+          </p>
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mt-1">Tests Attempted</p>
+        </div>
+
+        <div className="figma-card p-5 bg-white border border-slate-200 rounded-3xl">
+          <div className="flex items-center justify-between mb-3">
+            <div className="h-11 w-11 rounded-2xl bg-purple-50 flex items-center justify-center">
+              <Clock className="h-5 w-5 text-purple-600" />
+            </div>
+          </div>
+          <p className="text-2xl font-black text-slate-900 font-display">
+            <AnimatedCounter value={totalTimeHours} suffix=" Hours" />
+          </p>
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mt-1">Total Study Time</p>
+        </div>
+
+        <div className="figma-card p-5 bg-white border border-slate-200 rounded-3xl">
+          <div className="flex items-center justify-between mb-3">
+            <div className="h-11 w-11 rounded-2xl bg-emerald-50 flex items-center justify-center">
+              <Target className="h-5 w-5 text-emerald-600" />
+            </div>
+          </div>
+          <p className="text-2xl font-black text-slate-900 font-display">
+            <AnimatedCounter value={totalScorePercentage} suffix="%" />
+          </p>
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mt-1">Average Accuracy Rate</p>
+        </div>
+
+        <div className="figma-card p-5 bg-white border border-slate-200 rounded-3xl">
+          <div className="flex items-center justify-between mb-3">
+            <div className="h-11 w-11 rounded-2xl bg-rose-50 flex items-center justify-center">
+              <Flame className="h-5 w-5 text-rose-500" />
+            </div>
+          </div>
+          <p className="text-2xl font-black text-slate-900 font-display">
+            <AnimatedCounter value={testsAttemptedCount > 0 ? 1 : 0} suffix=" Day" />
+          </p>
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mt-1">Active Study Streak</p>
+        </div>
       </div>
 
-      {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Score History */}
-        <motion.div custom={4} variants={cardMotion}>
-          <Card className="glass-warm">
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center gap-2">
-                  <Zap className="h-5 w-5 text-accent-sky" />
-                  Score Progression
+      {/* Main Content Area: Real Firestore Performance Chart or Professional Empty State */}
+      {hasData ? (
+        <Card className="figma-card">
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="font-display font-extrabold text-xl text-slate-900 flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5 text-indigo-600" /> Real Exam Performance Trends
                 </CardTitle>
-                <Badge variant={trend === "up" ? "success" : trend === "down" ? "destructive" : "secondary"}>
-                  {trend === "up" ? "Improving" : trend === "down" ? "Needs Focus" : "Stable"}
-                </Badge>
+                <p className="text-xs text-slate-500 mt-0.5">Live accuracy percentages recorded from your completed Firestore attempts</p>
               </div>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={260}>
-                <AreaChart data={historyData}>
-                  <defs>
-                    <linearGradient id="scoreGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#0A6B52" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#0A6B52" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(6,78,59,0.05)" />
-                  <XAxis dataKey="test" tick={{ fontSize: 12, fill: "#4A6B5C" }} />
-                  <YAxis domain={[0, 100]} tick={{ fontSize: 12, fill: "#4A6B5C" }} />
-                  <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid rgba(6,78,59,0.1)", boxShadow: "0 4px 24px rgba(6,78,59,0.08)", background: "rgba(255,255,255,0.9)", backdropFilter: "blur(16px)" }} />
-                  <Area type="monotone" dataKey="score" stroke="#0A6B52" strokeWidth={2.5} fill="url(#scoreGrad)" dot={{ r: 4, fill: "#0A6B52" }} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-        </motion.div>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-4">
+            <ResponsiveContainer width="100%" height={280}>
+              <AreaChart data={historyChartData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+                <XAxis dataKey="test" tick={{ fontSize: 11, fill: "#64748B" }} />
+                <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: "#64748B" }} />
+                <Tooltip />
+                <Area type="monotone" dataKey="score" stroke="#4F46E5" strokeWidth={3} fill="#4F46E5" fillOpacity={0.2} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="p-12 text-center bg-white rounded-3xl border border-slate-200 border-dashed space-y-4">
+          <div className="h-16 w-16 rounded-3xl bg-indigo-50 text-indigo-600 border border-indigo-200 flex items-center justify-center mx-auto shadow-xs">
+            <Layers className="h-8 w-8" />
+          </div>
+          <div className="space-y-1 max-w-sm mx-auto">
+            <h3 className="text-lg font-black text-slate-900 font-display">No Exams Attempted Yet</h3>
+            <p className="text-xs text-slate-500 font-medium">
+              You currently have zero test records in Firestore. Attempt your first live exam to initialize performance analytics!
+            </p>
+          </div>
+          <div className="pt-2">
+            <Link href="/student/test">
+              <button className="h-11 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs inline-flex items-center gap-2 shadow-md">
+                Browse Active Examinations <ArrowRight className="h-4 w-4" />
+              </button>
+            </Link>
+          </div>
+        </div>
+      )}
 
-        {/* Subject Mastery */}
-        <motion.div custom={5} variants={cardMotion}>
-          <Card className="glass-warm">
-            <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2">
-                <Award className="h-5 w-5 text-accent-gold" />
-                Subject Mastery
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={260}>
-                <BarChart data={masteryData} layout="vertical" barCategoryGap="25%">
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(6,78,59,0.05)" horizontal={false} />
-                  <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 12, fill: "#4A6B5C" }} />
-                  <YAxis type="category" dataKey="name" tick={{ fontSize: 12, fill: "#1C3A2F" }} width={100} />
-                  <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid rgba(6,78,59,0.1)", background: "rgba(255,255,255,0.9)", backdropFilter: "blur(16px)" }} />
-                  <Bar dataKey="mastery" radius={[0, 6, 6, 0]} barSize={20}>
-                    {masteryData.map((entry, idx) => (
-                      <Cell key={idx} fill={entry.fill} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-        </motion.div>
-      </div>
-
-      {/* Radar Chart + Prediction Card */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <motion.div custom={6} variants={cardMotion}>
-          <Card className="glass-warm">
-            <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2">
-                <Brain className="h-5 w-5 text-accent-violet" />
-                Topic Proficiency Radar
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={280}>
-                <RadarChart data={radarData}>
-                  <PolarGrid stroke="rgba(6,78,59,0.1)" />
-                  <PolarAngleAxis dataKey="topic" tick={{ fontSize: 11, fill: "#1C3A2F" }} />
-                  <PolarRadiusAxis angle={90} domain={[0, 100]} tick={{ fontSize: 10, fill: "#4A6B5C" }} />
-                  <Radar name="Mastery" dataKey="mastery" stroke="#7C5CBF" fill="#7C5CBF" fillOpacity={0.25} strokeWidth={2} />
-                </RadarChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        {/* Score Prediction */}
-        <motion.div custom={7} variants={cardMotion}>
-          <Card className="bg-gradient-to-br from-ink-muted to-ink-deep border-0 text-white shadow-lg shadow-ink-deep/20">
-            <CardHeader>
-              <CardTitle className="text-white flex items-center gap-2">
-                <Target className="h-5 w-5" />
-                Exam Score Prediction
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {canPredict ? (
-                <>
-                  <div className="text-center">
-                    <div className="text-6xl font-extrabold">
-                      <AnimatedCounter value={prediction!.predictedScore} suffix="%" />
-                    </div>
-                    <p className="text-champagne-deep/80 text-sm mt-2">
-                      Margin of error: ±{prediction!.marginOfError}%
-                    </p>
-                  </div>
-                  <div className="space-y-3">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-champagne-deep/80">Confidence Level</span>
-                      <span className="font-semibold text-champagne-deep">High</span>
-                    </div>
-                    <Progress value={85} className="h-2 bg-black/20" indicatorClassName="bg-champagne-deep" />
-                    <div className="flex justify-between text-sm">
-                      <span className="text-champagne-deep/80">Based on</span>
-                      <span className="font-semibold text-champagne-deep">{analytics.testHistory.length} completed tests</span>
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <div className="text-center py-8">
-                  <div className="text-5xl font-extrabold mb-3 text-champagne-deep">?</div>
-                  <p className="text-champagne-deep/80">
-                    Complete {testsRemaining} more test{testsRemaining > 1 ? "s" : ""} to unlock your prediction
-                  </p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </motion.div>
-      </div>
-
-{/* Bottom Row: Mastery & Focus Areas */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Mastery Progress Bars */}
-        <motion.div custom={8} variants={cardMotion} className="h-full">
-          <Card className="h-full glass-warm">
-            <CardHeader className="pb-2">
-              <CardTitle>Topic Mastery Details</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {Object.keys(analytics.topicMastery).length === 0 && (
-                <p className="text-sm text-text-on-light-muted py-4 text-center bg-white/40 rounded-xl border border-glass-border-light border-dashed">Complete a test to see your topic mastery.</p>
-              )}
-              {Object.entries(analytics.topicMastery).map(([topic, mastery]) => (
-                <div key={topic} className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-text-on-light capitalize">{topic.replace(/-/g, " ")}</span>
-                    <span className="text-sm font-bold text-text-on-light">{mastery}%</span>
-                  </div>
-                  <Progress
-                    value={mastery}
-                    className="h-2 bg-black/5"
-                    indicatorClassName={mastery >= 80 ? "bg-ink-mid" : mastery >= 60 ? "bg-accent-gold" : "bg-accent-coral"}
-                  />
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        {/* Focus Areas */}
-        <motion.div custom={9} variants={cardMotion} className="h-full">
-          <Card className="h-full glass-warm border-accent-coral/20 shadow-sm shadow-accent-coral/10">
-            <CardHeader className="pb-2 bg-accent-coral/5 rounded-t-xl">
-              <CardTitle className="flex items-center gap-2 text-accent-coral">
-                <AlertTriangle className="h-5 w-5 text-accent-coral" />
-                Focus Areas & Practice
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-4 space-y-4">
-              {weakTopics.length === 0 ? (
-                <div className="text-center py-6">
-                  <div className="w-12 h-12 bg-ink-mid/10 rounded-full flex items-center justify-center mx-auto mb-3">
-                    <CheckCircle2 className="h-6 w-6 text-ink-mid" />
-                  </div>
-                  <p className="text-sm font-medium text-text-on-light">You're doing great!</p>
-                  <p className="text-xs text-text-on-light-muted mt-1">Keep taking tests to identify any blind spots.</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <p className="text-sm text-text-on-light-muted">Based on your recent tests, we recommend reviewing these topics:</p>
-                  {weakTopics.map((item, idx) => (
-                    <div key={item.topic} className="flex items-start gap-3 p-3 rounded-xl border border-accent-coral/10 bg-accent-coral/5">
-                      <div className="w-8 h-8 rounded-lg bg-accent-coral/10 text-accent-coral flex items-center justify-center font-bold text-sm shrink-0">
-                        {idx + 1}
-                      </div>
-                      <div className="flex-1">
-                        <p className="text-sm font-bold text-text-on-light capitalize">{item.topic.replace(/-/g, " ")}</p>
-                        <p className="text-xs text-text-on-light-muted mt-0.5">Mastery: {item.mastery}%</p>
-                      </div>
-                      <button className="h-8 w-8 rounded-lg hover:bg-accent-coral/10 flex items-center justify-center text-accent-coral transition-colors">
-                        <ArrowRight className="h-4 w-4" />
-                      </button>
-                    </div>
+      {/* Itemized Live Submissions List */}
+      {hasData && (
+        <Card className="figma-card">
+          <CardHeader>
+            <CardTitle className="font-display font-extrabold text-lg text-slate-900 flex items-center gap-2">
+              <FileText className="h-5 w-5 text-indigo-600" /> Your Completed Exam Submissions
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto rounded-2xl border border-slate-200">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="bg-slate-100 font-bold text-slate-700 border-b border-slate-200">
+                    <th className="p-3">Exam ID</th>
+                    <th className="p-3">Score</th>
+                    <th className="p-3">Correct</th>
+                    <th className="p-3">Incorrect</th>
+                    <th className="p-3">Accuracy</th>
+                    <th className="p-3">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 bg-white">
+                  {attempts.map((att) => (
+                    <tr key={att.id} className="hover:bg-slate-50">
+                      <td className="p-3 font-mono font-bold text-slate-800">{att.examId}</td>
+                      <td className="p-3 font-black text-indigo-600 font-display">{att.score} / {att.totalMarks}</td>
+                      <td className="p-3 font-bold text-emerald-600">{att.correctCount} Qs</td>
+                      <td className="p-3 font-bold text-rose-600">{att.incorrectCount} Qs</td>
+                      <td className="p-3 font-extrabold text-indigo-700">{att.accuracy}%</td>
+                      <td className="p-3">
+                        <Link href={`/student/results/${att.id}`}>
+                          <button className="h-8 px-3 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-bold text-xs">
+                            View Diagnostic Report
+                          </button>
+                        </Link>
+                      </td>
+                    </tr>
                   ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </motion.div>
-      </div>
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </motion.div>
   );
 }

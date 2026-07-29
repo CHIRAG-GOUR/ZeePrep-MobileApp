@@ -1,20 +1,20 @@
 import { create } from "zustand";
-import type { Question, TestAnswer } from "@/types";
+import type { Question, AnswerRecord } from "@/types";
 import { INITIAL_THETA } from "@/lib/irt-engine";
 
 interface TestState {
-  assessmentId: string | null;
+  examId: string | null;
   questions: Question[];
-  answers: TestAnswer[];
+  answers: AnswerRecord[];
   currentQuestionIndex: number;
   currentTheta: number;
   startedAt: number | null;
   status: "idle" | "in_progress" | "completed";
   questionStartTime: number | null;
 
-  initTest: (assessmentId: string, questions: Question[]) => void;
+  initTest: (examId: string, questions: Question[]) => void;
   setCurrentQuestion: (index: number) => void;
-  addAnswer: (answer: TestAnswer) => void;
+  addAnswer: (answer: AnswerRecord) => void;
   updateTheta: (theta: number) => void;
   completeTest: () => void;
   resetTest: () => void;
@@ -22,7 +22,7 @@ interface TestState {
 }
 
 export const useTestStore = create<TestState>((set) => ({
-  assessmentId: null,
+  examId: null,
   questions: [],
   answers: [],
   currentQuestionIndex: 0,
@@ -31,9 +31,9 @@ export const useTestStore = create<TestState>((set) => ({
   status: "idle",
   questionStartTime: null,
 
-  initTest: (assessmentId, questions) =>
+  initTest: (examId, questions) =>
     set({
-      assessmentId,
+      examId,
       questions,
       answers: [],
       currentQuestionIndex: 0,
@@ -57,7 +57,7 @@ export const useTestStore = create<TestState>((set) => ({
 
   resetTest: () =>
     set({
-      assessmentId: null,
+      examId: null,
       questions: [],
       answers: [],
       currentQuestionIndex: 0,

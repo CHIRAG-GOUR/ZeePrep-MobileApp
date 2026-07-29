@@ -2,17 +2,22 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { queryDocuments, COLLECTIONS, where } from "@/lib/firestore";
-import type { User, StudentAnalytics } from "@/types";
+import type { User, SubjectReport } from "@/types";
 
-export function useStudentRoster(cohortId?: string) {
-  return useQuery<(User & { analytics?: StudentAnalytics })[]>({
-    queryKey: ["roster", cohortId],
+export function useStudentRoster(classId?: string) {
+  return useQuery<(User & { latestReport?: SubjectReport })[]>({
+    queryKey: ["roster", classId],
     queryFn: async () => {
       try {
-        const constraints = cohortId ? [where("cohortIds", "array-contains", cohortId)] : [];
-        const students = await queryDocuments<User>(COLLECTIONS.USERS, [where("role", "==", "student"), ...constraints]);
+        const constraints = classId ? [where("classIds", "array-contains", classId)] : [];
+        const students = await queryDocuments<User>(COLLECTIONS.USERS, [
+          where("role", "==", "student"),
+          ...constraints,
+        ]);
         return students;
-      } catch { return []; }
+      } catch {
+        return [];
+      }
     },
   });
 }

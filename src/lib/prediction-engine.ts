@@ -1,5 +1,5 @@
-import type { TestHistoryEntry, ExamScorePrediction } from "@/types";
-import { MIN_TESTS_FOR_PREDICTION } from "./constants";
+import type { ExamAttempt } from "@/types";
+import { AI_CONFIG } from "./constants";
 
 /**
  * Score Prediction Engine
@@ -7,22 +7,27 @@ import { MIN_TESTS_FOR_PREDICTION } from "./constants";
  * Uses weighted linear regression on historical scores.
  */
 
-export function canGeneratePrediction(testHistory: TestHistoryEntry[]): boolean {
-  return testHistory.length >= MIN_TESTS_FOR_PREDICTION;
+export interface ScorePrediction {
+  predictedScore: number;
+  marginOfError: number;
+}
+
+export function canGeneratePrediction(attempts: ExamAttempt[]): boolean {
+  return attempts.length >= AI_CONFIG.MIN_EXAMS_FOR_PREDICTION;
 }
 
 export function generatePrediction(
-  testHistory: TestHistoryEntry[]
-): ExamScorePrediction | null {
-  if (!canGeneratePrediction(testHistory)) return null;
+  attempts: ExamAttempt[]
+): ScorePrediction | null {
+  if (!canGeneratePrediction(attempts)) return null;
 
-  const scores = testHistory
+  const scores = attempts
     .sort((a, b) => {
-      const timeA = a.completedAt?.toMillis?.() ?? 0;
-      const timeB = b.completedAt?.toMillis?.() ?? 0;
+      const timeA = a.startedAt?.toMillis?.() ?? 0;
+      const timeB = b.startedAt?.toMillis?.() ?? 0;
       return timeA - timeB;
     })
-    .map((t) => t.score);
+    .map((t) => t.accuracy || (t.totalMarks > 0 ? (t.score / t.totalMarks) * 100 : 0));
 
   // Weighted moving average - recent tests weighted more heavily
   const weights = scores.map((_, i) => Math.pow(1.5, i));
@@ -42,16 +47,16 @@ export function generatePrediction(
   };
 }
 
-export function getTrend(testHistory: TestHistoryEntry[]): "up" | "down" | "stable" {
-  if (testHistory.length < 2) return "stable";
-  const sorted = [...testHistory].sort((a, b) => {
-    const timeA = a.completedAt?.toMillis?.() ?? 0;
-    const timeB = b.completedAt?.toMillis?.() ?? 0;
+export function getTrend(attempts: ExamAttempt[]): "up" | "down" | "stable" {
+  if (attempts.length < 2) return "stable";
+  const sorted = [...attempts].sort((a, b) => {
+    const timeA = a.startedAt?.toMillis?.() ?? 0;
+    const timeB = b.startedAt?.toMillis?.() ?? 0;
     return timeA - timeB;
   });
   const recent = sorted.slice(-3);
-  const first = recent[0].score;
-  const last = recent[recent.length - 1].score;
+  const first = recent[0].accuracy || (recent[0].totalMarks > 0 ? (recent[0].score / recent[0].totalMarks) * 100 : 0);
+  const last = recent[recent.length - 1].accuracy || (recent[recent.length - 1].totalMarks > 0 ? (recent[recent.length - 1].score / recent[recent.length - 1].totalMarks) * 100 : 0);
   const diff = last - first;
   if (diff > 5) return "up";
   if (diff < -5) return "down";

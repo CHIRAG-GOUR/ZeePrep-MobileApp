@@ -4,9 +4,8 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AddResourceDialog } from "@/components/teacher/add-resource-dialog";
 import { motion } from "framer-motion";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useSubjectsList, useTopicsList, useResourcesList } from "@/hooks/use-resources";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -14,15 +13,14 @@ import { getSubjectColor } from "@/lib/constants";
 import { Plus, BookOpen, Layers, FolderTree, ChevronRight, FileText, Video, ExternalLink } from "lucide-react";
 import type { Topic } from "@/types";
 
-
-function TopicRow({ 
-  topic, 
-  onAddResource 
-}: { 
-  topic: Topic; 
-  onAddResource: (topicId: string) => void 
+function TopicRow({
+  topic,
+  onAddResource,
+}: {
+  topic: Topic;
+  onAddResource: (topicId: string) => void;
 }) {
-  const { data: resources = [] } = useResourcesList(topic.topicId);
+  const { data: resources = [] } = useResourcesList(topic.id);
   const resourceIcons = { pdf: FileText, video_link: Video, text: BookOpen };
 
   return (
@@ -31,25 +29,25 @@ function TopicRow({
         <BookOpen className="h-4 w-4 text-slate-400" />
         <span className="text-sm font-medium text-slate-700">{topic.name}</span>
         <Badge variant="outline" className="ml-auto text-xs">{resources.length} resources</Badge>
-        <Button 
-          variant="ghost" 
-          size="sm" 
+        <Button
+          variant="ghost"
+          size="sm"
           className="ml-2 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50"
           onClick={(e) => {
             e.stopPropagation();
-            onAddResource(topic.topicId);
+            onAddResource(topic.id);
           }}
         >
           <Plus className="h-3 w-3 mr-1" /> Resource
         </Button>
       </div>
-      
+
       {resources.length > 0 && (
         <div className="pl-7 pr-2 pt-2 space-y-2 border-t border-slate-50 mt-1">
           {resources.map((resource) => {
             const Icon = resourceIcons[resource.type] || FileText;
             return (
-              <div key={resource.resourceId} className="flex items-center gap-3 bg-slate-50 p-2 rounded-md group">
+              <div key={resource.id} className="flex items-center gap-3 bg-slate-50 p-2 rounded-md group">
                 <Icon className="h-4 w-4 text-indigo-500" />
                 <span className="text-xs font-medium text-slate-700 flex-1 truncate">{resource.title}</span>
                 <Badge variant="secondary" className="text-[10px]">{resource.type.replace("_", " ")}</Badge>
@@ -89,14 +87,14 @@ export function ContentManager() {
         <div className="space-y-3">
           {subjects.map((subject, i) => (
             <motion.div
-              key={subject.subjectId}
+              key={subject.id}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05 }}
             >
               <Card className="overflow-hidden">
                 <button
-                  onClick={() => setExpandedSubject(expandedSubject === subject.subjectId ? null : subject.subjectId)}
+                  onClick={() => setExpandedSubject(expandedSubject === subject.id ? null : subject.id)}
                   className="w-full text-left"
                 >
                   <CardContent className="p-4 flex items-center gap-4">
@@ -105,25 +103,25 @@ export function ContentManager() {
                     </div>
                     <div className="flex-1">
                       <h3 className="font-bold text-slate-800">{subject.name}</h3>
-                      <p className="text-xs text-slate-500">Grade {subject.grade} • {subject.topicIds.length} topics</p>
+                      <p className="text-xs text-slate-500">Grade {subject.grade} • {subject.code}</p>
                     </div>
-                    <motion.div animate={{ rotate: expandedSubject === subject.subjectId ? 90 : 0 }}>
+                    <motion.div animate={{ rotate: expandedSubject === subject.id ? 90 : 0 }}>
                       <ChevronRight className="h-5 w-5 text-slate-400" />
                     </motion.div>
                   </CardContent>
                 </button>
 
-                {expandedSubject === subject.subjectId && (
+                {expandedSubject === subject.id && (
                   <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} className="border-t border-slate-100 bg-slate-50/50 p-4">
                     <div className="space-y-2 pl-14">
-                      {topics.filter((t) => t.subjectId === subject.subjectId).map((topic) => (
-                        <TopicRow 
-                          key={topic.topicId} 
-                          topic={topic} 
+                      {topics.map((topic) => (
+                        <TopicRow
+                          key={topic.id}
+                          topic={topic}
                           onAddResource={(id) => {
                             setSelectedTopicId(id);
                             setIsAddResourceOpen(true);
-                          }} 
+                          }}
                         />
                       ))}
                       <Button variant="ghost" size="sm" className="w-full">
