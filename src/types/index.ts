@@ -32,8 +32,12 @@ export interface User {
   role: UserRole;
   status: UserStatus;
   profileImageUrl?: string;
+  avatarUrl?: string;
   phone?: string;
   classIds: string[];
+  grade?: string;
+  stream?: string;
+  schoolName?: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
   lastLoginAt?: Timestamp;
@@ -194,6 +198,7 @@ export interface Exam {
   instructions: string;
   subjectIds: string[];
   questionIds: string[];
+  classIds?: string[];
   duration: number; // in minutes
   totalMarks: number;
   negativeMarking: boolean;

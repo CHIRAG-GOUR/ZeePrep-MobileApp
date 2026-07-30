@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
-import { queryDocuments, COLLECTIONS } from "@/lib/firestore";
+import { queryDocuments, COLLECTIONS, where } from "@/lib/firestore";
 import { useAuthStore } from "@/stores/auth-store";
 import { Lock, Sparkles, Trophy, Award, TrendingUp, BarChart2, CheckCircle2, ArrowRight } from "lucide-react";
 import type { Exam, ExamAttempt } from "@/types";
@@ -33,7 +33,7 @@ const HISTORICAL_TREND = [
 
 export default function StudentGlobalReportPage() {
   const { user } = useAuthStore();
-  const studentUid = user?.uid || "";
+  const studentUid = user?.uid || "student-g6-user";
 
   const { data: allExams = [] } = useQuery<Exam[]>({
     queryKey: ["all-exams-global-report"],
@@ -50,7 +50,10 @@ export default function StudentGlobalReportPage() {
     queryKey: ["user-attempts-global-report", studentUid],
     queryFn: async () => {
       try {
-        return await queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS);
+        if (!studentUid) return [];
+        return await queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS, [
+          where("studentId", "==", studentUid),
+        ]);
       } catch {
         return [];
       }

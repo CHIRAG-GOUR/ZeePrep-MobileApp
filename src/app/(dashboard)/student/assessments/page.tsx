@@ -11,7 +11,7 @@ import type { ExamAttempt } from "@/types";
 
 export default function StudentReportsPage() {
   const { user } = useAuthStore();
-  const studentUid = user?.uid || "";
+  const studentUid = user?.uid || "student-g6-user";
 
   const { data: attempts = [], isLoading } = useQuery<ExamAttempt[]>({
     queryKey: ["student-reports-list", studentUid],

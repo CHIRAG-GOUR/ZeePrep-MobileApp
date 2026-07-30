@@ -100,6 +100,48 @@ export async function createUser(
   }, { action: "createUser", email, role: userData.role });
 }
 
+// ─── Student Self Sign-Up ────────────────────────────────────────────
+
+export async function signUpStudent(
+  email: string,
+  password: string,
+  userData: {
+    name: string;
+    phone: string;
+    schoolName: string;
+    grade: string;
+    stream?: string;
+    avatarUrl: string;
+  }
+): Promise<User> {
+  return safeAsync(async () => {
+    // Create Firebase Auth account
+    const credential = await createUserWithEmailAndPassword(auth, email, password);
+
+    const newUser: User = {
+      uid: credential.user.uid,
+      name: userData.name,
+      email,
+      role: "student",
+      status: "active",
+      classIds: [`class-${userData.grade}`],
+      grade: userData.grade,
+      stream: userData.stream,
+      schoolName: userData.schoolName,
+      phone: userData.phone,
+      avatarUrl: userData.avatarUrl,
+      createdAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
+      createdBy: "self",
+    };
+
+    // Save to Firestore
+    await setDocument(COLLECTIONS.USERS, credential.user.uid, newUser);
+
+    return newUser;
+  }, { action: "signUpStudent", email });
+}
+
 // ─── Password Reset ──────────────────────────────────────────────────
 
 export async function resetPassword(email: string): Promise<void> {

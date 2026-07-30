@@ -24,7 +24,6 @@ const studentNav: NavItem[] = [
   { label: "Dashboard", href: "/student", icon: LayoutDashboard },
   { label: "My Subjects", href: "/student/subjects", icon: BookOpen },
   { label: "My Exams", href: "/student/test", icon: Brain },
-  { label: "Attempt Exam", href: "/student/test", icon: PlusCircle },
   { label: "Reports", href: "/student/assessments", icon: FileText },
   { label: "Global Report", href: "/student/global-report", icon: Sparkles },
   { label: "Profile", href: "/student/profile", icon: User },

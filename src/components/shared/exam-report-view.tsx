@@ -235,6 +235,7 @@ export function ExamReportView({
         )}
 
         {/* 3-Tier Difficulty Performance Analysis */}
+        {isTeacherOrAdmin && (
         <div>
           <h3 className="text-base font-extrabold text-slate-900 font-display mb-3 flex items-center gap-2">
             <Target className="h-5 w-5 text-indigo-600" />
@@ -275,6 +276,7 @@ export function ExamReportView({
             </div>
           </div>
         </div>
+        )}
 
         {/* Question-by-Question Itemized Response Audit */}
         <div>

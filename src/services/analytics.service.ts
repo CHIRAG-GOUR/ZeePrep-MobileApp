@@ -54,16 +54,18 @@ export async function saveTestResult(
 ): Promise<string> {
   const docId = getReportDocumentId(studentId, examId);
 
-  const effectiveAnswers = answers.length > 0
-    ? answers
-    : questions.map((q) => ({
-        questionId: q.id,
-        selectedAnswer: null,
-        isCorrect: false,
-        marksAwarded: 0,
-        timeSpentMs: 0,
-        paletteState: "not_visited" as const,
-      }));
+  const effectiveAnswers = questions.map((q) => {
+    const existing = answers.find(a => a.questionId === q.id);
+    if (existing) return existing;
+    return {
+      questionId: q.id,
+      selectedAnswer: null,
+      isCorrect: false,
+      marksAwarded: 0,
+      timeSpentMs: 0,
+      paletteState: "not_visited" as const,
+    };
+  });
 
   const correctCount = effectiveAnswers.filter((a) => a.isCorrect).length;
   const incorrectCount = effectiveAnswers.filter((a) => !a.isCorrect && a.selectedAnswer).length;

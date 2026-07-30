@@ -45,26 +45,76 @@ export default function JEEExamPortalPage() {
 
   // Load exam and questions
   useEffect(() => {
+    let unsubscribeExam = () => {};
+    
     async function loadExamData() {
       try {
         setIsLoading(true);
-        let fetchedExam: Exam | null = null;
-        if (examId) {
-          fetchedExam = await getDocument<Exam>(COLLECTIONS.EXAMS, examId);
-        }
+        const studentUid = user?.uid || "student-g6-user";
         
-        if (!fetchedExam) {
-          fetchedExam = GRADE_6_SCIENCE_EXAM as unknown as Exam;
+        // 1. Check if already attempted
+        const attempts = await queryDocuments<{ id: string }>(COLLECTIONS.EXAM_ATTEMPTS, [
+          where("studentId", "==", studentUid),
+          where("examId", "==", examId)
+        ]);
+        
+        if (attempts.length > 0) {
+          router.push(`/student/results/${attempts[0].id}`);
+          return; // Stop loading exam
         }
-        setExam(fetchedExam);
 
+        // 2. Load questions
         const fetchedQuestions = await queryDocuments<Question>(COLLECTIONS.QUESTIONS, [
           where("status", "==", "active"),
         ]);
         setQuestions(fetchedQuestions.length > 0 ? fetchedQuestions : convertSeedToQuestions());
+
+        // 3. Setup real-time Exam subscription
+        const { subscribeToDocument } = await import("@/lib/firestore");
         
-        const duration = fetchedExam.duration || 45;
-        setRemainingSeconds(duration * 60);
+        let previousDuration = 0;
+        let isFirstLoad = true;
+        
+        unsubscribeExam = subscribeToDocument<Exam>(
+          COLLECTIONS.EXAMS, 
+          examId, 
+          (fetchedExam) => {
+            const currentExam = fetchedExam || (GRADE_6_SCIENCE_EXAM as unknown as Exam);
+            setExam(currentExam);
+            
+            const newDuration = currentExam.duration || 45;
+            
+            if (isFirstLoad) {
+              previousDuration = newDuration;
+              isFirstLoad = false;
+              let initialSeconds = newDuration * 60;
+              
+              // Restore progress
+              const savedState = localStorage.getItem(`exam_progress_${examId}`);
+              if (savedState) {
+                try {
+                  const { answerMap: savedAnswerMap, telemetryMap: savedTelemetryMap, remainingSeconds: savedSeconds } = JSON.parse(savedState);
+                  if (savedAnswerMap) setAnswerMap(savedAnswerMap);
+                  if (savedTelemetryMap) setTelemetryMap(savedTelemetryMap);
+                  if (typeof savedSeconds === 'number') initialSeconds = savedSeconds;
+                } catch (e) {
+                  console.error("Failed to restore progress", e);
+                }
+              }
+              setRemainingSeconds(initialSeconds);
+            } else {
+              // The teacher updated the exam duration live! Adjust remaining time.
+              if (newDuration !== previousDuration) {
+                setRemainingSeconds(prev => {
+                  const elapsed = (previousDuration * 60) - prev;
+                  const adjustedRemaining = (newDuration * 60) - elapsed;
+                  return adjustedRemaining > 0 ? adjustedRemaining : 0;
+                });
+                previousDuration = newDuration;
+              }
+            }
+          }
+        );
       } catch {
         setExam(GRADE_6_SCIENCE_EXAM as unknown as Exam);
         setQuestions(convertSeedToQuestions());
@@ -72,8 +122,20 @@ export default function JEEExamPortalPage() {
         setIsLoading(false);
       }
     }
-    loadExamData();
-  }, [examId]);
+    
+    if (examId) loadExamData();
+    
+    return () => unsubscribeExam();
+  }, [examId, router, user]);
+
+  useEffect(() => {
+    if (!examId || isLoading) return;
+    localStorage.setItem(`exam_progress_${examId}`, JSON.stringify({
+      answerMap,
+      telemetryMap,
+      remainingSeconds
+    }));
+  }, [answerMap, telemetryMap, remainingSeconds, examId, isLoading]);
 
   const handleFinalSubmit = useCallback(async () => {
     if (isSubmitting) return;
@@ -94,6 +156,8 @@ export default function JEEExamPortalPage() {
         testTimeSpent
       );
 
+      localStorage.removeItem(`exam_progress_${examId}`);
+
       router.push(`/student/results/${attemptId}`);
     } catch (err) {
       console.error("Submit exam error:", err);
@@ -102,19 +166,19 @@ export default function JEEExamPortalPage() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [user, exam, answerMap, remainingSeconds, questions, router, isSubmitting]);
+  }, [user, exam, answerMap, remainingSeconds, questions, router, isSubmitting, examId]);
 
   // Timer countdown
   useEffect(() => {
-    if (remainingSeconds <= 0) {
+    if (remainingSeconds <= 0 && !isLoading && exam) {
       const timeout = setTimeout(() => {
         handleFinalSubmit();
       }, 0);
       return () => clearTimeout(timeout);
     }
-    const timer = setInterval(() => setRemainingSeconds((s) => s - 1), 1000);
+    const timer = setInterval(() => setRemainingSeconds((s) => s > 0 ? s - 1 : 0), 1000);
     return () => clearInterval(timer);
-  }, [remainingSeconds, handleFinalSubmit]);
+  }, [remainingSeconds, handleFinalSubmit, isLoading, exam]);
 
   const recordTelemetry = useCallback(
     (questionId: string) => {
@@ -161,7 +225,7 @@ export default function JEEExamPortalPage() {
     }
   }, [currentIndex, currentQuestion, answerMap]);
 
-  const handleSaveAndNext = (markedForReview = false) => {
+  const handleSaveAndNext = useCallback((markedForReview = false) => {
     if (!currentQuestion) return;
 
     recordTelemetry(currentQuestion.id);
@@ -176,6 +240,7 @@ export default function JEEExamPortalPage() {
       paletteState = "marked_review";
     }
 
+    const now = Date.now();
     const answerRecord: AnswerRecord = {
       questionId: currentQuestion.id,
       selectedAnswer: selectedOption,
@@ -185,7 +250,7 @@ export default function JEEExamPortalPage() {
           ? currentQuestion.marks
           : -currentQuestion.negativeMarks
         : 0,
-      timeSpentMs: (telemetryMap[currentQuestion.id]?.timeSpentMs || 0) + (Date.now() - (questionStartTimeRef.current || Date.now())),
+      timeSpentMs: (telemetryMap[currentQuestion.id]?.timeSpentMs || 0) + (now - (questionStartTimeRef.current || now)),
       paletteState,
     };
 
@@ -194,9 +259,32 @@ export default function JEEExamPortalPage() {
     if (currentIndex < questions.length - 1) {
       setCurrentIndex((i) => i + 1);
     }
-  };
+  }, [currentQuestion, recordTelemetry, selectedOption, telemetryMap, currentIndex, questions.length]);
 
-  const handleClearResponse = () => {
+  const handleOptionSelect = useCallback((optionId: string) => {
+    if (!currentQuestion) return;
+    setSelectedOption(optionId);
+    
+    const isCorrect = optionId === currentQuestion.correctAnswer;
+    const currentState = answerMap[currentQuestion.id]?.paletteState;
+    const paletteState = (currentState === "marked_review" || currentState === "answered_marked") 
+      ? "answered_marked" 
+      : "answered";
+
+    const now = Date.now();
+    const answerRecord: AnswerRecord = {
+      questionId: currentQuestion.id,
+      selectedAnswer: optionId,
+      isCorrect,
+      marksAwarded: isCorrect ? currentQuestion.marks : -currentQuestion.negativeMarks,
+      timeSpentMs: (telemetryMap[currentQuestion.id]?.timeSpentMs || 0) + (now - (questionStartTimeRef.current || now)),
+      paletteState,
+    };
+
+    setAnswerMap((prev) => ({ ...prev, [currentQuestion.id]: answerRecord }));
+  }, [currentQuestion, answerMap, telemetryMap]);
+
+  const handleClearResponse = useCallback(() => {
     if (!currentQuestion) return;
     setSelectedOption(null);
     setAnswerMap((prev) => {
@@ -204,7 +292,7 @@ export default function JEEExamPortalPage() {
       delete copy[currentQuestion.id];
       return copy;
     });
-  };
+  }, [currentQuestion]);
 
   const formatTime = (secs: number) => {
     const h = Math.floor(secs / 3600);
@@ -304,7 +392,7 @@ export default function JEEExamPortalPage() {
                   <button
                     key={option.id}
                     type="button"
-                    onClick={() => setSelectedOption(option.id)}
+                    onClick={() => handleOptionSelect(option.id)}
                     className={cn(
                       "w-full text-left p-4 rounded-2xl border-2 transition-all flex items-center gap-4 shadow-xs",
                       isSelected
