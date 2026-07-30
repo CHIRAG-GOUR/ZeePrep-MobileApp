@@ -44,14 +44,14 @@ export default function StudentReportsPage() {
           {attempts.length === 0 ? (
             <div className="p-12 text-center bg-slate-50 rounded-2xl border border-slate-200 border-dashed space-y-3">
               <Layers className="h-10 w-10 text-slate-400 mx-auto" />
-              <p className="text-sm font-bold text-slate-800">No Exam Reports Available</p>
+              <p className="text-sm font-bold text-slate-800">No Reports</p>
               <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                You haven't submitted any exams yet. Complete a mock examination to generate your live diagnostic report.
+                Please give the exam first to view your reports.
               </p>
               <div className="pt-2">
                 <Link href="/student/test">
                   <button className="h-9 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-sm">
-                    <BookOpen className="h-4 w-4" /> Attempt Active Exam
+                    <BookOpen className="h-4 w-4" /> Go to Exam Portal
                   </button>
                 </Link>
               </div>

@@ -28,7 +28,6 @@ const studentNav: NavItem[] = [
   { label: "Reports", href: "/student/assessments", icon: FileText },
   { label: "Global Report", href: "/student/global-report", icon: Sparkles },
   { label: "Profile", href: "/student/profile", icon: User },
-  { label: "Settings", href: "/student/settings", icon: Settings },
 ];
 
 const teacherNav: NavItem[] = [
@@ -40,7 +39,6 @@ const teacherNav: NavItem[] = [
   { label: "Leaderboard", href: "/teacher/leaderboard", icon: Trophy },
   { label: "Reports", href: "/admin/reports", icon: FileText },
   { label: "Profile", href: "/student/profile", icon: User },
-  { label: "Settings", href: "/student/settings", icon: Settings },
 ];
 
 const adminNav: NavItem[] = [

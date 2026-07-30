@@ -35,31 +35,36 @@ export default function StudentProfilePage() {
           </Badge>
         </Card>
 
-        {/* Enrollment Metadata */}
+        {/* Enrollment Metadata & Edit Form */}
         <Card className="figma-card bg-white border border-slate-200 rounded-3xl md:col-span-2">
           <CardHeader>
             <CardTitle className="font-display font-extrabold text-base text-slate-900 flex items-center gap-2">
-              <GraduationCap className="h-5 w-5 text-indigo-600" /> Academic Enrollment Details
+              <User className="h-5 w-5 text-indigo-600" /> Personal Details
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-xs font-bold text-slate-700">
             <div className="grid grid-cols-2 gap-4">
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-                <span className="text-slate-400 block text-[10px] uppercase font-bold">Class / Grade</span>
-                <span className="text-slate-900 text-sm font-extrabold">Grade {String(studentGrade)}</span>
+              <div className="space-y-1">
+                <label className="text-slate-400 text-[10px] uppercase font-bold">Full Name</label>
+                <input type="text" defaultValue={user?.email?.split("@")[0] || "Student"} className="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
               </div>
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-                <span className="text-slate-400 block text-[10px] uppercase font-bold">Academic Board</span>
-                <span className="text-slate-900 text-sm font-extrabold">CBSE Board</span>
+              <div className="space-y-1">
+                <label className="text-slate-400 text-[10px] uppercase font-bold">Email Address</label>
+                <input type="email" defaultValue={user?.email || ""} className="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
               </div>
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-                <span className="text-slate-400 block text-[10px] uppercase font-bold">Section</span>
-                <span className="text-slate-900 text-sm font-extrabold">Section A</span>
+              <div className="space-y-1">
+                <label className="text-slate-400 text-[10px] uppercase font-bold">Phone Number</label>
+                <input type="tel" placeholder="+91 xxxxx xxxxx" className="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
               </div>
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-                <span className="text-slate-400 block text-[10px] uppercase font-bold">Account Role</span>
-                <span className="text-indigo-600 text-sm font-extrabold capitalize">Student</span>
+              <div className="space-y-1">
+                <label className="text-slate-400 text-[10px] uppercase font-bold">Class / Grade</label>
+                <input type="text" defaultValue={`Grade ${String(studentGrade)}`} className="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
               </div>
+            </div>
+            <div className="pt-2 flex justify-end">
+              <button className="h-9 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-sm transition-all">
+                Save Changes
+              </button>
             </div>
           </CardContent>
         </Card>
