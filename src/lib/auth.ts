@@ -191,12 +191,26 @@ export async function signInWithGoogle(): Promise<User> {
           reason: "Account is inactive. Contact your administrator.",
         });
       }
-      await setDocument(COLLECTIONS.USERS, profile.uid, {
-        lastLoginAt: Timestamp.now(),
+      if (!profile.role) {
+        const isSuperAdmin = userEmail === "tech@skillizee.io" || userEmail === "pa1@skillizee.io" || (userEmail ? userEmail.includes("superadmin") : false);
+        const isTeacher = userEmail ? userEmail.includes("teacher") : false;
+        profile.role = isSuperAdmin ? "superadmin" : isTeacher ? "teacher" : "student";
+      }
+      try {
+        await setDocument(COLLECTIONS.USERS, profile.uid, {
+          role: profile.role,
+          lastLoginAt: Timestamp.now(),
+        });
+      } catch { }
+    }
+
+    if (!profile || !profile.role) {
+      throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS, null, {
+        reason: "Could not initialize user role. Please try again.",
       });
     }
 
-    return profile!;
+    return profile;
   }, { action: "signInWithGoogle" });
 }
 

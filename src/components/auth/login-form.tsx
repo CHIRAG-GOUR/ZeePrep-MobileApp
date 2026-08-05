@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLogin } from "@/hooks/use-auth";
 import { resetPassword, signInWithGoogle } from "@/lib/auth";
+import { AppError, ErrorCode } from "@/lib/errors";
 import { useAuthStore } from "@/stores/auth-store";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -36,6 +37,11 @@ export function LoginForm() {
     setAuthError("");
     try {
       const user = await signInWithGoogle();
+      if (!user || !user.role) {
+        throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS, null, {
+          reason: "Could not resolve user role from Google Login.",
+        });
+      }
       useAuthStore.getState().setUser(user);
       document.cookie = `user_role=${user.role}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Strict`;
       document.cookie = `user_authenticated=true; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Strict`;
