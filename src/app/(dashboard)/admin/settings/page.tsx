@@ -5,12 +5,16 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { useAuthStore } from "@/stores/auth-store";
 import {
   Settings, ShieldCheck, Mail, Cpu, Globe, Server, CheckCircle2,
   Save, RefreshCw, AlertCircle, Key, Layers, Sparkles, Send, Check
 } from "lucide-react";
 
 export default function AdminSettingsPage() {
+  const { user } = useAuthStore();
+  const isPrimarySuperAdmin = user?.email?.toLowerCase().trim() === "pa1@skillizee.io" || user?.email?.toLowerCase().trim() === "tech@skillizee.io";
+
   const [schoolName, setSchoolName] = useState("Cambridge Court Group Of Schools");
   const [allowedDomain, setAllowedDomain] = useState("zeeprep01.web.app, zeeprep01.firebaseapp.com, localhost");
   const [smtpUser, setSmtpUser] = useState("pa1@skillizee.io");
@@ -171,7 +175,7 @@ export default function AdminSettingsPage() {
           </CardContent>
         </Card>
 
-        {/* 3. SMTP Nodemailer Service Settings */}
+        {/* 3. SMTP Nodemailer Service Settings (Primary Super Admin Restricted) */}
         <Card className="figma-card bg-white border border-slate-200 rounded-3xl">
           <CardHeader className="border-b border-slate-100 pb-4">
             <div className="flex items-center gap-3">
@@ -188,47 +192,59 @@ export default function AdminSettingsPage() {
               </div>
             </div>
           </CardHeader>
-          <CardContent className="pt-5 space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700">Sender Account</label>
-              <Input
-                value={smtpUser}
-                onChange={(e) => setSmtpUser(e.target.value)}
-                className="h-11 rounded-xl bg-slate-50 font-bold text-xs"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700">Host & Port</label>
-              <Input
-                value={smtpHost}
-                onChange={(e) => setSmtpHost(e.target.value)}
-                className="h-11 rounded-xl bg-slate-50 font-bold text-xs"
-              />
-            </div>
-            <div className="pt-2 border-t border-slate-100 space-y-2">
-              <label className="text-xs font-bold text-slate-700">Dispatch Test Email</label>
-              <div className="flex items-center gap-2">
+          {isPrimarySuperAdmin ? (
+            <CardContent className="pt-5 space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700">Sender Account</label>
                 <Input
-                  placeholder="Enter recipient email..."
-                  value={testEmail}
-                  onChange={(e) => setTestEmail(e.target.value)}
-                  className="h-10 rounded-xl bg-slate-50 text-xs"
+                  value={smtpUser}
+                  onChange={(e) => setSmtpUser(e.target.value)}
+                  className="h-11 rounded-xl bg-slate-50 font-bold text-xs"
                 />
-                <Button
-                  onClick={handleSendTestEmail}
-                  disabled={isSendingTest || !testEmail}
-                  className="h-10 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shrink-0 gap-1.5"
-                >
-                  <Send className="h-3.5 w-3.5" /> Test Dispatch
-                </Button>
               </div>
-              {testSuccess && (
-                <p className="text-xs font-extrabold text-emerald-600 flex items-center gap-1">
-                  <CheckCircle2 className="h-4 w-4" /> Test credentials email dispatched via Nodemailer SMTP!
-                </p>
-              )}
-            </div>
-          </CardContent>
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700">Host & Port</label>
+                <Input
+                  value={smtpHost}
+                  onChange={(e) => setSmtpHost(e.target.value)}
+                  className="h-11 rounded-xl bg-slate-50 font-bold text-xs"
+                />
+              </div>
+              <div className="pt-2 border-t border-slate-100 space-y-2">
+                <label className="text-xs font-bold text-slate-700">Dispatch Test Email</label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    placeholder="Enter recipient email..."
+                    value={testEmail}
+                    onChange={(e) => setTestEmail(e.target.value)}
+                    className="h-10 rounded-xl bg-slate-50 text-xs"
+                  />
+                  <Button
+                    onClick={handleSendTestEmail}
+                    disabled={isSendingTest || !testEmail}
+                    className="h-10 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shrink-0 gap-1.5"
+                  >
+                    <Send className="h-3.5 w-3.5" /> Test Dispatch
+                  </Button>
+                </div>
+                {testSuccess && (
+                  <p className="text-xs font-extrabold text-emerald-600 flex items-center gap-1">
+                    <CheckCircle2 className="h-4 w-4" /> Test credentials email dispatched via Nodemailer SMTP!
+                  </p>
+                )}
+              </div>
+            </CardContent>
+          ) : (
+            <CardContent className="pt-8 pb-8 text-center space-y-2">
+              <div className="h-10 w-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+                <ShieldCheck className="h-5 w-5" />
+              </div>
+              <h4 className="text-sm font-extrabold text-slate-900">Restricted Credentials</h4>
+              <p className="text-xs text-slate-500 max-w-xs mx-auto">
+                SMTP server host and email credentials are encrypted and visible only to Primary Super Admin (pa1@skillizee.io / tech@skillizee.io).
+              </p>
+            </CardContent>
+          )}
         </Card>
 
         {/* 4. Google Auth & System Maintenance */}
