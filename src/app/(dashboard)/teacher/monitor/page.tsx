@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryDocuments, updateDocument, COLLECTIONS } from "@/lib/firestore";
 import type { User, ExamAttempt } from "@/types";
+import { ExamReportView } from "@/components/shared/exam-report-view";
 import {
   Activity, ShieldAlert, Clock, Search, CheckCircle2, AlertTriangle, RefreshCw, StopCircle, Eye, Users
 } from "lucide-react";
@@ -19,6 +20,7 @@ export default function LiveExamMonitorPage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [inspectAttempt, setInspectAttempt] = useState<ExamAttempt | null>(null);
 
   // Fetch real-time attempts with 3-second auto-polling
   const { data: attempts = [], isLoading, isRefetching } = useQuery<ExamAttempt[]>({
@@ -264,11 +266,14 @@ export default function LiveExamMonitorPage() {
                               <StopCircle className="h-3.5 w-3.5" /> Force Submit
                             </Button>
                           )}
-                          <a href={`/student/results/${att.id}`} target="_blank">
-                            <Button variant="ghost" size="sm" className="h-8 px-2.5 text-xs font-bold text-indigo-600 hover:bg-indigo-50 rounded-xl gap-1">
-                              <Eye className="h-3.5 w-3.5" /> Inspect
-                            </Button>
-                          </a>
+                          <Button
+                            onClick={() => setInspectAttempt(att)}
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 px-2.5 text-xs font-bold text-indigo-600 hover:bg-indigo-50 rounded-xl gap-1"
+                          >
+                            <Eye className="h-3.5 w-3.5" /> Inspect
+                          </Button>
                         </div>
                       </TableCell>
                     </motion.tr>
@@ -279,6 +284,47 @@ export default function LiveExamMonitorPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Live Inspection Modal */}
+      {inspectAttempt && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl relative space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div>
+                <Badge className="bg-indigo-100 text-indigo-800 font-extrabold text-[10px] uppercase">LIVE CANDIDATE INSPECTOR</Badge>
+                <h2 className="text-xl font-black text-slate-900 mt-1">
+                  Candidate Attempt: {getStudent(inspectAttempt.studentId)?.name || inspectAttempt.studentId}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Email: {inspectAttempt.studentId} · Exam ID: {inspectAttempt.examId}
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setInspectAttempt(null)}
+                className="h-9 px-3 font-extrabold text-xs rounded-xl"
+              >
+                Close Inspector
+              </Button>
+            </div>
+
+            <ExamReportView
+              assessmentId={inspectAttempt.id}
+              studentName={getStudent(inspectAttempt.studentId)?.name || inspectAttempt.studentId}
+              studentRole="teacher"
+              examTitle={`Exam ID: ${inspectAttempt.examId}`}
+              totalQuestions={inspectAttempt.answers?.length || 25}
+              correctCount={inspectAttempt.correctCount || inspectAttempt.score || 0}
+              incorrectCount={inspectAttempt.incorrectCount || 0}
+              skippedCount={inspectAttempt.skippedCount || 0}
+              totalTimeSpentSeconds={Math.round((inspectAttempt.totalTimeMs || 600000) / 1000)}
+              cheatingDetected={inspectAttempt.cheatingDetected}
+              cheatingReason={inspectAttempt.cheatingReason}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -127,16 +127,19 @@ export function AIQuestionGeneratorModal({ isOpen, onClose, onSuccess }: AIQuest
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700">Number of Questions</label>
-                <select
+                <label className="text-xs font-bold text-slate-700">Number of Questions (1 - 100)</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
                   value={count}
-                  onChange={(e) => setCount(Number(e.target.value))}
-                  className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 font-bold text-xs text-slate-800"
-                >
-                  <option value={3}>3 Questions</option>
-                  <option value={5}>5 Questions</option>
-                  <option value={10}>10 Questions</option>
-                </select>
+                  onChange={(e) => {
+                    const val = Math.min(100, Math.max(1, Number(e.target.value) || 1));
+                    setCount(val);
+                  }}
+                  className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 font-bold text-xs text-slate-800 focus:ring-2 focus:ring-indigo-600 focus:outline-none"
+                  placeholder="Quantity (1 - 100)"
+                />
               </div>
 
               <div className="space-y-1.5">

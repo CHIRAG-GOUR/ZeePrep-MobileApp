@@ -517,3 +517,49 @@ html.theme-xp body {
   font-size: 11px;
   font-weight: bold;
 }
+
+/* =====================================================================
+   PRINT & PDF EXPORT OPTIMIZATIONS
+   ===================================================================== */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm 12mm 12mm 12mm;
+  }
+
+  body, html {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 11pt !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  /* Hide non-printable navigation, taskbars, and action buttons */
+  header, footer, nav, aside, .theme-xp-taskbar, button, .no-print, [role="tooltip"] {
+    display: none !important;
+  }
+
+  /* Prevent container truncation & page overflow glitches */
+  .space-y-6 > div, .bg-white, .figma-card, .border, .rounded-3xl, .rounded-2xl {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    background: #ffffff !important;
+    margin-bottom: 16px !important;
+  }
+
+  .print-page-break {
+    page-break-before: always !important;
+    break-before: page !important;
+  }
+
+  /* Expand line-clamped text for complete PDF rendering */
+  .line-clamp-1, .line-clamp-2, .truncate {
+    overflow: visible !important;
+    white-space: normal !important;
+    display: block !important;
+  }
+}

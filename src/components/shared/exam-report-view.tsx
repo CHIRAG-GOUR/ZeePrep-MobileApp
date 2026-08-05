@@ -259,9 +259,21 @@ export function ExamReportView({
           <Button onClick={handleExportExcel} variant="outline" size="sm" className="h-9 text-xs font-bold gap-1.5 rounded-xl border-emerald-300 text-emerald-700 hover:bg-emerald-50">
             <Download className="h-4 w-4 text-emerald-600" /> Export Excel (.xlsx)
           </Button>
-          <Button onClick={() => window.print()} variant="outline" size="sm" className="h-9 text-xs font-bold gap-1.5 rounded-xl border-indigo-300 text-indigo-700 hover:bg-indigo-50">
-            <Printer className="h-4 w-4 text-indigo-600" /> Print Official Scorecard (PDF)
-          </Button>
+
+          {isTeacherOrAdmin ? (
+            <>
+              <Button onClick={() => window.print()} variant="outline" size="sm" className="h-9 text-xs font-bold gap-1.5 rounded-xl border-indigo-300 text-indigo-700 hover:bg-indigo-50">
+                <Printer className="h-4 w-4 text-indigo-600" /> Print Student View (PDF)
+              </Button>
+              <Button onClick={() => window.print()} variant="outline" size="sm" className="h-9 text-xs font-bold gap-1.5 rounded-xl border-purple-300 text-purple-700 hover:bg-purple-50">
+                <Printer className="h-4 w-4 text-purple-600" /> Print Teacher Analytical View (PDF)
+              </Button>
+            </>
+          ) : (
+            <Button onClick={() => window.print()} variant="outline" size="sm" className="h-9 text-xs font-bold gap-1.5 rounded-xl border-indigo-300 text-indigo-700 hover:bg-indigo-50">
+              <Printer className="h-4 w-4 text-indigo-600" /> Print Student Scorecard (PDF)
+            </Button>
+          )}
         </div>
       </div>
 

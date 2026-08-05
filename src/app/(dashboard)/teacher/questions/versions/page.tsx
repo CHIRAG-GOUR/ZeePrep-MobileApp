@@ -343,7 +343,14 @@ export default function QuestionBankVersionsPage() {
                 <div key={q.id || idx} className="p-3 bg-slate-50 rounded-2xl border border-slate-200 text-xs space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="font-extrabold text-indigo-700">Q{idx + 1}.</span>
-                    <Badge className="bg-slate-200 text-slate-700 text-[10px]">Level {q.difficulty || 1}</Badge>
+                    <div className="flex items-center gap-1.5">
+                      {q.isAiGenerated && (
+                        <Badge className="bg-purple-100 text-purple-700 border border-purple-200 text-[10px] font-black">
+                          AI Generated
+                        </Badge>
+                      )}
+                      <Badge className="bg-slate-200 text-slate-700 text-[10px]">Level {q.difficulty || 1}</Badge>
+                    </div>
                   </div>
                   <p className="font-bold text-slate-900">{q.questionText}</p>
                 </div>

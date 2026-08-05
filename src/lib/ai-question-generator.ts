@@ -126,6 +126,7 @@ export async function generateAIQuestions(params: AIQuestionGenParams): Promise<
       negativeMarks: 1,
       explanation: template.explanation,
       difficulty: difficulty === "hard" ? 3 : difficulty === "medium" ? 2 : 1,
+      isAiGenerated: true,
       status: "active",
       createdBy: teacherUid,
       createdAt: Timestamp.now(),

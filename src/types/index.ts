@@ -214,6 +214,7 @@ export interface Question {
   marks: number;
   negativeMarks: number;
   imageUrl?: string;
+  isAiGenerated?: boolean;
 
   // Enriched AI Metadata
   conceptsCovered?: string[];
