@@ -1,22 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { LogOut, Menu, Search, Sparkles, Monitor, Cpu } from "lucide-react";
+import { LogOut, Menu, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { useAuthStore } from "@/stores/auth-store";
 import { useUIStore } from "@/stores/ui-store";
-import { useThemeStore } from "@/stores/theme-store";
 import { signOut } from "@/lib/auth";
 import { ZeePrepLogo } from "@/components/shared/zeeprep-logo";
-import { WindowsXPTaskbar } from "@/components/layout/windows-xp-taskbar";
 
 export function Topbar() {
   const router = useRouter();
   const { user, role, logout: logoutStore } = useAuthStore();
   const { setMobileNavOpen } = useUIStore();
-  const { theme, toggleTheme } = useThemeStore();
 
   const handleLogout = async () => {
     await signOut();
@@ -56,31 +53,10 @@ export function Topbar() {
           </div>
         </div>
 
-        {/* Right Controls: Futuristic AI Theme Toggle & User Menu */}
+        {/* Right Controls: User Menu */}
         <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={toggleTheme}
-            title="Toggle UI Theme"
-            className={theme === "futuristic-ai"
-              ? "h-9 px-3.5 rounded-xl text-xs font-black bg-slate-900 text-cyan-400 border border-cyan-500/40 shadow-lg shadow-cyan-500/20 gap-1.5 hover:bg-slate-800 animate-pulse"
-              : "h-9 px-3.5 rounded-xl text-xs font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200 gap-1.5 hover:bg-indigo-100"
-            }
-          >
-            {theme === "futuristic-ai" ? (
-              <>
-                <Cpu className="h-4 w-4 text-cyan-400" /> Futuristic AI Mode
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-4 w-4 text-indigo-600" /> Modern Theme
-              </>
-            )}
-          </Button>
-
           {/* User Menu & Super Admin Role Switcher */}
-          <div className="flex items-center gap-3 pl-2 border-l border-slate-200">
+          <div className="flex items-center gap-3">
             {/* Super Admin View Switcher Dropdown (Permanently visible to Super Admin accounts) */}
             {(user?.role === "superadmin" || user?.email === "pa1@skillizee.io" || user?.email?.toLowerCase().includes("superadmin") || role === "superadmin" || (typeof window !== "undefined" && document.cookie.includes("user_role="))) && (
               <div className="flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 p-1 rounded-xl">
@@ -121,9 +97,6 @@ export function Topbar() {
           </div>
         </div>
       </header>
-
-      {/* Retro Windows XP Bottom Taskbar */}
-      <WindowsXPTaskbar />
     </>
   );
 }
