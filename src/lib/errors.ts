@@ -161,7 +161,10 @@ export function handleFirebaseError(
     ? FIREBASE_ERROR_MAP[firebaseCode] || ErrorCode.UNKNOWN_ERROR
     : ErrorCode.UNKNOWN_ERROR;
 
-  const overrideMsg = context?.reason as string || (rawMsg && !rawMsg.includes("Firebase:") ? rawMsg : undefined);
+  let overrideMsg = context?.reason as string;
+  if (!overrideMsg && rawMsg) {
+    overrideMsg = rawMsg.replace(/^Firebase:\s*(Error\s*\([^)]*\):\s*)?/, "").trim();
+  }
 
   return new AppError(appCode, error, context, overrideMsg);
 }
