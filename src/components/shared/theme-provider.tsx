@@ -7,8 +7,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const { setTheme } = useThemeStore();
 
   useEffect(() => {
-    const saved = (localStorage.getItem("zeeprep_theme") as "light" | "dark") || "light";
-    setTheme(saved);
+    // Reset to crisp original light theme
+    localStorage.setItem("zeeprep_theme", "light");
+    setTheme("light");
   }, [setTheme]);
 
   return <>{children}</>;

@@ -12,13 +12,11 @@ interface ThemeState {
 
 const getInitialTheme = (): ThemeMode => {
   if (typeof window === "undefined") return "light";
-  const stored = localStorage.getItem("zeeprep_theme");
-  if (stored === "dark" || stored === "light") return stored;
   return "light";
 };
 
 export const useThemeStore = create<ThemeState>((set, get) => ({
-  theme: getInitialTheme(),
+  theme: "light",
   setTheme: (theme) => {
     localStorage.setItem("zeeprep_theme", theme);
     if (typeof document !== "undefined") {
