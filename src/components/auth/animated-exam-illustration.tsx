@@ -141,12 +141,14 @@ export function AnimatedExamIllustration({ isHoveringForm = false }: AnimatedExa
             <rect x="340" y="300" width="22" height="60" rx="4" fill="#e2e8f0" />
             <motion.rect
               x="372" y="270" width="22" height="90" rx="4" fill="#cbd5e1"
+              initial={{ height: 90, y: 270 }}
               animate={{ height: [80, 95, 80], y: [280, 265, 280] }}
               transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
             />
             <rect x="404" y="310" width="22" height="50" rx="4" fill="#e2e8f0" />
             <motion.rect
               x="436" y="250" width="22" height="110" rx="4" fill="#00b887" opacity="0.85"
+              initial={{ height: 110, y: 250 }}
               animate={{ height: [100, 115, 100], y: [260, 245, 260] }}
               transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut", delay: 0.3 }}
             />

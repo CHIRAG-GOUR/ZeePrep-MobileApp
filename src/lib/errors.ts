@@ -98,9 +98,11 @@ export class AppError extends Error {
   constructor(
     code: ErrorCode,
     originalError?: unknown,
-    context?: Record<string, unknown>
+    context?: Record<string, unknown>,
+    overrideMessage?: string
   ) {
-    const userMessage = USER_MESSAGES[code];
+    const defaultMsg = USER_MESSAGES[code];
+    const userMessage = (context?.reason as string) || overrideMessage || defaultMsg;
     super(userMessage);
     this.name = "AppError";
     this.code = code;
@@ -115,12 +117,27 @@ export class AppError extends Error {
 
 const FIREBASE_ERROR_MAP: Record<string, ErrorCode> = {
   "auth/invalid-credential": ErrorCode.AUTH_INVALID_CREDENTIALS,
+  "invalid-credential": ErrorCode.AUTH_INVALID_CREDENTIALS,
   "auth/wrong-password": ErrorCode.AUTH_INVALID_CREDENTIALS,
+  "wrong-password": ErrorCode.AUTH_INVALID_CREDENTIALS,
   "auth/user-not-found": ErrorCode.AUTH_USER_NOT_FOUND,
+  "user-not-found": ErrorCode.AUTH_USER_NOT_FOUND,
   "auth/email-already-in-use": ErrorCode.AUTH_EMAIL_IN_USE,
+  "email-already-in-use": ErrorCode.AUTH_EMAIL_IN_USE,
   "auth/weak-password": ErrorCode.AUTH_WEAK_PASSWORD,
+  "weak-password": ErrorCode.AUTH_WEAK_PASSWORD,
   "auth/id-token-expired": ErrorCode.AUTH_SESSION_EXPIRED,
+  "id-token-expired": ErrorCode.AUTH_SESSION_EXPIRED,
   "auth/network-request-failed": ErrorCode.NETWORK_ERROR,
+  "network-request-failed": ErrorCode.NETWORK_ERROR,
+  "auth/popup-closed-by-user": ErrorCode.AUTH_INVALID_CREDENTIALS,
+  "popup-closed-by-user": ErrorCode.AUTH_INVALID_CREDENTIALS,
+  "auth/popup-blocked": ErrorCode.AUTH_INVALID_CREDENTIALS,
+  "popup-blocked": ErrorCode.AUTH_INVALID_CREDENTIALS,
+  "auth/cancelled-popup-request": ErrorCode.AUTH_INVALID_CREDENTIALS,
+  "cancelled-popup-request": ErrorCode.AUTH_INVALID_CREDENTIALS,
+  "auth/account-exists-with-different-credential": ErrorCode.AUTH_EMAIL_IN_USE,
+  "account-exists-with-different-credential": ErrorCode.AUTH_EMAIL_IN_USE,
   "permission-denied": ErrorCode.DB_PERMISSION_DENIED,
   "not-found": ErrorCode.DB_NOT_FOUND,
   "resource-exhausted": ErrorCode.DB_QUOTA_EXCEEDED,
@@ -138,11 +155,15 @@ export function handleFirebaseError(
   if (error instanceof AppError) return error;
 
   const firebaseCode = extractFirebaseCode(error);
+  const rawMsg = (error as { message?: string })?.message;
+
   const appCode = firebaseCode
     ? FIREBASE_ERROR_MAP[firebaseCode] || ErrorCode.UNKNOWN_ERROR
     : ErrorCode.UNKNOWN_ERROR;
 
-  return new AppError(appCode, error, context);
+  const overrideMsg = context?.reason as string || (rawMsg && !rawMsg.includes("Firebase:") ? rawMsg : undefined);
+
+  return new AppError(appCode, error, context, overrideMsg);
 }
 
 /**
