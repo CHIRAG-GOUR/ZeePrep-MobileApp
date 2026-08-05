@@ -103,105 +103,112 @@
 /* ═════════════════════════════════════════════════════════════════════ */
 
 /* ═════════════════════════════════════════════════════════════════════ */
-/* MODERN DAY & NIGHT MODE (LIGHT / DARK THEME SYSTEM)                   */
+/* PREMIUM NIGHT MODE (DARK THEME ENGINE OVERRIDES)                      */
 /* ═════════════════════════════════════════════════════════════════════ */
 
-html.dark, body.dark {
-  background-color: #0B0F19 !important;
+html.dark,
+body.dark,
+.dark main,
+.dark .min-h-screen,
+.dark div[class*="min-h-screen"],
+.dark [class*="bg-[#F4F5F9]"],
+.dark [class*="F4F5F9"] {
+  background-color: #090D16 !important;
   color: #F8FAFC !important;
 }
 
-html.dark body {
-  background-color: #0B0F19 !important;
-}
-
-/* Header & Sidebar in Dark Mode */
-.dark header {
-  background-color: rgba(15, 23, 42, 0.95) !important;
-  border-bottom-color: #1E293B !important;
-  color: #F8FAFC !important;
-}
-
-.dark aside {
-  background-color: #0F172A !important;
-  border-right-color: #1E293B !important;
-  color: #F8FAFC !important;
-}
-
-.dark aside a div {
-  color: #94A3B8 !important;
-}
-
-.dark aside a div:hover {
-  background-color: #1E293B !important;
-  color: #F8FAFC !important;
-}
-
-.dark aside a div[class*="bg-indigo-600"] {
-  background-color: #4F46E5 !important;
-  color: #FFFFFF !important;
-}
-
-/* Cards & Containers in Dark Mode */
+/* Light Background Utility Overrides in Dark Mode */
 .dark .bg-white,
 .dark .figma-card,
-.dark .card {
-  background-color: #131B2E !important;
-  border-color: #1E293B !important;
+.dark .card,
+.dark div[class*="bg-white"] {
+  background-color: #111827 !important;
+  border-color: #1F2937 !important;
   color: #F8FAFC !important;
 }
 
 .dark .bg-slate-50,
-.dark .bg-slate-100 {
-  background-color: #1E293B !important;
-  color: #CBD5E1 !important;
+.dark .bg-slate-100,
+.dark .bg-slate-200,
+.dark [class*="bg-slate-50"],
+.dark [class*="bg-slate-100"],
+.dark [class*="bg-indigo-50"],
+.dark [class*="bg-purple-50"],
+.dark [class*="bg-emerald-50"],
+.dark [class*="bg-amber-50"] {
+  background-color: #1F2937 !important;
+  border-color: #374151 !important;
+  color: #E5E7EB !important;
 }
 
+/* Text Contrast Corrections */
 .dark .text-slate-900,
 .dark .text-slate-800,
-.dark .text-slate-700 {
-  color: #F8FAFC !important;
+.dark .text-slate-700,
+.dark .text-black,
+.dark h1,
+.dark h2,
+.dark h3,
+.dark h4,
+.dark h5,
+.dark h6 {
+  color: #F9FAFB !important;
 }
 
 .dark .text-slate-600,
-.dark .text-slate-500 {
-  color: #94A3B8 !important;
+.dark .text-slate-500,
+.dark .text-slate-400 {
+  color: #9CA3AF !important;
 }
 
+.dark .border-slate-300,
 .dark .border-slate-200,
-.dark .border-slate-100 {
-  border-color: #1E293B !important;
+.dark .border-slate-100,
+.dark .border-indigo-100,
+.dark .border-purple-100 {
+  border-color: #1F2937 !important;
 }
 
-/* Inputs, Selects & Tables in Dark Mode */
+/* Inputs, Selects & Textareas */
 .dark input,
 .dark select,
 .dark textarea {
-  background-color: #1E293B !important;
-  border-color: #334155 !important;
-  color: #F8FAFC !important;
+  background-color: #1F2937 !important;
+  border-color: #374151 !important;
+  color: #F9FAFB !important;
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #6B7280 !important;
+}
+
+/* Tables in Dark Mode */
+.dark table {
+  background-color: #111827 !important;
 }
 
 .dark table th {
-  background-color: #1E293B !important;
-  color: #94A3B8 !important;
-  border-color: #334155 !important;
+  background-color: #1F2937 !important;
+  color: #9CA3AF !important;
+  border-color: #374151 !important;
 }
 
 .dark table td {
-  border-color: #1E293B !important;
-  color: #E2E8F0 !important;
+  border-color: #1F2937 !important;
+  color: #E5E7EB !important;
 }
 
 .dark tr:hover td {
-  background-color: #1A243B !important;
+  background-color: #1F2937 !important;
 }
 
-/* Modals & Dialogs in Dark Mode */
-.dark [role="dialog"] > div {
-  background-color: #0F172A !important;
-  border: 1px solid #334155 !important;
-  color: #F8FAFC !important;
+/* Modals, Dialogs & Backdrops */
+.dark [role="dialog"] > div,
+.dark div[class*="fixed inset-0"] > div {
+  background-color: #111827 !important;
+  border: 1px solid #374151 !important;
+  color: #F9FAFB !important;
 }
 
 /* Recharts in Dark Mode */
