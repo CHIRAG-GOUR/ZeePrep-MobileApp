@@ -4,38 +4,14 @@ import { useState } from "react";
 import { LoginForm } from "@/components/auth/login-form";
 import { AnimatedExamIllustration } from "@/components/auth/animated-exam-illustration";
 import { ZeePrepLogo } from "@/components/shared/zeeprep-logo";
-import { useThemeStore } from "@/stores/theme-store";
-import { Button } from "@/components/ui/button";
-import { Sparkles, Monitor } from "lucide-react";
+import { Sparkles } from "lucide-react";
 
 export default function LoginPage() {
   const [isHoveringForm, setIsHoveringForm] = useState(false);
-  const { theme, toggleTheme } = useThemeStore();
 
   return (
     <div className="h-screen w-full overflow-hidden flex flex-col lg:flex-row bg-white relative">
-      {/* Top Floating Theme Switcher Button */}
-      <div className="absolute top-4 right-4 z-50">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={toggleTheme}
-          className={theme === "windows-xp"
-            ? "h-9 px-3 rounded-xl text-xs font-black bg-blue-600 hover:bg-blue-500 text-white border-2 border-blue-800 shadow-md gap-1.5"
-            : "h-9 px-3 rounded-xl text-xs font-extrabold bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 shadow-xs gap-1.5"
-          }
-        >
-          {theme === "windows-xp" ? (
-            <>
-              <Monitor className="h-4 w-4 text-amber-300" /> Windows XP Mode
-            </>
-          ) : (
-            <>
-              <Monitor className="h-4 w-4 text-indigo-600" /> Modern Theme
-            </>
-          )}
-        </Button>
-      </div>
+      {/* Left Side: Animated Illustration */}
 
       {/* Left Side: Animated Illustration */}
       <div className="hidden lg:flex w-1/2 bg-slate-50 relative items-center justify-center overflow-hidden border-r border-slate-200 p-8">

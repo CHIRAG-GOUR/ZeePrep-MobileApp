@@ -16,7 +16,6 @@ export function Topbar() {
   const router = useRouter();
   const { user, role, logout: logoutStore } = useAuthStore();
   const { setMobileNavOpen } = useUIStore();
-  const { theme, toggleTheme } = useThemeStore();
 
   const handleLogout = async () => {
     await signOut();
@@ -56,32 +55,10 @@ export function Topbar() {
           </div>
         </div>
 
-        {/* Right Controls: Theme Toggle & User Menu */}
+        {/* Right Controls: User Menu */}
         <div className="flex items-center gap-3">
-          {/* Interactive Theme Switcher Button */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={toggleTheme}
-            title="Switch UI Theme Mode"
-            className={theme === "windows-xp"
-              ? "h-9 px-3 rounded-xl text-xs font-black bg-blue-600 hover:bg-blue-500 text-white border-2 border-blue-800 shadow-md gap-1.5"
-              : "h-9 px-3 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-indigo-50 text-indigo-700 border border-slate-200 gap-1.5"
-            }
-          >
-            {theme === "windows-xp" ? (
-              <>
-                <Monitor className="h-4 w-4 text-amber-300" /> Windows XP Mode
-              </>
-            ) : (
-              <>
-                <Monitor className="h-4 w-4 text-indigo-600" /> Modern Theme
-              </>
-            )}
-          </Button>
-
           {/* User Menu & Super Admin Role Switcher */}
-          <div className="flex items-center gap-3 pl-3 border-l border-slate-200">
+          <div className="flex items-center gap-3">
             {/* Super Admin View Switcher Dropdown (Permanently visible to Super Admin accounts) */}
             {(user?.role === "superadmin" || user?.email === "pa1@skillizee.io" || user?.email?.toLowerCase().includes("superadmin") || role === "superadmin" || (typeof window !== "undefined" && document.cookie.includes("user_role="))) && (
               <div className="flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 p-1 rounded-xl">
