@@ -19,13 +19,7 @@ interface LeaderboardEntry {
   avgQuestionTimeSecs: number;
 }
 
-const MOCK_LEADERBOARD: LeaderboardEntry[] = [
-  { rank: 1, studentName: "Ananya Iyer", className: "Class 10", section: "Section A", score: 96, totalMarks: 100, timeSpentSecs: 1420, accuracyPercent: 96, avgQuestionTimeSecs: 56 },
-  { rank: 2, studentName: "Aarav Sharma", className: "Class 10", section: "Section A", score: 92, totalMarks: 100, timeSpentSecs: 1510, accuracyPercent: 92, avgQuestionTimeSecs: 60 },
-  { rank: 3, studentName: "Rohan Verma", className: "Class 10", section: "Section B", score: 88, totalMarks: 100, timeSpentSecs: 1390, accuracyPercent: 88, avgQuestionTimeSecs: 55 },
-  { rank: 4, studentName: "Priya Nair", className: "Class 10", section: "Section A", score: 84, totalMarks: 100, timeSpentSecs: 1650, accuracyPercent: 84, avgQuestionTimeSecs: 66 },
-  { rank: 5, studentName: "Kabir Mehta", className: "Class 10", section: "Section B", score: 80, totalMarks: 100, timeSpentSecs: 1720, accuracyPercent: 80, avgQuestionTimeSecs: 68 },
-];
+const MOCK_LEADERBOARD: LeaderboardEntry[] = [];
 
 export default function TeacherLeaderboardPage() {
   const [selectedClass, setSelectedClass] = useState("10");

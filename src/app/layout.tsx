@@ -1,33 +1,27 @@
 import type { Metadata } from "next";
-import { Inter, Poppins, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { QueryProvider } from "@/providers/query-provider";
 import { AuthProvider } from "@/providers/auth-provider";
 import { ToastProvider } from "@/components/ui/toaster";
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-});
-
-const poppins = Poppins({
-  variable: "--font-poppins",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-mono",
-  subsets: ["latin"],
-  weight: ["400"],
-});
+const inter = { variable: "--font-inter" };
+const poppins = { variable: "--font-poppins" };
+const jetbrainsMono = { variable: "--font-mono" };
 
 export const metadata: Metadata = {
   title: "ZeePrep - Smart Learning Management System",
   description: "Adaptive testing, AI-powered tutoring, and deep analytics for students, teachers, and administrators.",
   keywords: ["LMS", "adaptive testing", "education", "analytics", "IRT"],
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    shortcut: ["/icon.svg"],
+    apple: ["/icon.svg"],
+  },
 };
+
+import { ThemeProvider } from "@/components/shared/theme-provider";
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
@@ -35,9 +29,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="min-h-full flex flex-col bg-champagne font-sans text-text-on-light">
         <QueryProvider>
           <AuthProvider>
-            <ToastProvider>
-              {children}
-            </ToastProvider>
+            <ThemeProvider>
+              <ToastProvider>
+                {children}
+              </ToastProvider>
+            </ThemeProvider>
           </AuthProvider>
         </QueryProvider>
       </body>

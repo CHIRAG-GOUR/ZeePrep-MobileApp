@@ -47,6 +47,14 @@ export const COLLECTIONS = {
   NOTIFICATIONS: "notifications",
   SETTINGS: "settings",
   AUDIT_LOGS: "auditLogs",
+  STUDY_RESOURCES: "study_resources",
+  STUDY_TIME_LOGS: "study_time_logs",
+  DOUBTS: "doubts",
+  QUESTION_BANK_VERSIONS: "questionBankVersions",
+  LEARNING_PATHS: "learningPaths",
+  ACADEMIC_SESSIONS: "academicSessions",
+  OVERALL_REPORTS: "overall_reports",
+  INVITATIONS: "invitations",
 } as const;
 
 // ─── CRUD Operations with Error Handling ─────────────────────────────

@@ -25,14 +25,14 @@ export const ROUTES = {
   TEACHER: {
     DASHBOARD: "/teacher",
     QUESTIONS: "/teacher/questions",
-    UPLOAD_QUESTIONS: "/teacher/questions/upload",
-    EXAMS: "/teacher/exams",
-    CREATE_EXAM: "/teacher/exams/create",
-    EXAM_DETAIL: (examId: string) => `/teacher/exams/${examId}`,
-    CLASSES: "/teacher/classes",
-    CLASS_DETAIL: (classId: string) => `/teacher/classes/${classId}`,
-    ANALYTICS: "/teacher/analytics",
-    SETTINGS: "/teacher/settings",
+    UPLOAD_QUESTIONS: "/teacher/questions",
+    EXAMS: "/teacher/assessments",
+    CREATE_EXAM: "/teacher/assessments/create",
+    EXAM_DETAIL: (examId: string) => `/teacher/assessments/${examId}`,
+    CLASSES: "/teacher/roster",
+    CLASS_DETAIL: (classId: string) => `/teacher/roster/${classId}`,
+    ANALYTICS: "/teacher",
+    SETTINGS: "/teacher",
   },
 
   ADMIN: {
@@ -54,8 +54,8 @@ export const ROUTES = {
   },
 
   EXAM_PORTAL: {
-    TAKE: (examId: string) => `/exam/${examId}`,
-    REVIEW: (examId: string) => `/exam/${examId}/review`,
+    TAKE: (examId: string) => `/student/exam?id=${examId}`,
+    REVIEW: (examId: string) => `/student/results/${examId}`,
   },
 } as const;
 

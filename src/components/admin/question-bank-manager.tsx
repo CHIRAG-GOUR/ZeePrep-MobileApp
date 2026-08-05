@@ -8,23 +8,38 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useQuestions } from "@/hooks/use-questions";
+import { 
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription
+} from "@/components/ui/dialog";
+import { useQuestions, useBulkCreateQuestions } from "@/hooks/use-questions";
 import { SingleQuestionForm } from "@/components/admin/single-question-form";
 import { analyzeQuestionsWithGemini25, type AiSheetAnalysisOutput } from "@/lib/gemini";
 import { getClassSpecificSubjectsList } from "@/lib/streams";
+import { useAuthStore } from "@/stores/auth-store";
+import type { ExcelQuestionRow } from "@/types";
+import { useToast } from "@/components/ui/toaster";
 import * as XLSX from "xlsx";
 import {
   BookOpen, Search, Plus, Upload, Layers, FileText, CheckCircle2,
   FileSpreadsheet, Link2, ArrowRight, Sparkles, Loader2,
   FileCode, FileDown, Copy, Check, FileCheck, AlertTriangle, X,
 } from "lucide-react";
+import { AIQuestionGeneratorModal } from "@/components/admin/ai-question-generator-modal";
 import type { Question } from "@/types";
 
 export function QuestionBankManager() {
+  const [showAiGenModal, setShowAiGenModal] = useState(false);
   const [activeTab, setActiveTab] = useState<"bank" | "upload" | "single">("bank");
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>("all");
+  const [selectedBoardFilter, setSelectedBoardFilter] = useState<string>("all");
+  const [selectedGradeFilter, setSelectedGradeFilter] = useState<string>("all");
+  const [selectedSectionFilter, setSelectedSectionFilter] = useState<string>("all");
   const [selectedSubjectFilter, setSelectedSubjectFilter] = useState<string>("all");
-  const [selectedGrade, setSelectedGrade] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
 
   // Mandated Upload Hierarchy Pre-Selections
@@ -51,8 +66,13 @@ export function QuestionBankManager() {
   const [copiedPrompt, setCopiedPrompt] = useState<boolean>(false);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState<boolean>(false);
+  const [parsedRows, setParsedRows] = useState<ExcelQuestionRow[]>([]);
+  const [showPreview, setShowPreview] = useState<boolean>(false);
+  const { user } = useAuthStore();
+  const { toast } = useToast();
 
   const { data: questions = [] } = useQuestions();
+  const { mutateAsync: bulkCreate, isPending: isSaving } = useBulkCreateQuestions();
 
   // Class-specific subject dropdown options
   const baseSubjectsList = useMemo(() => getClassSpecificSubjectsList(uploadGrade), [uploadGrade]);
@@ -162,9 +182,25 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
     }
   };
 
+  const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>("all");
+
+  const handleStatusChange = async (questionId: string, newStatus: "draft" | "active" | "archived") => {
+    try {
+      const { updateDocument, COLLECTIONS } = await import("@/lib/firestore");
+      await updateDocument(COLLECTIONS.QUESTIONS, questionId, { status: newStatus });
+      toast({ title: "Status Updated", description: `Question status changed to ${newStatus}` });
+    } catch {
+      toast({ title: "Error", description: "Failed to update question status", variant: "destructive" });
+    }
+  };
+
   const filteredQuestions = questions.filter((q: Question) => {
     if (selectedDifficulty !== "all" && String(q.difficulty) !== selectedDifficulty) return false;
+    if (selectedBoardFilter !== "all" && q.board !== selectedBoardFilter) return false;
+    if (selectedGradeFilter !== "all" && q.grade !== selectedGradeFilter) return false;
+    if (selectedSectionFilter !== "all" && q.section !== selectedSectionFilter) return false;
     if (selectedSubjectFilter !== "all" && q.subjectId.toLowerCase() !== selectedSubjectFilter.toLowerCase()) return false;
+    if (selectedStatusFilter !== "all" && (q.status || "active") !== selectedStatusFilter) return false;
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       const matchText = (q.questionText || "").toLowerCase().includes(query);
@@ -209,6 +245,27 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
           const sheetName = workbook.SheetNames[0];
           const worksheet = workbook.Sheets[sheetName];
           const jsonRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(worksheet);
+          
+          const newParsedRows: ExcelQuestionRow[] = jsonRows.map((row: any) => ({
+            questionText: String(row["Question"] || row["questionText"] || ""),
+            optionA: String(row["Option A"] || row["optionA"] || ""),
+            optionB: String(row["Option B"] || row["optionB"] || ""),
+            optionC: String(row["Option C"] || row["optionC"] || ""),
+            optionD: String(row["Option D"] || row["optionD"] || ""),
+            correctAnswer: String(row["Correct Option"] || row["correctAnswer"] || "A"),
+            explanation: String(row["Explanation"] || row["explanation"] || ""),
+            subject: uploadSubject,
+            chapter: String(row["Chapter"] || row["chapter"] || uploadChapter),
+            topic: String(row["Topic"] || row["topic"] || uploadTopic),
+            grade: uploadGrade,
+            board: uploadBoard,
+            section: uploadSection,
+            difficulty: parseInt(uploadLevel) as 1 | 2 | 3,
+            marks: Number(row["Marks"] || row["marks"]) || 4,
+            negativeMarks: Number(row["Negative Marks"] || row["negativeMarks"]) || 1,
+            questionType: "mcq",
+          }));
+          setParsedRows(newParsedRows);
           handleRunAnalysis(jsonRows);
         }
       } catch {
@@ -265,29 +322,60 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
         <div className="flex items-center gap-2">
           <Button
             onClick={() => setActiveTab("bank")}
-            variant={activeTab === "bank" ? "default" : "outline"}
-            className="h-10 rounded-2xl text-xs font-bold gap-1.5 shadow-sm"
+            className={`h-10 rounded-2xl text-xs font-black gap-1.5 transition-all ${
+              activeTab === "bank"
+                ? "bg-indigo-600 text-white shadow-md shadow-indigo-200 hover:bg-indigo-500"
+                : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100"
+            }`}
           >
             <Layers className="h-4 w-4" /> Question Bank
           </Button>
 
           <Button
             onClick={() => setActiveTab("upload")}
-            variant={activeTab === "upload" ? "default" : "outline"}
-            className="h-10 rounded-2xl text-xs font-bold gap-1.5 shadow-sm"
+            className={`h-10 rounded-2xl text-xs font-black gap-1.5 transition-all ${
+              activeTab === "upload"
+                ? "bg-indigo-600 text-white shadow-md shadow-indigo-200 hover:bg-indigo-500"
+                : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100"
+            }`}
           >
             <Upload className="h-4 w-4" /> Upload Questions
           </Button>
 
           <Button
+            onClick={() => setShowAiGenModal(true)}
+            variant="outline"
+            className="h-10 rounded-2xl text-xs font-black gap-1.5 border-purple-300 text-purple-700 bg-purple-50 hover:bg-purple-100 shadow-xs"
+          >
+            <Sparkles className="h-4 w-4 text-purple-600" /> Use AI Question Generator (Optional)
+          </Button>
+
+          <Button
             onClick={() => setActiveTab("single")}
-            variant={activeTab === "single" ? "default" : "outline"}
-            className="h-10 rounded-2xl text-xs font-bold gap-1.5 shadow-sm"
+            className={`h-10 rounded-2xl text-xs font-black gap-1.5 transition-all ${
+              activeTab === "single"
+                ? "bg-indigo-600 text-white shadow-md shadow-indigo-200 hover:bg-indigo-500"
+                : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100"
+            }`}
           >
             <Plus className="h-4 w-4" /> Add Single Question
           </Button>
+
+          <a href="/teacher/questions/versions">
+            <Button variant="outline" className="h-10 rounded-2xl text-xs font-extrabold gap-1.5 border-indigo-200 text-indigo-700 bg-indigo-50/80 hover:bg-indigo-100">
+              <Layers className="h-4 w-4 text-indigo-600" /> Question Bank Versions
+            </Button>
+          </a>
         </div>
       </div>
+
+      <AIQuestionGeneratorModal
+        isOpen={showAiGenModal}
+        onClose={() => setShowAiGenModal(false)}
+        onSuccess={() => {
+          if (typeof window !== "undefined") window.location.reload();
+        }}
+      />
 
       {activeTab === "single" && (
         <Card className="figma-card p-6">
@@ -578,8 +666,11 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
               </div>
 
               <div className="pt-2 flex justify-end">
-                <Button onClick={() => setUploadSuccess(true)} className="h-11 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs gap-2 shadow-lg">
-                  Commit Class {uploadGrade} Questions to Database <ArrowRight className="h-4 w-4" />
+                <Button 
+                  onClick={() => setShowPreview(true)} 
+                  className="h-11 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs gap-2 shadow-lg"
+                >
+                  Review & Commit Class {uploadGrade} Questions <ArrowRight className="h-4 w-4" />
                 </Button>
               </div>
 
@@ -591,6 +682,88 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
               )}
             </motion.div>
           )}
+
+          {/* Preview Dialog */}
+          <Dialog open={showPreview} onOpenChange={setShowPreview}>
+            <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>Review Questions ({parsedRows.length})</DialogTitle>
+                <DialogDescription>
+                  Please review the parsed questions before saving them to the database.
+                </DialogDescription>
+              </DialogHeader>
+              
+              <div className="flex-1 overflow-y-auto p-6 space-y-4 bg-slate-50/50">
+                {parsedRows.map((row, idx) => (
+                  <div key={idx} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Badge className="bg-slate-100 text-slate-600 hover:bg-slate-200 border-none">
+                        Q{idx + 1}
+                      </Badge>
+                      <Badge className="bg-indigo-50 text-indigo-700 border-indigo-100">
+                        Level {row.difficulty}
+                      </Badge>
+                    </div>
+                    <p className="text-sm font-bold text-slate-800 mb-3">{row.questionText}</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                      {[
+                        { id: "A", text: row.optionA },
+                        { id: "B", text: row.optionB },
+                        { id: "C", text: row.optionC },
+                        { id: "D", text: row.optionD },
+                      ].map((opt) => {
+                        const isCorrect = row.correctAnswer === opt.id || (Array.isArray(row.correctAnswer) && row.correctAnswer.includes(opt.id));
+                        return (
+                          <div
+                            key={opt.id}
+                            className={`p-2.5 rounded-xl border flex items-center gap-2 font-medium ${
+                              isCorrect
+                                ? "bg-emerald-50/70 border-emerald-300 text-emerald-900 font-extrabold"
+                                : "bg-slate-50 border-slate-200 text-slate-700"
+                            }`}
+                          >
+                            <span className="h-5 w-5 rounded-full bg-white border text-[10px] font-bold flex items-center justify-center shrink-0">
+                              {opt.id}
+                            </span>
+                            <span>{opt.text}</span>
+                            {isCorrect && <CheckCircle2 className="h-4 w-4 text-emerald-600 ml-auto shrink-0" />}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <DialogFooter className="px-6 py-4 border-t border-slate-100 bg-white shrink-0">
+                <Button variant="outline" onClick={() => setShowPreview(false)} className="rounded-xl h-11 px-6" disabled={isSaving}>
+                  Cancel
+                </Button>
+                <Button 
+                  onClick={async () => {
+                    if (parsedRows.length > 0) {
+                      try {
+                        const { auth } = await import("@/lib/firebase");
+                        const activeTeacherUid = user?.uid || auth.currentUser?.uid || (user?.email ? `teacher-${user.email}` : "teacher-user");
+                        await bulkCreate({ rows: parsedRows, teacherId: activeTeacherUid });
+                        setUploadSuccess(true);
+                        setParsedRows([]);
+                        setShowPreview(false);
+                        toast({ title: "Success", description: `Successfully saved ${parsedRows.length} questions!` });
+                      } catch (error: any) {
+                        console.error("Save error:", error);
+                        toast({ title: "Failed to save questions", description: error?.message || "Check your connection or login status.", variant: "destructive" });
+                      }
+                    }
+                  }} 
+                  className="rounded-xl h-11 px-8 bg-indigo-600 hover:bg-indigo-500 text-white font-bold"
+                  disabled={parsedRows.length === 0 || isSaving}
+                >
+                  {isSaving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Saving...</> : "Confirm & Save"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </Card>
       )}
 
@@ -616,23 +789,77 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
               ))}
             </div>
 
-            {/* Grade Tabs */}
-            <div className="flex items-center gap-2 overflow-x-auto">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1">Grade:</span>
-              {grades.map((gr) => (
-                <button
-                  key={gr}
-                  onClick={() => setSelectedGrade(gr)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 border ${
-                    selectedGrade === gr
-                      ? "bg-slate-900 text-white border-slate-900 shadow-sm"
-                      : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
-                  }`}
-                >
-                  {gr === "all" ? "All Grades (6-12)" : `Grade ${gr}`}
-                </button>
-              ))}
-            </div>
+              {/* Board Tabs */}
+              <div className="flex items-center gap-2 overflow-x-auto">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1">Board:</span>
+                {["all", "CBSE", "IB"].map((b) => (
+                  <button
+                    key={b}
+                    onClick={() => setSelectedBoardFilter(b)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 border ${
+                      selectedBoardFilter === b
+                        ? "bg-slate-900 text-white border-slate-900 shadow-sm"
+                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    {b === "all" ? "All Boards" : b}
+                  </button>
+                ))}
+              </div>
+
+              {/* Grade Tabs */}
+              <div className="flex items-center gap-2 overflow-x-auto">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1">Grade:</span>
+                {grades.map((gr) => (
+                  <button
+                    key={gr}
+                    onClick={() => setSelectedGradeFilter(gr)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 border ${
+                      selectedGradeFilter === gr
+                        ? "bg-slate-900 text-white border-slate-900 shadow-sm"
+                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    {gr === "all" ? "All Grades (6-12)" : `Grade ${gr}`}
+                  </button>
+                ))}
+              </div>
+
+              {/* Section Tabs */}
+              <div className="flex items-center gap-2 overflow-x-auto">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1">Section:</span>
+                {["all", "Section A", "Section B", "Section Alpha"].map((sec) => (
+                  <button
+                    key={sec}
+                    onClick={() => setSelectedSectionFilter(sec)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 border ${
+                      selectedSectionFilter === sec
+                        ? "bg-slate-900 text-white border-slate-900 shadow-sm"
+                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    {sec === "all" ? "All Sections" : sec}
+                  </button>
+                ))}
+              </div>
+
+              {/* Subject Tabs */}
+              <div className="flex items-center gap-2 overflow-x-auto">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1">Subject:</span>
+                {["all", "Science", "Mathematics", "Physics", "Chemistry", "Biology", "English", "Computer Science"].map((sub) => (
+                  <button
+                    key={sub}
+                    onClick={() => setSelectedSubjectFilter(sub)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 border ${
+                      selectedSubjectFilter === sub
+                        ? "bg-slate-900 text-white border-slate-900 shadow-sm"
+                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    {sub === "all" ? "All Subjects" : sub}
+                  </button>
+                ))}
+              </div>
           </div>
 
           {/* Search Bar */}

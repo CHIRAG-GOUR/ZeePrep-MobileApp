@@ -3,11 +3,101 @@ import { Timestamp } from "firebase/firestore";
 // ─── User Roles ──────────────────────────────────────────────────────
 export type UserRole = "student" | "teacher" | "admin" | "superadmin";
 export type UserStatus = "active" | "inactive" | "blocked";
+export type InvitationStatus = "pending" | "accepted" | "expired" | "cancelled";
+
+export interface Invitation {
+  id: string; // Token ID
+  token: string;
+  role: UserRole;
+  status: InvitationStatus;
+  email: string;
+  name: string;
+  phone?: string;
+  schoolName: string;
+  // Admin fields
+  permissions?: string[];
+  // Teacher fields
+  academicSession?: string;
+  board?: string;
+  assignedClasses?: string[];
+  assignedSections?: string[];
+  assignedSubjects?: string[];
+  employeeId?: string;
+  // Student fields
+  rollNumber?: string;
+  admissionNumber?: string;
+  grade?: string;
+  section?: string;
+  stream?: string;
+  parentEmail?: string;
+  // Metadata
+  expiresAt: Timestamp;
+  createdAt: Timestamp;
+  createdBy: string; // Super Admin UID
+  acceptedAt?: Timestamp;
+  used: boolean;
+}
 
 // ─── Resource & Content Types ────────────────────────────────────────
 export type ResourceType = "pdf" | "video_link" | "text";
+export type StudyResourceType = "pdf" | "excel" | "word" | "image" | "video" | "audio" | "text" | "other";
 export type QuestionType = "mcq" | "integer" | "multiple_correct" | "paragraph";
 export type DifficultyLevel = 1 | 2 | 3; // Level 1=Easy, 2=Medium, 3=Hard
+
+export interface StudyResource {
+  id: string;
+  title: string;
+  description?: string;
+  subjectId?: string;
+  subjectName?: string;
+  grade: string; // Target grade: "6", "7", "8", "9", "10", "11", "12"
+  classIds?: string[];
+  resourceType: StudyResourceType;
+  fileUrl: string;
+  fileName: string;
+  fileSize?: number;
+  mimeType?: string;
+  videoUrl?: string;
+  uploadedBy: string;
+  uploaderName: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface DoubtReply {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorRole: UserRole;
+  message: string;
+  createdAt: Timestamp;
+}
+
+export interface DoubtItem {
+  id: string;
+  title: string;
+  description: string;
+  subjectName: string;
+  grade: string;
+  resourceId?: string;
+  examId?: string;
+  studentId: string;
+  studentName: string;
+  status: "open" | "answered" | "closed";
+  replies: DoubtReply[];
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface StudentResourceViewLog {
+  id: string;
+  studentId: string;
+  resourceId: string;
+  resourceTitle: string;
+  grade: string;
+  timeSpentSeconds: number;
+  lastViewedAt: Timestamp;
+}
 
 // ─── Exam Types ──────────────────────────────────────────────────────
 export type ExamStatus = "draft" | "published" | "scheduled" | "active" | "completed" | "archived";
@@ -112,6 +202,9 @@ export interface Question {
   subjectId: string;
   chapterId: string;
   topicId: string;
+  grade?: string;
+  board?: string;
+  section?: string;
   difficulty: DifficultyLevel;
   questionType: QuestionType;
   questionText: string;
@@ -121,6 +214,16 @@ export interface Question {
   marks: number;
   negativeMarks: number;
   imageUrl?: string;
+
+  // Enriched AI Metadata
+  conceptsCovered?: string[];
+  bloomsTaxonomy?: "Remembering" | "Understanding" | "Applying" | "Analyzing" | "Evaluating" | "Creating";
+  skillsTested?: string[];
+  estimatedSolvingTimeSecs?: number;
+  commonMistakes?: string[];
+  qualityScore?: number;
+  usageCount?: number;
+
   status: "active" | "inactive" | "flagged";
   createdBy: string;
   createdAt: Timestamp;
@@ -150,6 +253,9 @@ export interface ExcelQuestionRow {
   subject: string;
   chapter: string;
   topic: string;
+  grade?: string;
+  board?: string;
+  section?: string;
   difficulty: DifficultyLevel;
   marks: number;
   negativeMarks: number;
@@ -191,6 +297,27 @@ export interface QuestionUpload {
 // EXAM SYSTEM
 // ═════════════════════════════════════════════════════════════════════
 
+export interface QuestionBankVersion {
+  id: string;
+  versionNumber: number; // e.g. 1, 2, 3
+  versionName: string; // e.g. "Version 1 – 10 July 2026"
+  fileName?: string;
+  uploadedAt: Timestamp;
+  uploadedBy: string;
+  uploaderName?: string;
+  academicSession?: string; // e.g. "2026-2027"
+  board?: string; // e.g. "CBSE"
+  grade?: string; // e.g. "6"
+  section?: string; // e.g. "Section A"
+  subjectId?: string; // e.g. "Science"
+  level?: 1 | 2 | 3;
+  questionIds: string[];
+  questionCount: number;
+  status: "active" | "archived";
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
 export interface Exam {
   id: string;
   title: string;
@@ -198,6 +325,8 @@ export interface Exam {
   instructions: string;
   subjectIds: string[];
   questionIds: string[];
+  versionIds?: string[]; // Question Bank Version IDs used
+  versionNames?: string[]; // Question Bank Version names used (e.g. ["Version 2 (28 Jul 2026)", "Version 3 (18 Aug 2026)"])
   classIds?: string[];
   duration: number; // in minutes
   totalMarks: number;
@@ -210,6 +339,9 @@ export interface Exam {
     level2: number;
     level3: number;
   };
+  passingMarks?: number;
+  level?: 1 | 2 | 3;
+  selectionMode?: "manual" | "random_balanced" | "smart";
   status: ExamStatus;
   createdBy: string;
   createdAt: Timestamp;
@@ -246,6 +378,8 @@ export interface ExamAttempt {
   skippedCount: number;
   accuracy: number; // percentage
   answers: AnswerRecord[];
+  cheatingDetected?: boolean;
+  cheatingReason?: string;
 }
 
 export interface AnswerRecord {
@@ -371,6 +505,135 @@ export interface TrendDataPoint {
   accuracy: number;
   score: number;
   examTitle: string;
+}
+
+// ─── 3-LEVEL OVERALL PROGRESSION REPORT ─────────────────────────────────────────
+export interface LevelBreakdownSummary {
+  attemptId: string;
+  examId: string;
+  examTitle: string;
+  level: 1 | 2 | 3;
+  score: number;
+  totalMarks: number;
+  percentage: number;
+  accuracy: number;
+  avgTimePerQuestionSecs: number;
+  totalTimeSpentSecs: number;
+  strongTopics: string[];
+  weakTopics: string[];
+  submittedAt: string;
+}
+
+export interface OverallProgressReport {
+  id: string; // `${studentId}_overall`
+  studentId: string;
+  studentName: string;
+  grade?: string;
+
+  // Completed Level Reports
+  level1?: LevelBreakdownSummary;
+  level2?: LevelBreakdownSummary;
+  level3?: LevelBreakdownSummary;
+  isAllLevelsCompleted: boolean;
+
+  // Comparative & Growth Analytics
+  overallGrowth: number; // Percentage accuracy growth from Level 1 to Level 3
+  improvementRate: number; // Speed of improvement (+% per level)
+  
+  subjectComparison: Array<{
+    subject: string;
+    level1Accuracy: number;
+    level2Accuracy: number;
+    level3Accuracy: number;
+  }>;
+
+  chapterImprovement: Array<{
+    chapter: string;
+    level1Accuracy: number;
+    level2Accuracy: number;
+    level3Accuracy: number;
+    growthPercentage: number;
+  }>;
+
+  topicImprovement: Array<{
+    topic: string;
+    level1Accuracy: number;
+    level2Accuracy: number;
+    level3Accuracy: number;
+    growthPercentage: number;
+  }>;
+
+  accuracyTrend: Array<{ level: string; accuracy: number }>;
+  speedTrend: Array<{ level: string; avgTimeSecs: number }>;
+  difficultyTrend: Array<{ level: string; accuracy: number }>;
+
+  finalReadinessScore: number; // 0 - 100 Overall Readiness Index
+  readinessStatus: "Mastery Ready" | "Proficient" | "Developing" | "Needs Remediation";
+  updatedAt: Timestamp;
+}
+
+// ─── ENTERPRISE UPGRADES (Blooms, Confidence Scores, Ranked Resources, Class Analytics) ───
+export interface ConceptConfidenceScore {
+  concept: string;
+  status: "strong" | "weak";
+  confidence: number; // Percentage, e.g. 91
+  evidenceReason: string; // e.g. "Wrong 8/10, Avg Time 2.5×, Accuracy 20%"
+  accuracyPercentage: number;
+}
+
+export interface RankedResource {
+  id: string;
+  title: string;
+  matchPercentage: number; // e.g. 98
+  matchedConcept: string;
+  whyReason: string; // e.g. "Suggested because: Accuracy 42%, Time 2.0× avg, Wrong in 3 exams"
+  fileUrl: string;
+  resourceType: string;
+  conceptSection?: string;
+  feedback?: "helpful" | "not_relevant";
+}
+
+export interface TeacherExamConstraints {
+  difficultyMix?: {
+    level1: number; // percentage, e.g. 40
+    level2: number; // percentage, e.g. 40
+    level3: number; // percentage, e.g. 20
+  };
+  chapterDistribution?: Record<string, number>; // e.g. { "Motion": 5, "Force": 4, "Energy": 3 }
+  numericalsOnly?: boolean;
+  avoidPreviousDays?: number; // e.g. 30 days
+  minimumTopicCoverage?: number;
+}
+
+export interface AdaptiveReadinessGate {
+  isReadyForNextLevel: boolean;
+  currentLevel: 1 | 2 | 3;
+  nextRecommendedLevel: 1 | 2 | 3;
+  confidenceScore: number;
+  rationale: string;
+}
+
+export interface ClassAnalyticsSummary {
+  classId: string;
+  grade: string;
+  totalStudents: number;
+  classAverage: number;
+  highestScore: number;
+  lowestScore: number;
+  medianScore: number;
+  passPercentage: number;
+  topicHeatmap: Array<{
+    topic: string;
+    averageAccuracy: number;
+    status: "mastered" | "moderate" | "critical";
+  }>;
+  weakestChapter: string;
+  strongestChapter: string;
+  questionSuccessRate: Array<{ questionId: string; text: string; correctCount: number; incorrectCount: number; accuracy: number }>;
+  avgTimePerQuestionSecs: number;
+  mostIncorrectQuestion: string;
+  mostSkippedQuestion: string;
+  suggestedInterventions: string[];
 }
 
 // ═════════════════════════════════════════════════════════════════════
@@ -578,4 +841,76 @@ export interface ApiResponse<T> {
     pageSize: number;
     hasMore: boolean;
   };
+}
+
+// ═════════════════════════════════════════════════════════════════════
+// ENTERPRISE SAAS ENHANCEMENTS (20 MODULES)
+// ═════════════════════════════════════════════════════════════════════
+
+export type QuestionStatus = "draft" | "active" | "archived";
+export type SelectionStrategy =
+  | "manual"
+  | "random"
+  | "balanced_difficulty"
+  | "balanced_chapters"
+  | "least_used"
+  | "avoid_previous";
+
+export interface AcademicSession {
+  id: string; // e.g. "2026-27"
+  yearLabel: string;
+  isCurrent: boolean;
+  startDate: string;
+  endDate: string;
+}
+
+
+
+export interface LearningMilestone {
+  id: string;
+  title: string;
+  description: string;
+  targetScore: number;
+  chapterId: string;
+  topicId: string;
+  unlocked: boolean;
+  completed: boolean;
+  completedAt?: Timestamp;
+}
+
+export interface LearningPath {
+  id: string;
+  studentId: string;
+  sessionId: string;
+  weakChapters: string[];
+  weakTopics: string[];
+  suggestedRevisionOrder: string[];
+  milestones: LearningMilestone[];
+  overallProgress: number; // 0-100%
+  assignedBy?: string;
+  updatedAt: Timestamp;
+}
+
+export interface AuditLogItem {
+  id: string;
+  userId: string;
+  userName: string;
+  userRole: UserRole;
+  action: string; // e.g. "question_upload", "exam_create", "report_update", "user_login"
+  target: string;
+  metadata?: Record<string, unknown>;
+  sessionId?: string;
+  timestamp: Timestamp;
+}
+
+export interface NotificationItem {
+  id: string;
+  recipientId: string;
+  recipientRole: UserRole;
+  title: string;
+  message: string;
+  type: "exam_assigned" | "exam_reminder" | "report_ready" | "upload_completed" | "admin_alert";
+  link?: string;
+  isRead: boolean;
+  createdAt: Timestamp;
 }

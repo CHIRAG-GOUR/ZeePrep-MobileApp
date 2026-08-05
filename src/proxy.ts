@@ -5,24 +5,22 @@ export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const userRole = req.cookies.get("user_role")?.value || "";
 
-  // 1. Prevent Students from accessing /teacher/* and /admin/*
+  // 1. Super Admin has unrestricted access to ALL tabs and routes across the application
+  if (userRole === "superadmin" || userRole === "admin") {
+    return NextResponse.next();
+  }
+
+  // 2. Prevent Students from accessing /teacher/* and /admin/*
   if (userRole === "student") {
     if (pathname.startsWith("/teacher") || pathname.startsWith("/admin")) {
       return NextResponse.redirect(new URL("/student", req.url));
     }
   }
 
-  // 2. Prevent Teachers from accessing /admin/*
+  // 3. Prevent Teachers from accessing /admin/*
   if (userRole === "teacher") {
     if (pathname.startsWith("/admin")) {
       return NextResponse.redirect(new URL("/teacher", req.url));
-    }
-  }
-
-  // 3. Prevent Admins from accessing student live exam attempt pages
-  if (userRole === "admin" || userRole === "superadmin") {
-    if (pathname.startsWith("/student/test") || pathname.startsWith("/exam/")) {
-      return NextResponse.redirect(new URL("/admin", req.url));
     }
   }
 

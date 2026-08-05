@@ -67,6 +67,7 @@ export const useAuthStore = create<AuthState>()(
       name: "zeeprep-auth",
       // Only persist non-sensitive fields for faster hydration
       partialize: (state) => ({
+        user: state.user,
         role: state.role,
         isAuthenticated: state.isAuthenticated,
         firebaseUid: state.firebaseUid,

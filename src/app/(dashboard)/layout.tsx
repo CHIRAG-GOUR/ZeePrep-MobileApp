@@ -10,6 +10,8 @@ import { useAuthStore } from "@/stores/auth-store";
 import { useUIStore } from "@/stores/ui-store";
 import { Loader2 } from "lucide-react";
 
+import { RoleGuard } from "@/components/shared/role-guard";
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuthStore();
   const { sidebarCollapsed, testMode } = useUIStore();
@@ -17,9 +19,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const pathname = usePathname();
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated && pathname !== "/admin/seed") {
-      router.push("/login");
-    }
+    import("@/lib/firebase").then(({ auth }) => {
+      if (!isLoading && !isAuthenticated && !auth.currentUser && pathname !== "/admin/seed") {
+        router.push("/login");
+      }
+    });
   }, [isAuthenticated, isLoading, router, pathname]);
 
   if (isLoading) {
@@ -27,7 +31,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <div className="flex items-center justify-center min-h-screen bg-champagne">
         <div className="text-center">
           <Loader2 className="h-10 w-10 text-ink-deep animate-spin mx-auto mb-4" />
-          <p className="text-sm text-text-on-light-muted">Loading ZeePrep...</p>
+          <p className="text-sm text-text-on-light-muted font-bold">Loading ZeePrep LMS...</p>
         </div>
       </div>
     );
@@ -51,31 +55,25 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="flex h-screen bg-champagne">
-      {/* Desktop sidebar */}
-      <div className="hidden lg:block">
+    <div className="flex min-h-screen bg-[#F4F5F9] overflow-x-hidden">
+      {/* Desktop fixed sidebar */}
+      <div className="hidden lg:block w-16 shrink-0">
         <Sidebar />
       </div>
-      {/* <MobileNav /> */}
 
       {/* Main content */}
-      <motion.main
-        initial={false}
-        animate={{ marginLeft: sidebarCollapsed ? 72 : 260 }}
-        transition={{ duration: 0.3, ease: "easeInOut" }}
-        className="flex-1 flex flex-col min-h-screen lg:ml-0"
-      >
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen pl-0">
         <Topbar />
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 p-6 md:p-8 max-w-7xl mx-auto w-full">
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
           >
-            {children}
+            <RoleGuard>{children}</RoleGuard>
           </motion.div>
         </div>
-      </motion.main>
+      </div>
     </div>
   );
 }

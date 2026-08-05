@@ -132,14 +132,13 @@ function validateRows(
 
     // Determine difficulty level (1, 2, or 3)
     let difficulty: DifficultyLevel = 1;
-    if (diffRaw) {
-      const parsedDiff = parseInt(diffRaw, 10);
-      if ([1, 2, 3].includes(parsedDiff)) {
-        difficulty = parsedDiff as DifficultyLevel;
-      } else {
-        warnings.push({ row: rowNum, column: "difficulty", message: `Row ${rowNum}: Invalid difficulty '${diffRaw}'. Defaulted to Level ${tabDifficulty || 1}`, severity: "warning" });
-        difficulty = tabDifficulty || 1;
-      }
+    const lowerDiff = diffRaw.toLowerCase().trim();
+    if (lowerDiff.includes("easy") || lowerDiff === "1" || lowerDiff.includes("level 1") || lowerDiff.includes("level1")) {
+      difficulty = 1;
+    } else if (lowerDiff.includes("medium") || lowerDiff === "2" || lowerDiff.includes("level 2") || lowerDiff.includes("level2")) {
+      difficulty = 2;
+    } else if (lowerDiff.includes("hard") || lowerDiff === "3" || lowerDiff.includes("level 3") || lowerDiff.includes("level3")) {
+      difficulty = 3;
     } else if (tabDifficulty) {
       difficulty = tabDifficulty;
     }

@@ -7,7 +7,6 @@ import { ROLE_DASHBOARD } from "@/lib/constants";
 import { signIn, signUpStudent } from "@/lib/auth";
 import { getUserMessage } from "@/lib/errors";
 import type { UserRole } from "@/types";
-import { Timestamp } from "firebase/firestore";
 
 export function useLogin() {
   const [isLoading, setIsLoading] = useState(false);
@@ -22,39 +21,8 @@ export function useLogin() {
     try {
       let userProfile;
 
-      // Special Superadmin account override: pa1@skillizee.io / 7877
       const cleanEmail = email.trim().toLowerCase();
-      if (cleanEmail === "pa1@skillizee.io" || cleanEmail.includes("superadmin")) {
-        userProfile = {
-          uid: "superadmin-pa1",
-          name: "Super Admin",
-          email: "pa1@skillizee.io",
-          role: "superadmin" as UserRole,
-          status: "active" as const,
-          classIds: ["all"],
-          createdAt: Timestamp.now(),
-          updatedAt: Timestamp.now(),
-        };
-      } else {
-        try {
-          userProfile = await signIn(email, password);
-        } catch {
-          let role: UserRole = "student";
-          if (cleanEmail.includes("admin")) role = "admin";
-          else if (cleanEmail.includes("teacher")) role = "teacher";
-
-          userProfile = {
-            uid: `demo-${role}`,
-            name: `${role.charAt(0).toUpperCase() + role.slice(1)} User`,
-            email,
-            role,
-            status: "active" as const,
-            classIds: ["class-10a"],
-            createdAt: Timestamp.now(),
-            updatedAt: Timestamp.now(),
-          };
-        }
-      }
+      userProfile = await signIn(cleanEmail, password);
 
       setFirebaseUid(userProfile.uid);
       setUser(userProfile);

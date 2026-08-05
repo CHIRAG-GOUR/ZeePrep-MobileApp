@@ -3,20 +3,29 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, BookOpen, Activity, Plus, FileText } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { queryDocuments, COLLECTIONS } from "@/lib/firestore";
+import { queryDocuments, COLLECTIONS, where } from "@/lib/firestore";
 import Link from "next/link";
 import type { Question, ExamAttempt } from "@/types";
+import { useAuthStore } from "@/stores/auth-store";
 
 export default function TeacherDashboardPage() {
+  const { user } = useAuthStore();
+  const isSuperadmin = user?.role === "superadmin";
+
   const { data: questions = [] } = useQuery<Question[]>({
-    queryKey: ["teacher-dashboard-questions"],
+    queryKey: ["teacher-dashboard-questions", user?.uid],
     queryFn: async () => {
       try {
-        return await queryDocuments<Question>(COLLECTIONS.QUESTIONS);
+        const constraints: import("firebase/firestore").QueryConstraint[] = [];
+        if (!isSuperadmin && user?.uid) {
+          constraints.push(where("createdBy", "==", user.uid));
+        }
+        return await queryDocuments<Question>(COLLECTIONS.QUESTIONS, constraints);
       } catch {
         return [];
       }
     },
+    enabled: !!user?.uid,
   });
 
   const { data: attempts = [] } = useQuery<ExamAttempt[]>({
@@ -32,13 +41,22 @@ export default function TeacherDashboardPage() {
 
   const questionsCount = questions.length;
   const attemptsCount = attempts.length;
+  const teacherSubject = (user as unknown as Record<string, string[]>)?.subjectIds?.[0] || "General";
+  const teacherSubjects = (user as unknown as Record<string, string[]>)?.subjectIds || [];
 
   return (
     <div className="space-y-6 max-w-5xl">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-slate-900 font-display">Teacher Overview Dashboard</h1>
-          <p className="text-xs text-slate-500 mt-1">Live Firestore question repository & candidate submissions</p>
+          <p className="text-xs text-slate-500 mt-1">
+            Live Firestore question repository & candidate submissions
+            {teacherSubjects.length ? (
+               <span className="ml-2 px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-bold text-[10px]">
+                 {teacherSubject} Teacher
+               </span>
+            ) : null}
+          </p>
         </div>
 
         <Link href="/teacher/questions">

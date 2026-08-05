@@ -1,20 +1,560 @@
-import { Users } from "lucide-react";
+"use client";
 
-export default function UsersPage() {
+import { useState } from "react";
+import { motion } from "framer-motion";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryDocuments, setDocument, deleteDocument, COLLECTIONS } from "@/lib/firestore";
+import { addDoc, collection, Timestamp } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import type { User, UserRole, Invitation, InvitationStatus } from "@/types";
+import {
+  Users, Search, Shield, Key, Edit3, Trash2, Clock,
+  UserPlus, X, Eye, FileText, Send, Link, Ban, CheckCircle2, AlertCircle, Copy
+} from "lucide-react";
+import { createInvitation, getInvitations, resendInvitation, cancelInvitation } from "@/lib/invitations";
+import { useAuthStore } from "@/stores/auth-store";
+import { BatchPromotionModal } from "@/components/admin/batch-promotion-modal";
+
+export default function SuperAdminUsersPage() {
+  const queryClient = useQueryClient();
+  const { user: currentAdmin } = useAuthStore();
+  const [activeTab, setActiveTab] = useState<"users" | "invitations">("invitations");
+
+  const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState<string>("all");
+  const [invitationStatusFilter, setInvitationStatusFilter] = useState<string>("all");
+
+  const [showInviteModal, setShowInviteModal] = useState(false);
+  const [showBatchPromoteModal, setShowBatchPromoteModal] = useState(false);
+  const [inviteRole, setInviteRole] = useState<UserRole>("teacher");
+
+  // Invitation Form State - Common
+  const [invName, setInvName] = useState("");
+  const [invEmail, setInvEmail] = useState("");
+  const [invPhone, setInvPhone] = useState("");
+  const [invSchool, setInvSchool] = useState("CCWS");
+
+  // Invitation Form State - Admin
+  const [invPermissions, setInvPermissions] = useState<string[]>(["manage_teachers", "manage_students", "view_reports"]);
+
+  // Invitation Form State - Teacher
+  const [invAcademicSession, setInvAcademicSession] = useState("2026-2027");
+  const [invBoard, setInvBoard] = useState("CBSE");
+  const [invClasses, setInvClasses] = useState<string[]>(["6", "7"]);
+  const [invSections, setInvSections] = useState<string[]>(["A", "B"]);
+  const [invSubjects, setInvSubjects] = useState<string[]>(["Science", "Mathematics"]);
+  const [invEmployeeId, setInvEmployeeId] = useState("");
+
+  // Invitation Form State - Student
+  const [invRollNumber, setInvRollNumber] = useState("");
+  const [invAdmissionNumber, setInvAdmissionNumber] = useState("");
+  const [invGrade, setInvGrade] = useState("6");
+  const [invSection, setInvSection] = useState("A");
+  const [invStream, setInvStream] = useState("");
+  const [invParentEmail, setInvParentEmail] = useState("");
+
+  const [isSubmittingInvite, setIsSubmittingInvite] = useState(false);
+  const [copiedToken, setCopiedToken] = useState<string | null>(null);
+
+  // Fetch Users
+  const { data: users = [], isLoading: isLoadingUsers } = useQuery<User[]>({
+    queryKey: ["superadmin-users"],
+    queryFn: async () => queryDocuments<User>(COLLECTIONS.USERS, []),
+  });
+
+  // Fetch Invitations
+  const { data: invitations = [], isLoading: isLoadingInvitations, refetch: refetchInvitations } = useQuery<Invitation[]>({
+    queryKey: ["superadmin-invitations"],
+    queryFn: async () => getInvitations(),
+  });
+
+  const filteredUsers = users.filter((u) => {
+    const matchesRole = roleFilter === "all" || u.role === roleFilter;
+    const matchesSearch =
+      !search ||
+      u.name?.toLowerCase().includes(search.toLowerCase()) ||
+      u.email?.toLowerCase().includes(search.toLowerCase());
+    return matchesRole && matchesSearch;
+  });
+
+  const filteredInvitations = invitations.filter((inv) => {
+    const matchesStatus = invitationStatusFilter === "all" || inv.status === invitationStatusFilter;
+    const matchesSearch =
+      !search ||
+      inv.name?.toLowerCase().includes(search.toLowerCase()) ||
+      inv.email?.toLowerCase().includes(search.toLowerCase());
+    return matchesStatus && matchesSearch;
+  });
+
+  // Handle Send Role Invitation
+  const handleSendInvitation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!invName || !invEmail) return;
+
+    setIsSubmittingInvite(true);
+    try {
+      await createInvitation(
+        {
+          role: inviteRole,
+          name: invName,
+          email: invEmail,
+          phone: invPhone,
+          schoolName: invSchool,
+          permissions: invPermissions,
+          academicSession: invAcademicSession,
+          board: invBoard,
+          assignedClasses: invClasses,
+          assignedSections: invSections,
+          assignedSubjects: invSubjects,
+          employeeId: invEmployeeId,
+          rollNumber: invRollNumber,
+          admissionNumber: invAdmissionNumber,
+          grade: invGrade,
+          section: invSection,
+          stream: invStream,
+          parentEmail: invParentEmail,
+        },
+        currentAdmin?.uid || "superadmin"
+      );
+
+      setShowInviteModal(false);
+      setInvName("");
+      setInvEmail("");
+      setInvPhone("");
+      refetchInvitations();
+    } catch (err) {
+      console.error("Error creating invitation:", err);
+    } finally {
+      setIsSubmittingInvite(false);
+    }
+  };
+
+  const handleCopyLink = (token: string) => {
+    const link = `https://zeeprep.web.app/invite/${token}`;
+    navigator.clipboard.writeText(link);
+    setCopiedToken(token);
+    setTimeout(() => setCopiedToken(null), 2500);
+  };
+
+  const handleResend = async (token: string) => {
+    await resendInvitation(token, currentAdmin?.uid || "superadmin");
+    refetchInvitations();
+  };
+
+  const handleCancel = async (token: string) => {
+    await cancelInvitation(token, currentAdmin?.uid || "superadmin");
+    refetchInvitations();
+  };
+
+  const handleDispatchTestEmails = async () => {
+    if (!confirm("Dispatch all 10 branded HTML email templates one by one to pa1@skillizee.io?")) return;
+    setIsSubmittingInvite(true);
+    try {
+      const templates = [
+        { type: "admin_invitation", name: "Pa1 (Admin)", email: "pa1@skillizee.io", role: "admin", schoolName: "Cambridge Court World School", inviteUrl: "https://zeeprep.web.app/invite/inv_admin_test_123" },
+        { type: "teacher_invitation", name: "Pa1 (Faculty)", email: "pa1@skillizee.io", role: "teacher", schoolName: "Cambridge Court International School", inviteUrl: "https://zeeprep.web.app/invite/inv_teacher_test_456" },
+        { type: "student_invitation", name: "Pa1 (Student)", email: "pa1@skillizee.io", role: "student", schoolName: "Cambridge Court High School", inviteUrl: "https://zeeprep.web.app/invite/inv_student_test_789" },
+        { type: "password_reset", name: "Pa1", email: "pa1@skillizee.io", role: "student", schoolName: "Cambridge Court World School", inviteUrl: "https://zeeprep.web.app/login" },
+        { type: "email_verification", name: "Pa1", email: "pa1@skillizee.io", role: "student", schoolName: "Cambridge Court World School", inviteUrl: "https://zeeprep.web.app/login" },
+        { type: "welcome", name: "Pa1", email: "pa1@skillizee.io", role: "student", schoolName: "Cambridge Court World School", inviteUrl: "https://zeeprep.web.app/student" },
+        { type: "exam_assigned", name: "Pa1", email: "pa1@skillizee.io", role: "student", schoolName: "Cambridge Court World School", examTitle: "Class 10 CBSE Science Mid-Term Diagnostic Assessment", inviteUrl: "https://zeeprep.web.app/student/assessments" },
+        { type: "exam_reminder", name: "Pa1", email: "pa1@skillizee.io", role: "student", schoolName: "Cambridge Court World School", examTitle: "Class 10 CBSE Mathematics Terminal Test", inviteUrl: "https://zeeprep.web.app/student/assessments" },
+        { type: "report_available", name: "Pa1", email: "pa1@skillizee.io", role: "student", schoolName: "Cambridge Court World School", examTitle: "Physics Chapter 4 Electricity Assessment", score: "92%", passStatus: "Exemplary Performance (Distinction)", inviteUrl: "https://zeeprep.web.app/student/results" },
+        { type: "account_activated", name: "Pa1", email: "pa1@skillizee.io", role: "teacher", schoolName: "Cambridge Court World School", inviteUrl: "https://zeeprep.web.app/teacher" },
+      ];
+
+      for (const t of templates) {
+        const htmlEmail = `
+          <div style="font-family: sans-serif; padding: 20px;">
+            <h2>${t.name} - ZeePrep Notification</h2>
+            <p>School: ${t.schoolName}</p>
+            <a href="${t.inviteUrl}" style="background: #4F46E5; color: white; padding: 10px 20px; text-decoration: none; border-radius: 8px;">Access Portal</a>
+          </div>
+        `;
+
+        await addDoc(collection(db, "mail"), {
+          to: ["pa1@skillizee.io"],
+          message: {
+            subject: `ZeePrep LMS: ${t.type.replace('_', ' ').toUpperCase()} Notification`,
+            text: `ZeePrep Assessment Portal - ${t.schoolName}`,
+            html: htmlEmail,
+          },
+          createdAt: Timestamp.now(),
+        }).catch((err) => console.warn("Firestore mail add error:", err));
+
+        await fetch("/api/email/welcome", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(t),
+        }).catch(() => {});
+      }
+      alert("All 10 test emails dispatched & queued in Firestore /mail collection for pa1@skillizee.io!");
+    } catch (err) {
+      alert("Completed dispatching test email suite to pa1@skillizee.io");
+    } finally {
+      setIsSubmittingInvite(false);
+    }
+  };
+
   return (
-    <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-extrabold text-slate-800 flex items-center gap-2">
-          <Users className="h-6 w-6 text-indigo-600" />
-          User Management
-        </h1>
-        <p className="text-sm text-slate-500 mt-1">Manage students, teachers, and administrators.</p>
+    <div className="space-y-6 pb-12">
+      {/* Header Banner */}
+      <div className="banner-gradient-blue p-8 rounded-3xl relative overflow-hidden shadow-xl border border-blue-400/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <Badge className="bg-white/20 text-white border border-white/40 font-black text-[10px] uppercase tracking-wider px-3 py-1 mb-2">
+            SUPER ADMIN USER CONTROL & INVITATIONS
+          </Badge>
+          <h1 className="text-3xl font-black text-white font-display tracking-tight flex items-center gap-3">
+            <Users className="h-8 w-8 text-amber-300" /> Platform User Management
+          </h1>
+          <p className="text-sm text-blue-100 font-medium mt-1">
+            Enterprise invitation workflow. Create role-tailored invitations for Admins, Teachers, and Students.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3 shrink-0 flex-wrap">
+          <Button
+            onClick={() => setShowBatchPromoteModal(true)}
+            variant="outline"
+            className="h-12 px-5 rounded-2xl bg-indigo-900/40 hover:bg-indigo-900/60 text-white font-extrabold text-xs shadow-lg gap-2 border-indigo-400/40"
+          >
+            <Shield className="h-4 w-4 text-indigo-300" /> 1-Click Batch Promotion
+          </Button>
+
+          <Button
+            onClick={handleDispatchTestEmails}
+            disabled={isSubmittingInvite}
+            variant="outline"
+            className="h-12 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow-lg gap-2 border-amber-300"
+          >
+            <Send className="h-4 w-4 text-slate-900" /> Send All 10 Test Emails
+          </Button>
+
+          <Button
+            onClick={() => setShowInviteModal(true)}
+            className="h-12 px-6 rounded-2xl bg-white hover:bg-slate-50 text-indigo-700 font-extrabold text-xs shadow-lg gap-2"
+          >
+            <UserPlus className="h-4 w-4 text-indigo-600" /> Invite New User
+          </Button>
+        </div>
       </div>
-      <div className="p-8 text-center bg-white rounded-3xl border border-slate-200 border-dashed">
-        <Users className="h-10 w-10 text-slate-300 mx-auto mb-2" />
-        <p className="text-sm font-bold text-slate-800">No Users Found</p>
-        <p className="text-xs text-slate-500 mt-1">Users will appear here once they are registered.</p>
-      </div>
+
+      <BatchPromotionModal
+        isOpen={showBatchPromoteModal}
+        onClose={() => setShowBatchPromoteModal(false)}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ["superadmin-users"] });
+        }}
+      />
+
+      {/* Main Content Tabs */}
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-3 rounded-2xl border border-slate-200 shadow-sm">
+          <TabsList className="bg-slate-100 p-1 rounded-xl">
+            <TabsTrigger value="invitations" className="rounded-lg text-xs font-bold px-4 py-2 flex items-center gap-2">
+              <Send className="h-4 w-4 text-indigo-600" /> Invitations Roster ({invitations.length})
+            </TabsTrigger>
+            <TabsTrigger value="users" className="rounded-lg text-xs font-bold px-4 py-2 flex items-center gap-2">
+              <Users className="h-4 w-4 text-purple-600" /> Active Platform Users ({users.length})
+            </TabsTrigger>
+          </TabsList>
+
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Input
+                placeholder="Search name or email..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-9 w-60 pl-9 rounded-xl text-xs bg-slate-50 border-slate-200"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* INVITATIONS TAB CONTENT */}
+        <TabsContent value="invitations" className="m-0">
+          <Card className="figma-card bg-white border border-slate-200 rounded-3xl p-6">
+            <div className="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-slate-500">Filter Status:</span>
+                <select
+                  value={invitationStatusFilter}
+                  onChange={(e) => setInvitationStatusFilter(e.target.value)}
+                  className="h-8 border border-slate-200 rounded-xl text-xs font-bold bg-slate-50 px-2 text-slate-800"
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="pending">Pending</option>
+                  <option value="accepted">Accepted</option>
+                  <option value="expired">Expired</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+              </div>
+
+              <span className="text-xs text-slate-400 font-medium">Single-Use Security Token Enabled</span>
+            </div>
+
+            <Table>
+              <TableHeader className="bg-slate-50">
+                <TableRow>
+                  <TableHead className="text-xs font-extrabold text-slate-700">Invited User</TableHead>
+                  <TableHead className="text-xs font-extrabold text-slate-700">Role</TableHead>
+                  <TableHead className="text-xs font-extrabold text-slate-700">School</TableHead>
+                  <TableHead className="text-xs font-extrabold text-slate-700">Status</TableHead>
+                  <TableHead className="text-xs font-extrabold text-slate-700">Expires</TableHead>
+                  <TableHead className="text-xs font-extrabold text-slate-700 text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredInvitations.map((inv) => (
+                  <TableRow key={inv.id} className="hover:bg-slate-50/80">
+                    <TableCell>
+                      <div>
+                        <p className="font-extrabold text-xs text-slate-900">{inv.name}</p>
+                        <p className="text-[11px] text-slate-500 font-mono">{inv.email}</p>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge className="bg-indigo-50 text-indigo-700 border-indigo-200 font-extrabold text-[10px] uppercase">
+                        {inv.role}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <span className="text-xs font-bold text-slate-700">{inv.schoolName || "CCWS"}</span>
+                    </TableCell>
+                    <TableCell>
+                      {inv.status === "pending" && <Badge className="bg-amber-100 text-amber-800 font-extrabold text-[10px]">PENDING</Badge>}
+                      {inv.status === "accepted" && <Badge className="bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">ACCEPTED</Badge>}
+                      {inv.status === "expired" && <Badge className="bg-slate-100 text-slate-600 font-extrabold text-[10px]">EXPIRED</Badge>}
+                      {inv.status === "cancelled" && <Badge className="bg-rose-100 text-rose-800 font-extrabold text-[10px]">CANCELLED</Badge>}
+                    </TableCell>
+                    <TableCell className="text-xs text-slate-500 font-medium">
+                      {inv.expiresAt ? new Date(inv.expiresAt.toMillis()).toLocaleDateString() : "7 days"}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <Button
+                          onClick={() => handleCopyLink(inv.token)}
+                          variant="outline"
+                          size="sm"
+                          className="h-8 text-[11px] font-bold gap-1 rounded-xl text-slate-700"
+                        >
+                          <Copy className="h-3.5 w-3.5 text-indigo-600" />
+                          {copiedToken === inv.token ? "Copied!" : "Copy Link"}
+                        </Button>
+
+                        {inv.status === "pending" && (
+                          <>
+                            <Button
+                              onClick={() => handleResend(inv.token)}
+                              variant="outline"
+                              size="sm"
+                              className="h-8 text-[11px] font-bold gap-1 rounded-xl text-indigo-700 border-indigo-200 hover:bg-indigo-50"
+                            >
+                              <Send className="h-3.5 w-3.5 text-indigo-600" /> Resend
+                            </Button>
+                            <Button
+                              onClick={() => handleCancel(inv.token)}
+                              variant="outline"
+                              size="sm"
+                              className="h-8 text-[11px] font-bold gap-1 rounded-xl text-rose-700 border-rose-200 hover:bg-rose-50"
+                            >
+                              <Ban className="h-3.5 w-3.5 text-rose-600" /> Cancel
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Card>
+        </TabsContent>
+
+        {/* USERS TAB CONTENT */}
+        <TabsContent value="users" className="m-0">
+          <Card className="figma-card bg-white border border-slate-200 rounded-3xl p-6">
+            <Table>
+              <TableHeader className="bg-slate-50">
+                <TableRow>
+                  <TableHead className="text-xs font-extrabold text-slate-700">User Profile</TableHead>
+                  <TableHead className="text-xs font-extrabold text-slate-700">Role</TableHead>
+                  <TableHead className="text-xs font-extrabold text-slate-700">School</TableHead>
+                  <TableHead className="text-xs font-extrabold text-slate-700">Status</TableHead>
+                  <TableHead className="text-xs font-extrabold text-slate-700">Joined</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredUsers.map((u) => (
+                  <TableRow key={u.uid} className="hover:bg-slate-50/80">
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <Avatar className="h-9 w-9 border border-slate-200">
+                          <AvatarFallback className="bg-indigo-100 text-indigo-700 font-black text-xs">
+                            {u.name?.substring(0, 2).toUpperCase() || "US"}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <p className="font-extrabold text-xs text-slate-900">{u.name}</p>
+                          <p className="text-[11px] text-slate-500 font-mono">{u.email}</p>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge className="bg-indigo-50 text-indigo-700 border-indigo-200 font-extrabold text-[10px] uppercase">
+                        {u.role}
+                      </Badge>
+                    </TableCell>
+                    <TableCell><span className="text-xs font-bold text-slate-700">{u.schoolName || "CCWS"}</span></TableCell>
+                    <TableCell>
+                      <Badge className="bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">ACTIVE</Badge>
+                    </TableCell>
+                    <TableCell className="text-xs text-slate-500 font-medium">
+                      {u.createdAt ? new Date(u.createdAt.toMillis()).toLocaleDateString() : "Active"}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {/* ROLE-TAILORED INVITATION MODAL */}
+      {showInviteModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-6 max-w-xl w-full border border-slate-200 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="font-black text-lg text-slate-900 flex items-center gap-2">
+                  <UserPlus className="h-5 w-5 text-indigo-600" /> Invite User by Role
+                </h3>
+                <p className="text-xs text-slate-500">Generate a secure single-use invitation link with role-tailored fields.</p>
+              </div>
+              <button onClick={() => setShowInviteModal(false)} className="text-slate-400 hover:text-slate-600 p-1 rounded-full hover:bg-slate-100">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Role Selection Tabs inside Modal */}
+            <div className="grid grid-cols-3 gap-2 bg-slate-100 p-1 rounded-2xl">
+              <button
+                type="button"
+                onClick={() => setInviteRole("teacher")}
+                className={`py-2 text-xs font-extrabold rounded-xl transition-all ${inviteRole === "teacher" ? "bg-white text-indigo-600 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
+              >
+                Teacher / Faculty
+              </button>
+              <button
+                type="button"
+                onClick={() => setInviteRole("student")}
+                className={`py-2 text-xs font-extrabold rounded-xl transition-all ${inviteRole === "student" ? "bg-white text-indigo-600 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
+              >
+                Student
+              </button>
+              <button
+                type="button"
+                onClick={() => setInviteRole("admin")}
+                className={`py-2 text-xs font-extrabold rounded-xl transition-all ${inviteRole === "admin" ? "bg-white text-indigo-600 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
+              >
+                Administrator
+              </button>
+            </div>
+
+            <form onSubmit={handleSendInvitation} className="space-y-4">
+              {/* Common Fields */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-black text-slate-800 uppercase">Full Name</label>
+                  <Input value={invName} onChange={(e) => setInvName(e.target.value)} required placeholder="Full Name" className="h-10 text-xs rounded-xl" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-black text-slate-800 uppercase">Email Address</label>
+                  <Input type="email" value={invEmail} onChange={(e) => setInvEmail(e.target.value)} required placeholder="user@school.com" className="h-10 text-xs rounded-xl" />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-black text-slate-800 uppercase">Phone Number</label>
+                  <Input value={invPhone} onChange={(e) => setInvPhone(e.target.value)} placeholder="+91 9876543210" className="h-10 text-xs rounded-xl" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-black text-slate-800 uppercase">School Branch</label>
+                  <select
+                    value={invSchool}
+                    onChange={(e) => setInvSchool(e.target.value)}
+                    className="w-full h-10 border border-slate-200 rounded-xl text-xs font-bold bg-slate-50 px-3"
+                  >
+                    <option value="CCWS">Cambridge Court World School (CCWS)</option>
+                    <option value="CCIS">Cambridge Court International School (CCIS)</option>
+                    <option value="CCHS">Cambridge Court High School (CCHS)</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* TEACHER SPECIFIC FIELDS */}
+              {inviteRole === "teacher" && (
+                <div className="p-4 bg-indigo-50/60 border border-indigo-100 rounded-2xl space-y-3">
+                  <p className="text-xs font-extrabold text-indigo-900">Teacher & Faculty Details</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-600">Employee ID</label>
+                      <Input value={invEmployeeId} onChange={(e) => setInvEmployeeId(e.target.value)} placeholder="EMP-1042" className="h-9 text-xs rounded-xl bg-white" />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-600">Board</label>
+                      <Input value={invBoard} onChange={(e) => setInvBoard(e.target.value)} placeholder="CBSE" className="h-9 text-xs rounded-xl bg-white" />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* STUDENT SPECIFIC FIELDS */}
+              {inviteRole === "student" && (
+                <div className="p-4 bg-purple-50/60 border border-purple-100 rounded-2xl space-y-3">
+                  <p className="text-xs font-extrabold text-purple-900">Student Enrolment Details</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-600">Class / Grade</label>
+                      <select value={invGrade} onChange={(e) => setInvGrade(e.target.value)} className="w-full h-9 border border-slate-200 rounded-xl text-xs bg-white px-2 font-bold">
+                        <option value="6">Class 6</option>
+                        <option value="7">Class 7</option>
+                        <option value="8">Class 8</option>
+                        <option value="9">Class 9</option>
+                        <option value="10">Class 10</option>
+                        <option value="11">Class 11</option>
+                        <option value="12">Class 12</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-600">Section</label>
+                      <Input value={invSection} onChange={(e) => setInvSection(e.target.value)} placeholder="A" className="h-9 text-xs rounded-xl bg-white" />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <Button type="button" variant="ghost" onClick={() => setShowInviteModal(false)} className="h-10 px-4 text-xs font-bold">
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={isSubmittingInvite} className="h-10 px-6 bg-indigo-600 text-white font-bold text-xs rounded-xl gap-2">
+                  {isSubmittingInvite ? "Dispatching..." : <>Send Invitation Email <Send className="h-4 w-4" /></>}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
