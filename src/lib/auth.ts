@@ -361,5 +361,17 @@ export function onAuthChange(
 // ─── Get User Profile ────────────────────────────────────────────────
 
 export async function getUserProfile(uid: string): Promise<User | null> {
-  return getDocument<User>(COLLECTIONS.USERS, uid);
+  let profile = await getDocument<User>(COLLECTIONS.USERS, uid);
+  if (!profile && auth.currentUser?.email) {
+    const userEmail = auth.currentUser.email.toLowerCase().trim();
+    try {
+      const existing = await queryDocuments<User>(COLLECTIONS.USERS, [
+        where("email", "==", userEmail),
+      ]);
+      if (existing.length > 0) {
+        profile = existing[0];
+      }
+    } catch { }
+  }
+  return profile;
 }

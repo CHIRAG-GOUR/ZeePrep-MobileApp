@@ -30,20 +30,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           let profile = await getUserProfile(firebaseUser.uid);
 
           if (!profile) {
-            const role = firebaseUser.email?.includes("admin")
-              ? "superadmin"
-              : firebaseUser.email?.includes("teacher")
-              ? "teacher"
-              : "student";
+            const userEmail = (firebaseUser.email || "").toLowerCase().trim();
+            const isSuperAdmin = userEmail === "tech@skillizee.io" || userEmail === "pa1@skillizee.io" || userEmail.includes("superadmin") || userEmail.includes("admin");
+            const isTeacher = userEmail.includes("teacher");
+            const role = isSuperAdmin ? "superadmin" : isTeacher ? "teacher" : "student";
 
             profile = {
               uid: firebaseUser.uid,
-              name: firebaseUser.displayName || firebaseUser.email?.split("@")[0] || "User",
-              email: firebaseUser.email || "",
+              name: firebaseUser.displayName || (userEmail ? userEmail.split("@")[0].toUpperCase() : "User"),
+              email: userEmail,
               role: role,
               status: "active",
-              grade: "6",
-              classIds: ["6", "class-6"],
+              grade: "10",
+              classIds: ["10", "class-10"],
               subjectIds: ["Science", "Physics", "Chemistry", "Mathematics"],
               createdAt: Timestamp.now(),
               updatedAt: Timestamp.now(),
