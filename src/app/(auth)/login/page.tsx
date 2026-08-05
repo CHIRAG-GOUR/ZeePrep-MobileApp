@@ -6,33 +6,32 @@ import { AnimatedExamIllustration } from "@/components/auth/animated-exam-illust
 import { ZeePrepLogo } from "@/components/shared/zeeprep-logo";
 import { useThemeStore } from "@/stores/theme-store";
 import { Button } from "@/components/ui/button";
-import { Sun, Moon } from "lucide-react";
+import { Sparkles, Monitor } from "lucide-react";
 
 export default function LoginPage() {
   const [isHoveringForm, setIsHoveringForm] = useState(false);
   const { theme, toggleTheme } = useThemeStore();
 
   return (
-    <div className="h-screen w-full overflow-hidden flex flex-col lg:flex-row bg-white dark:bg-slate-950 relative">
-      {/* Top Floating Day & Night Theme Switcher Button */}
+    <div className="h-screen w-full overflow-hidden flex flex-col lg:flex-row bg-white relative">
+      {/* Top Floating Theme Switcher Button */}
       <div className="absolute top-4 right-4 z-50">
         <Button
           variant="outline"
           size="sm"
           onClick={toggleTheme}
-          title="Switch Day / Night Mode"
-          className={theme === "dark"
-            ? "h-9 px-3 rounded-xl text-xs font-black bg-slate-900 text-amber-300 border border-slate-700 shadow-md gap-1.5 hover:bg-slate-800"
-            : "h-9 px-3 rounded-xl text-xs font-extrabold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 gap-1.5"
+          className={theme === "windows-xp"
+            ? "h-9 px-3 rounded-xl text-xs font-black bg-blue-600 hover:bg-blue-500 text-white border-2 border-blue-800 shadow-md gap-1.5"
+            : "h-9 px-3 rounded-xl text-xs font-extrabold bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 shadow-xs gap-1.5"
           }
         >
-          {theme === "dark" ? (
+          {theme === "windows-xp" ? (
             <>
-              <Moon className="h-4 w-4 text-amber-400 fill-amber-400" /> Night Mode
+              <Monitor className="h-4 w-4 text-amber-300" /> Windows XP Mode
             </>
           ) : (
             <>
-              <Sun className="h-4 w-4 text-amber-600 fill-amber-500" /> Day Mode
+              <Monitor className="h-4 w-4 text-indigo-600" /> Modern Theme
             </>
           )}
         </Button>

@@ -4,12 +4,11 @@ import { useEffect } from "react";
 import { useThemeStore } from "@/stores/theme-store";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const { setTheme } = useThemeStore();
+  const { theme, setTheme } = useThemeStore();
 
   useEffect(() => {
-    // Reset to crisp original light theme
-    localStorage.setItem("zeeprep_theme", "light");
-    setTheme("light");
+    const saved = (localStorage.getItem("zeeprep_theme") as "modern" | "windows-xp") || "modern";
+    setTheme(saved);
   }, [setTheme]);
 
   return <>{children}</>;
