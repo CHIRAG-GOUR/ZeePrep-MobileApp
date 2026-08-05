@@ -76,18 +76,18 @@ export function Sidebar() {
     >
       <aside
         className={cn(
-          "h-full bg-white/95 dark:bg-[#0B0F19]/95 backdrop-blur-xl border-r border-slate-200/80 dark:border-slate-800 shadow-xl flex flex-col justify-between p-3 transition-all duration-300 ease-in-out",
+          "h-full bg-white/95 backdrop-blur-xl border-r border-slate-200/80 shadow-xl flex flex-col justify-between p-3 transition-all duration-300 ease-in-out",
           isHovered ? "w-64" : "w-16"
         )}
       >
         <div className="space-y-6">
           {/* Header Logo */}
-          <div className={cn("flex items-center pb-4 border-b border-slate-100 dark:border-slate-800", isHovered ? "px-2 justify-start gap-3" : "justify-center")}>
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-indigo-600 text-white font-bold shadow-md shadow-indigo-200 dark:shadow-none">
+          <div className={cn("flex items-center pb-4 border-b border-slate-100", isHovered ? "px-2 justify-start gap-3" : "justify-center")}>
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-indigo-600 text-white font-bold shadow-md shadow-indigo-200">
               <GraduationCap className="h-5 w-5" />
             </div>
             {isHovered && (
-              <span className="text-lg font-display font-black text-slate-900 dark:text-white tracking-tight transition-opacity duration-200">
+              <span className="text-lg font-display font-black text-slate-900 tracking-tight transition-opacity duration-200">
                 ZeePrep
               </span>
             )}
@@ -111,15 +111,15 @@ export function Sidebar() {
                       "flex items-center gap-3 rounded-2xl px-3 py-3 text-xs font-extrabold transition-all duration-200 cursor-pointer",
                       !isHovered ? "justify-center px-0" : "",
                       isActive
-                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-200 dark:shadow-none ring-2 ring-indigo-500/20"
-                        : "text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-800 hover:text-indigo-600 dark:hover:text-indigo-400"
+                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-200 ring-2 ring-indigo-500/20"
+                        : "text-slate-600 hover:bg-indigo-50 hover:text-indigo-600"
                     )}
                     title={!isHovered ? item.label : undefined}
                   >
                     <item.icon
                       className={cn(
                         "h-4 w-4 shrink-0 transition-colors",
-                        isActive ? "text-white" : "text-slate-400 dark:text-slate-500 group-hover:text-indigo-600 dark:group-hover:text-indigo-400"
+                        isActive ? "text-white" : "text-slate-400 group-hover:text-indigo-600"
                       )}
                     />
                     {isHovered && (
@@ -134,8 +134,8 @@ export function Sidebar() {
 
         {/* Sidebar Footer Info */}
         {isHovered && (
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 text-center">
-            <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider">ZeePrep Platform v2.5</p>
+          <div className="pt-3 border-t border-slate-100 text-center">
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">ZeePrep Platform v2.5</p>
           </div>
         )}
       </aside>

@@ -55,7 +55,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="flex min-h-screen bg-[#F4F5F9] dark:bg-[#090D16] text-slate-800 dark:text-slate-100 overflow-x-hidden transition-colors duration-200">
+    <div className="flex min-h-screen bg-[#F4F5F9] text-slate-800 overflow-x-hidden">
       {/* Desktop fixed sidebar */}
       <div className="hidden lg:block w-16 shrink-0">
         <Sidebar />
