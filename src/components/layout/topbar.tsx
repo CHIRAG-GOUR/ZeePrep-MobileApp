@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { LogOut, Menu, Search, Sparkles, Monitor } from "lucide-react";
+import { LogOut, Menu, Search, Sparkles, Sun, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -58,24 +58,24 @@ export function Topbar() {
 
         {/* Right Controls: Theme Toggle & User Menu */}
         <div className="flex items-center gap-3">
-          {/* Interactive Theme Switcher Button */}
+          {/* Interactive Day & Night Mode Switcher Button */}
           <Button
             variant="outline"
             size="sm"
             onClick={toggleTheme}
-            title="Switch UI Theme Mode"
-            className={theme === "windows-xp"
-              ? "h-9 px-3 rounded-xl text-xs font-black bg-blue-600 hover:bg-blue-500 text-white border-2 border-blue-800 shadow-md gap-1.5"
-              : "h-9 px-3 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-indigo-50 text-indigo-700 border border-slate-200 gap-1.5"
+            title="Switch Day / Night Mode"
+            className={theme === "dark"
+              ? "h-9 px-3 rounded-xl text-xs font-black bg-slate-900 text-amber-300 border border-slate-700 shadow-md gap-1.5 hover:bg-slate-800"
+              : "h-9 px-3 rounded-xl text-xs font-extrabold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 gap-1.5"
             }
           >
-            {theme === "windows-xp" ? (
+            {theme === "dark" ? (
               <>
-                <Monitor className="h-4 w-4 text-amber-300" /> Windows XP Mode
+                <Moon className="h-4 w-4 text-amber-400 fill-amber-400" /> Night Mode
               </>
             ) : (
               <>
-                <Monitor className="h-4 w-4 text-indigo-600" /> Modern Theme
+                <Sun className="h-4 w-4 text-amber-600 fill-amber-500" /> Day Mode
               </>
             )}
           </Button>
