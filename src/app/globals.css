@@ -103,7 +103,10 @@
 /* ═════════════════════════════════════════════════════════════════════ */
 
 /* ═════════════════════════════════════════════════════════════════════ */
-/* PREMIUM NIGHT MODE (DARK THEME ENGINE OVERRIDES)                      */
+/* ENTERPRISE SAAS DARK THEME DESIGN SYSTEM                              */
+/* Page Background: #0F172A | Secondary Bg: #111827 | Cards: #1E293B     */
+/* Hover: #273449 | Borders: #334155 | Primary: #4F46E5                 */
+/* Primary Text: #F8FAFC | Secondary Text: #CBD5E1 | Muted: #94A3B8     */
 /* ═════════════════════════════════════════════════════════════════════ */
 
 html.dark,
@@ -113,20 +116,37 @@ body.dark,
 .dark div[class*="min-h-screen"],
 .dark [class*="bg-[#F4F5F9]"],
 .dark [class*="F4F5F9"] {
-  background-color: #090D16 !important;
+  background-color: #0F172A !important;
   color: #F8FAFC !important;
 }
 
-/* Light Background Utility Overrides in Dark Mode */
+/* Secondary Background Containers */
+.dark section,
+.dark aside,
+.dark [class*="bg-slate-900"],
+.dark [class*="bg-slate-950"] {
+  background-color: #111827 !important;
+}
+
+/* Dashboard Cards & Surfaces */
 .dark .bg-white,
 .dark .figma-card,
 .dark .card,
 .dark div[class*="bg-white"] {
-  background-color: #111827 !important;
-  border-color: #1F2937 !important;
+  background-color: #1E293B !important;
+  border: 1px solid #334155 !important;
+  border-radius: 20px !important;
   color: #F8FAFC !important;
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.5) !important;
 }
 
+.dark .figma-card:hover,
+.dark .card:hover {
+  background-color: #273449 !important;
+  border-color: #475569 !important;
+}
+
+/* Soft Sub-Containers, Banners & Chips */
 .dark .bg-slate-50,
 .dark .bg-slate-100,
 .dark .bg-slate-200,
@@ -135,90 +155,208 @@ body.dark,
 .dark [class*="bg-indigo-50"],
 .dark [class*="bg-purple-50"],
 .dark [class*="bg-emerald-50"],
-.dark [class*="bg-amber-50"] {
-  background-color: #1F2937 !important;
-  border-color: #374151 !important;
-  color: #E5E7EB !important;
+.dark [class*="bg-amber-50"],
+.dark [class*="bg-rose-50"] {
+  background-color: #1E293B !important;
+  border-color: #334155 !important;
+  color: #CBD5E1 !important;
 }
 
-/* Text Contrast Corrections */
-.dark .text-slate-900,
-.dark .text-slate-800,
-.dark .text-slate-700,
-.dark .text-black,
+/* Refined Hero Banners in Dark Mode */
+.dark .banner-gradient-blue,
+.dark .banner-gradient-purple,
+.dark [class*="banner-gradient-"],
+.dark [class*="bg-gradient-to-r"] {
+  background: linear-gradient(135deg, #312E81 0%, #4338CA 50%, #4F46E5 100%) !important;
+  border-radius: 24px !important;
+  color: #FFFFFF !important;
+  border: 1px solid #4338CA !important;
+  box-shadow: 0 10px 30px -5px rgba(49, 46, 129, 0.4) !important;
+}
+
+.dark .banner-gradient-blue *,
+.dark .banner-gradient-purple *,
+.dark [class*="banner-gradient-"] *,
+.dark [class*="bg-gradient-to-r"] * {
+  color: #FFFFFF !important;
+  text-shadow: none !important;
+}
+
+/* Typography Hierarchy Overrides */
 .dark h1,
 .dark h2,
 .dark h3,
 .dark h4,
 .dark h5,
-.dark h6 {
-  color: #F9FAFB !important;
+.dark h6,
+.dark .text-slate-900,
+.dark .text-slate-800,
+.dark .text-slate-700,
+.dark .text-black {
+  color: #F8FAFC !important;
 }
 
-.dark .text-slate-600,
+.dark p,
+.dark span,
+.dark label,
+.dark .text-slate-600 {
+  color: #CBD5E1 !important;
+}
+
 .dark .text-slate-500,
-.dark .text-slate-400 {
-  color: #9CA3AF !important;
+.dark .text-slate-400,
+.dark caption {
+  color: #94A3B8 !important;
 }
 
 .dark .border-slate-300,
 .dark .border-slate-200,
 .dark .border-slate-100,
 .dark .border-indigo-100,
-.dark .border-purple-100 {
-  border-color: #1F2937 !important;
+.dark .border-purple-100,
+.dark .border-indigo-200 {
+  border-color: #334155 !important;
 }
 
-/* Inputs, Selects & Textareas */
+/* Form Controls System */
 .dark input,
 .dark select,
 .dark textarea {
-  background-color: #1F2937 !important;
-  border-color: #374151 !important;
-  color: #F9FAFB !important;
+  background-color: #1E293B !important;
+  border: 1px solid #334155 !important;
+  color: #F8FAFC !important;
+  border-radius: 12px !important;
+}
+
+.dark input:focus,
+.dark select:focus,
+.dark textarea:focus {
+  border-color: #4F46E5 !important;
+  outline: 2px solid #4F46E5 !important;
+  outline-offset: 1px !important;
 }
 
 .dark input::placeholder,
 .dark textarea::placeholder {
-  color: #6B7280 !important;
+  color: #94A3B8 !important;
 }
 
-/* Tables in Dark Mode */
+/* Buttons System */
+.dark button[class*="bg-indigo-600"],
+.dark button[class*="bg-indigo-700"] {
+  background-color: #4F46E5 !important;
+  color: #FFFFFF !important;
+}
+
+.dark button[class*="bg-indigo-600"]:hover,
+.dark button[class*="bg-indigo-700"]:hover {
+  background-color: #4338CA !important;
+}
+
+.dark button[class*="variant-outline"],
+.dark button.border {
+  background-color: #1E293B !important;
+  border-color: #334155 !important;
+  color: #F8FAFC !important;
+}
+
+.dark button[class*="variant-outline"]:hover,
+.dark button.border:hover {
+  background-color: #273449 !important;
+}
+
+/* Enterprise Tables System */
 .dark table {
   background-color: #111827 !important;
+  border-color: #334155 !important;
 }
 
 .dark table th {
-  background-color: #1F2937 !important;
-  color: #9CA3AF !important;
-  border-color: #374151 !important;
+  background-color: #1E293B !important;
+  color: #94A3B8 !important;
+  border-bottom: 1px solid #334155 !important;
+  font-weight: 600 !important;
+}
+
+.dark table tr:nth-child(even) td {
+  background-color: #111827 !important;
+}
+
+.dark table tr:nth-child(odd) td {
+  background-color: #1E293B !important;
+}
+
+.dark table tr:hover td {
+  background-color: #273449 !important;
 }
 
 .dark table td {
-  border-color: #1F2937 !important;
-  color: #E5E7EB !important;
+  border-bottom: 1px solid #334155 !important;
+  color: #CBD5E1 !important;
 }
 
-.dark tr:hover td {
-  background-color: #1F2937 !important;
+/* Status Badges System */
+.dark .badge,
+.dark [class*="rounded-full"][class*="text-"] {
+  border-radius: 9999px !important;
+  font-weight: 600 !important;
 }
 
-/* Modals, Dialogs & Backdrops */
+.dark [class*="bg-emerald-"],
+.dark [class*="text-emerald-"] {
+  background-color: rgba(16, 185, 129, 0.15) !important;
+  color: #10B981 !important;
+  border: 1px solid rgba(16, 185, 129, 0.3) !important;
+}
+
+.dark [class*="bg-amber-"],
+.dark [class*="text-amber-"] {
+  background-color: rgba(245, 158, 11, 0.15) !important;
+  color: #F59E0B !important;
+  border: 1px solid rgba(245, 158, 11, 0.3) !important;
+}
+
+.dark [class*="bg-rose-"],
+.dark [class*="bg-red-"],
+.dark [class*="text-rose-"],
+.dark [class*="text-red-"] {
+  background-color: rgba(239, 68, 68, 0.15) !important;
+  color: #EF4444 !important;
+  border: 1px solid rgba(239, 68, 68, 0.3) !important;
+}
+
+.dark [class*="bg-indigo-100"],
+.dark [class*="text-indigo-700"] {
+  background-color: rgba(79, 70, 229, 0.15) !important;
+  color: #6366F1 !important;
+  border: 1px solid rgba(79, 70, 229, 0.3) !important;
+}
+
+/* Modals & Dialogs System */
 .dark [role="dialog"] > div,
 .dark div[class*="fixed inset-0"] > div {
-  background-color: #111827 !important;
-  border: 1px solid #374151 !important;
-  color: #F9FAFB !important;
+  background-color: rgba(17, 24, 39, 0.95) !important;
+  backdrop-filter: blur(16px) !important;
+  border: 1px solid #334155 !important;
+  color: #F8FAFC !important;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7) !important;
 }
 
-/* Recharts in Dark Mode */
+/* Recharts Dark Theme Palette */
 .dark .recharts-polar-angle-axis-tick text {
   fill: #CBD5E1 !important;
 }
 
 .dark .recharts-polar-grid-angle line,
-.dark .recharts-polar-grid-concentric circle {
+.dark .recharts-polar-grid-concentric circle,
+.dark .recharts-cartesian-grid line {
   stroke: #334155 !important;
+}
+
+.dark .recharts-radar-polygon {
+  stroke: #6366F1 !important;
+  fill: #4F46E5 !important;
+  fill-opacity: 0.35 !important;
 }
 
 /* =====================================================================

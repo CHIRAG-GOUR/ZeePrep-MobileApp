@@ -76,18 +76,18 @@ export function Sidebar() {
     >
       <aside
         className={cn(
-          "h-full bg-white/95 dark:bg-[#0B0F19]/95 backdrop-blur-xl border-r border-slate-200/80 dark:border-slate-800 shadow-xl flex flex-col justify-between p-3 transition-all duration-300 ease-in-out",
+          "h-full bg-white/95 dark:bg-[#111827]/95 backdrop-blur-xl border-r border-slate-200/80 dark:border-[#334155] shadow-xl flex flex-col justify-between p-3 transition-all duration-300 ease-in-out",
           isHovered ? "w-64" : "w-16"
         )}
       >
         <div className="space-y-6">
           {/* Header Logo */}
-          <div className={cn("flex items-center pb-4 border-b border-slate-100 dark:border-slate-800", isHovered ? "px-2 justify-start gap-3" : "justify-center")}>
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-indigo-600 text-white font-bold shadow-md shadow-indigo-200 dark:shadow-none">
+          <div className={cn("flex items-center pb-4 border-b border-slate-100 dark:border-[#334155]", isHovered ? "px-2 justify-start gap-3" : "justify-center")}>
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-indigo-600 dark:bg-[#4F46E5] text-white font-bold shadow-md shadow-indigo-200 dark:shadow-none">
               <GraduationCap className="h-5 w-5" />
             </div>
             {isHovered && (
-              <span className="text-lg font-display font-black text-slate-900 dark:text-white tracking-tight transition-opacity duration-200">
+              <span className="text-lg font-display font-black text-slate-900 dark:text-[#F8FAFC] tracking-tight transition-opacity duration-200">
                 ZeePrep
               </span>
             )}
@@ -111,15 +111,15 @@ export function Sidebar() {
                       "flex items-center gap-3 rounded-2xl px-3 py-3 text-xs font-extrabold transition-all duration-200 cursor-pointer",
                       !isHovered ? "justify-center px-0" : "",
                       isActive
-                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-200 dark:shadow-none ring-2 ring-indigo-500/20"
-                        : "text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-800 hover:text-indigo-600 dark:hover:text-indigo-400"
+                        ? "bg-indigo-600 dark:bg-gradient-to-r dark:from-[#4F46E5] dark:to-[#4338CA] text-white shadow-lg shadow-indigo-200 dark:shadow-indigo-950/50 ring-2 ring-indigo-500/20"
+                        : "text-slate-600 dark:text-[#CBD5E1] hover:bg-indigo-50 dark:hover:bg-[#273449] hover:text-indigo-600 dark:hover:text-[#F8FAFC]"
                     )}
                     title={!isHovered ? item.label : undefined}
                   >
                     <item.icon
                       className={cn(
                         "h-4 w-4 shrink-0 transition-colors",
-                        isActive ? "text-white" : "text-slate-400 dark:text-slate-500 group-hover:text-indigo-600 dark:group-hover:text-indigo-400"
+                        isActive ? "text-white" : "text-slate-400 dark:text-[#94A3B8] group-hover:text-indigo-600 dark:group-hover:text-[#F8FAFC]"
                       )}
                     />
                     {isHovered && (
