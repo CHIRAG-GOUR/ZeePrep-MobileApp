@@ -7,14 +7,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const { setTheme } = useThemeStore();
 
   useEffect(() => {
-    if (typeof document !== "undefined") {
-      document.documentElement.classList.remove("dark", "theme-xp");
-      document.body.classList.remove("dark", "theme-xp");
-      try {
-        localStorage.removeItem("zeeprep_theme");
-      } catch {}
-    }
-    setTheme("modern");
+    const saved = (localStorage.getItem("zeeprep_theme") as "modern" | "futuristic-ai") || "modern";
+    setTheme(saved);
   }, [setTheme]);
 
   return <>{children}</>;
