@@ -125,8 +125,16 @@ export async function signInWithGoogle(): Promise<User> {
       throw popupErr;
     }
 
-    const userEmail = credential.user.email?.toLowerCase().trim() || "";
-    let profile = await getDocument<User>(COLLECTIONS.USERS, credential.user.uid);
+    const userEmail = (credential?.user?.email || "").toLowerCase().trim();
+    const userUid = credential?.user?.uid || "";
+
+    if (!userUid) {
+      throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS, null, {
+        reason: "Could not retrieve Google user profile details.",
+      });
+    }
+
+    let profile = await getDocument<User>(COLLECTIONS.USERS, userUid);
 
     if (!profile && userEmail) {
       // Search for existing registered platform account by email (e.g. pa1@skillizee.io or tech@skillizee.io)
@@ -138,14 +146,14 @@ export async function signInWithGoogle(): Promise<User> {
         profile = existingByEmail[0];
         try {
           await setDocument(COLLECTIONS.USERS, profile.uid, {
-            googleUid: credential.user.uid,
+            googleUid: userUid,
             lastLoginAt: Timestamp.now(),
           });
-          if (profile.uid !== credential.user.uid) {
-            await setDocument(COLLECTIONS.USERS, credential.user.uid, {
+          if (profile.uid !== userUid) {
+            await setDocument(COLLECTIONS.USERS, userUid, {
               ...profile,
-              uid: credential.user.uid,
-              googleUid: credential.user.uid,
+              uid: userUid,
+              googleUid: userUid,
               lastLoginAt: Timestamp.now(),
             });
           }
@@ -154,13 +162,13 @@ export async function signInWithGoogle(): Promise<User> {
     }
 
     if (!profile) {
-      const isSuperAdmin = userEmail === "tech@skillizee.io" || userEmail === "pa1@skillizee.io" || userEmail.includes("superadmin");
-      const isTeacher = userEmail.includes("teacher");
+      const isSuperAdmin = userEmail === "tech@skillizee.io" || userEmail === "pa1@skillizee.io" || (userEmail ? userEmail.includes("superadmin") : false);
+      const isTeacher = userEmail ? userEmail.includes("teacher") : false;
       const role: UserRole = isSuperAdmin ? "superadmin" : isTeacher ? "teacher" : "student";
 
       profile = {
-        uid: credential.user.uid,
-        name: credential.user.displayName || (userEmail ? userEmail.split("@")[0].toUpperCase() : "Student User"),
+        uid: userUid,
+        name: (credential?.user?.displayName || (userEmail ? userEmail.split("@")[0].toUpperCase() : "Student User")),
         email: userEmail,
         role: role,
         status: "active",
@@ -171,7 +179,7 @@ export async function signInWithGoogle(): Promise<User> {
         updatedAt: Timestamp.now(),
         lastLoginAt: Timestamp.now(),
       };
-      await setDocument(COLLECTIONS.USERS, credential.user.uid, profile);
+      await setDocument(COLLECTIONS.USERS, userUid, profile);
     } else {
       if (profile.status === "blocked") {
         throw new AppError(ErrorCode.AUTH_FORBIDDEN, null, {
