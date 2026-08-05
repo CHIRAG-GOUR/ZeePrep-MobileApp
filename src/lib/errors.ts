@@ -204,7 +204,7 @@ export function logError(error: unknown, context?: string): void {
 
 // ─── Internal Helpers ────────────────────────────────────────────────
 
-function extractFirebaseCode(error: unknown): string | null {
+export function extractFirebaseCode(error: unknown): string | null {
   if (typeof error === "object" && error !== null) {
     const e = error as Record<string, unknown>;
     if (typeof e.code === "string") {

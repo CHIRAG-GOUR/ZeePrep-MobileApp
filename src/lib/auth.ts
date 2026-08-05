@@ -14,7 +14,7 @@ import {
 import { auth } from "./firebase";
 import { getDocument, setDocument, queryDocuments, COLLECTIONS, where } from "./firestore";
 import { Timestamp } from "firebase/firestore";
-import { safeAsync, AppError, ErrorCode } from "./errors";
+import { safeAsync, AppError, ErrorCode, extractFirebaseCode } from "./errors";
 import type { User, UserRole } from "@/types";
 
 // ─── Sign In ─────────────────────────────────────────────────────────
@@ -97,12 +97,31 @@ export async function signInWithGoogle(): Promise<User> {
     try {
       credential = await signInWithPopup(auth, googleProvider);
     } catch (popupErr: unknown) {
-      const errObj = popupErr as { code?: string; message?: string };
-      if (errObj?.code === 'auth/popup-blocked' || errObj?.code === 'auth/popup-closed-by-user') {
+      const errObj = popupErr as { code?: string; message?: string; customData?: { email?: string } };
+      const errCode = errObj?.code || extractFirebaseCode(popupErr);
+
+      if (
+        errCode === 'auth/popup-blocked' ||
+        errCode === 'auth/popup-closed-by-user' ||
+        errCode === 'auth/cancelled-popup-request'
+      ) {
         throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS, null, {
-          reason: "Google login window was closed or blocked by browser. Please allow popups and try again.",
+          reason: "Google login window was closed or blocked. Please allow popups and try again.",
         });
       }
+
+      if (errCode === 'auth/account-exists-with-different-credential') {
+        const userEmail = errObj?.customData?.email?.toLowerCase().trim();
+        if (userEmail) {
+          const existingByEmail = await queryDocuments<User>(COLLECTIONS.USERS, [
+            where("email", "==", userEmail),
+          ]);
+          if (existingByEmail.length > 0) {
+            return existingByEmail[0];
+          }
+        }
+      }
+
       throw popupErr;
     }
 
@@ -110,42 +129,60 @@ export async function signInWithGoogle(): Promise<User> {
     let profile = await getDocument<User>(COLLECTIONS.USERS, credential.user.uid);
 
     if (!profile && userEmail) {
-      // Search for existing registered platform account by email
+      // Search for existing registered platform account by email (e.g. pa1@skillizee.io or tech@skillizee.io)
       const existingByEmail = await queryDocuments<User>(COLLECTIONS.USERS, [
         where("email", "==", userEmail),
       ]);
 
       if (existingByEmail.length > 0) {
         profile = existingByEmail[0];
-        await setDocument(COLLECTIONS.USERS, profile.uid, {
-          googleUid: credential.user.uid,
-          lastLoginAt: Timestamp.now(),
-        });
+        try {
+          await setDocument(COLLECTIONS.USERS, profile.uid, {
+            googleUid: credential.user.uid,
+            lastLoginAt: Timestamp.now(),
+          });
+          if (profile.uid !== credential.user.uid) {
+            await setDocument(COLLECTIONS.USERS, credential.user.uid, {
+              ...profile,
+              uid: credential.user.uid,
+              googleUid: credential.user.uid,
+              lastLoginAt: Timestamp.now(),
+            });
+          }
+        } catch { }
       }
     }
 
     if (!profile) {
-      const role = credential.user.email?.includes("admin")
-        ? "superadmin"
-        : credential.user.email?.includes("teacher")
-          ? "teacher"
-          : "student";
+      const isSuperAdmin = userEmail === "tech@skillizee.io" || userEmail === "pa1@skillizee.io" || userEmail.includes("superadmin");
+      const isTeacher = userEmail.includes("teacher");
+      const role: UserRole = isSuperAdmin ? "superadmin" : isTeacher ? "teacher" : "student";
 
       profile = {
         uid: credential.user.uid,
-        name: credential.user.displayName || credential.user.email?.split("@")[0] || "User",
-        email: credential.user.email || "",
-        role: role as UserRole,
+        name: credential.user.displayName || (userEmail ? userEmail.split("@")[0].toUpperCase() : "Student User"),
+        email: userEmail,
+        role: role,
         status: "active",
-        schoolName: "CCWS",
-        grade: "6",
-        classIds: ["6", "class-6"],
+        schoolName: "Cambridge Court Group Of Schools",
+        grade: "10",
+        classIds: ["10", "class-10"],
         createdAt: Timestamp.now(),
         updatedAt: Timestamp.now(),
         lastLoginAt: Timestamp.now(),
       };
       await setDocument(COLLECTIONS.USERS, credential.user.uid, profile);
     } else {
+      if (profile.status === "blocked") {
+        throw new AppError(ErrorCode.AUTH_FORBIDDEN, null, {
+          reason: "Account is blocked. Contact your administrator.",
+        });
+      }
+      if (profile.status === "inactive") {
+        throw new AppError(ErrorCode.AUTH_FORBIDDEN, null, {
+          reason: "Account is inactive. Contact your administrator.",
+        });
+      }
       await setDocument(COLLECTIONS.USERS, profile.uid, {
         lastLoginAt: Timestamp.now(),
       });

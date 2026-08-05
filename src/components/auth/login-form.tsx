@@ -22,6 +22,7 @@ export function LoginForm() {
   const [forgotLoading, setForgotLoading] = useState(false);
   const [forgotError, setForgotError] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [authError, setAuthError] = useState("");
 
   const { login, isLoading, error } = useLogin();
 
@@ -32,17 +33,21 @@ export function LoginForm() {
 
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
+    setAuthError("");
     try {
       const user = await signInWithGoogle();
       useAuthStore.getState().setUser(user);
       document.cookie = `user_role=${user.role}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Strict`;
+      document.cookie = `user_authenticated=true; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Strict`;
 
       if (user.role === "superadmin" || user.role === "admin") router.push("/admin");
       else if (user.role === "teacher") router.push("/teacher");
       else router.push("/student");
     } catch (err: unknown) {
-      const errObj = err as { message?: string };
-      alert(errObj?.message || "Google sign-in was closed or blocked. Please allow popups and try again.");
+      console.error("Google auth error:", err);
+      const appErr = err as { userMessage?: string; message?: string; context?: { reason?: string } };
+      const displayMsg = appErr?.context?.reason || appErr?.userMessage || appErr?.message || "Google sign-in popup was closed or blocked. Please allow popups and try again.";
+      setAuthError(displayMsg);
     } finally {
       setGoogleLoading(false);
     }
@@ -70,9 +75,9 @@ export function LoginForm() {
         <p className="text-sm text-slate-500">Sign in to start learning</p>
       </div>
 
-      {error && (
+      {(error || authError) && (
         <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs font-bold text-rose-600 text-center">
-          {error}
+          {error || authError}
         </div>
       )}
 
