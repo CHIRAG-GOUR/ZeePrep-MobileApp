@@ -41,11 +41,7 @@ export function CustomAudioPlayer({
   title,
   resourceId,
   grade,
-  chapters = [
-    { title: "Introduction & Key Concepts", startTimeSecs: 0 },
-    { title: "Detailed Mathematical Walkthrough", startTimeSecs: 45 },
-    { title: "Summary & Exam Tips", startTimeSecs: 120 },
-  ],
+  chapters = [],
   onFinishLesson,
 }: CustomAudioPlayerProps) {
   const { user } = useAuthStore();

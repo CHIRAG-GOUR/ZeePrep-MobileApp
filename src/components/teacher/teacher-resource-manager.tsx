@@ -116,9 +116,9 @@ export function TeacherResourceManager() {
           });
           finalFileUrl = await promise;
         } catch (err: unknown) {
-          console.warn("[TeacherResources] Firebase Storage upload notice, using Blob Object URL fallback:", err);
-          // Fallback to local Object URL or Data URL if Storage rules restrict direct write
-          finalFileUrl = formData.fileUrl || URL.createObjectURL(selectedFile);
+          console.warn("[TeacherResources] Firebase Storage upload notice, using persistent Data URL fallback:", err);
+          // Ensure we use the base64 Data URL, never a local blob URL
+          finalFileUrl = formData.fileUrl;
         } finally {
           setIsProcessingFile(false);
           setUploadProgressPct(null);
@@ -211,7 +211,7 @@ export function TeacherResourceManager() {
     setIsUploadOpen(true);
   };
 
-  // Convert File to Object URL / Base64 preview without choking memory
+  // Convert File to persistent Data URL for 100% cross-device compatibility
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -220,36 +220,21 @@ export function TeacherResourceManager() {
     setIsProcessingFile(true);
     setUploadError(null);
 
-    // If file is small (< 1MB), convert to base64 Data URL, else use Object URL for instant preview
-    if (file.size < 1024 * 1024) {
-      const reader = new FileReader();
-      reader.onload = (evt) => {
-        const dataUrl = evt.target?.result as string;
-        setFormData((prev) => ({
-          ...prev,
-          fileName: file.name,
-          fileUrl: dataUrl,
-        }));
-        setIsProcessingFile(false);
-      };
-      reader.onerror = () => {
-        setFormData((prev) => ({
-          ...prev,
-          fileName: file.name,
-          fileUrl: URL.createObjectURL(file),
-        }));
-        setIsProcessingFile(false);
-      };
-      reader.readAsDataURL(file);
-    } else {
-      const objectUrl = URL.createObjectURL(file);
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      const dataUrl = evt.target?.result as string;
       setFormData((prev) => ({
         ...prev,
         fileName: file.name,
-        fileUrl: objectUrl,
+        fileUrl: dataUrl,
       }));
       setIsProcessingFile(false);
-    }
+    };
+    reader.onerror = () => {
+      setUploadError("Failed to read selected file. Please select a valid file.");
+      setIsProcessingFile(false);
+    };
+    reader.readAsDataURL(file);
   };
 
   // Get current active file accept filter string

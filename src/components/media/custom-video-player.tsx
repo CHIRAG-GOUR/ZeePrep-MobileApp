@@ -83,12 +83,7 @@ export function CustomVideoPlayer({
   resourceId,
   grade,
   subtitlesUrl,
-  transcripts = [
-    { startTimeSecs: 0, endTimeSecs: 15, text: "Welcome to this lesson! Today we will cover the core principles of Electrostatics." },
-    { startTimeSecs: 15, endTimeSecs: 35, text: "Electric charges produce an electric field in the space surrounding them." },
-    { startTimeSecs: 35, endTimeSecs: 60, text: "Coulomb's Law states that force between two charges is inversely proportional to the square of distance." },
-    { startTimeSecs: 60, endTimeSecs: 90, text: "Now let's look at the mathematical formula F = k * (q1 * q2) / r^2." },
-  ],
+  transcripts = [],
   onFinishLesson,
 }: CustomVideoPlayerProps) {
   const { user } = useAuthStore();
