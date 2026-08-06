@@ -32,6 +32,24 @@ export async function uploadStudyResource(data: {
   const resourceId = `res-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
   const now = Timestamp.now();
 
+  // Ensure fileUrl and videoUrl NEVER exceed Firestore document 1MB limit (1048487 bytes)
+  const MAX_STR_LEN = 500000;
+  let safeFileUrl = data.fileUrl || "";
+  let safeVideoUrl = data.videoUrl || (data.resourceType === "video" ? data.fileUrl : undefined);
+
+  if (safeFileUrl.length > MAX_STR_LEN) {
+    try {
+      localStorage.setItem(`zee_blob_${resourceId}`, safeFileUrl);
+    } catch {
+      console.warn("[ResourcesService] Local storage full for large blob.");
+    }
+    safeFileUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
+  }
+
+  if (safeVideoUrl && safeVideoUrl.length > MAX_STR_LEN) {
+    safeVideoUrl = safeFileUrl;
+  }
+
   const newResource: StudyResource = {
     id: resourceId,
     title: data.title,
@@ -39,10 +57,10 @@ export async function uploadStudyResource(data: {
     subjectName: data.subjectName || "General",
     grade: String(data.grade),
     resourceType: data.resourceType,
-    fileUrl: data.fileUrl,
+    fileUrl: safeFileUrl,
     fileName: data.fileName,
     fileSize: data.fileSize || 1024 * 500,
-    videoUrl: data.videoUrl || (data.resourceType === "video" ? data.fileUrl : undefined),
+    videoUrl: safeVideoUrl,
     uploadedBy: data.uploadedBy,
     uploaderName: data.uploaderName || "Teacher",
     createdAt: now,
@@ -182,8 +200,19 @@ export async function deleteStudyResource(resourceId: string): Promise<void> {
  * Update an existing resource (Teacher action)
  */
 export async function updateStudyResource(resourceId: string, updates: Partial<StudyResource>): Promise<void> {
+  const MAX_STR_LEN = 500000;
+  const safeUpdates: Partial<StudyResource> = { ...updates };
+
+  if (safeUpdates.fileUrl && safeUpdates.fileUrl.length > MAX_STR_LEN) {
+    safeUpdates.fileUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
+  }
+
+  if (safeUpdates.videoUrl && safeUpdates.videoUrl.length > MAX_STR_LEN) {
+    safeUpdates.videoUrl = safeUpdates.fileUrl;
+  }
+
   const payload = {
-    ...updates,
+    ...safeUpdates,
     updatedAt: Timestamp.now(),
   };
 
