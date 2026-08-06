@@ -69,6 +69,8 @@ export default function CreateAssessmentPage() {
     selectedQuestionIds: [],
   });
 
+  const [excludePreviouslyUsed, setExcludePreviouslyUsed] = useState(false);
+
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {

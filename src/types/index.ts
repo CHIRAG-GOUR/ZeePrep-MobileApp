@@ -1028,3 +1028,66 @@ export interface AdaptiveRevisionPlanItem {
   suggestedOrder: string[];
   createdAt: Timestamp;
 }
+
+// ═════════════════════════════════════════════════════════════════════
+// PHASE 2.5: REFINEMENT ENTERPRISE TYPES
+// ═════════════════════════════════════════════════════════════════════
+
+export interface BlueprintTemplate {
+  id: string;
+  name: string;
+  description?: string;
+  subjectId: string;
+  grade: string;
+  totalQuestions: number;
+  level1Pct: number;
+  level2Pct: number;
+  level3Pct: number;
+  durationMinutes: number;
+  createdBy: string;
+}
+
+export interface QuestionExposureInfo {
+  questionId: string;
+  usedInExams: string[];
+  totalStudentsExposed: number;
+  lastUsedAt?: string;
+  isOverExposed: boolean;
+}
+
+export interface CurriculumGapItem {
+  chapterId: string;
+  chapterName: string;
+  subjectId: string;
+  hasLevel3Questions: boolean;
+  hasWorksheet: boolean;
+  hasVideo: boolean;
+  hasPracticePaper: boolean;
+  missingItems: string[];
+  gapSeverity: "critical" | "warning" | "good";
+}
+
+export interface PlatformHealthDiagnostics {
+  overallHealthPct: number;
+  questionBankScorePct: number;
+  examActivityScorePct: number;
+  teacherEngagementPct: number;
+  studentParticipationPct: number;
+  warningsCount: number;
+  criticalCount: number;
+  checks: Array<{
+    name: string;
+    status: "pass" | "warn" | "fail";
+    details: string;
+  }>;
+}
+
+export interface StudentProgressStory {
+  studentId: string;
+  period: string; // e.g. "Since September"
+  accuracyChangePct: number; // e.g. +18%
+  speedChangePct: number; // e.g. +21%
+  weakChaptersReduced: string; // e.g. "8 → 2"
+  consistencyRating: "Excellent" | "Good" | "Needs Effort";
+  summarySentence: string;
+}
