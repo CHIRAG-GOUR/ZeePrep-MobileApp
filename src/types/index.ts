@@ -216,7 +216,11 @@ export interface Question {
   imageUrl?: string;
   isAiGenerated?: boolean;
 
-  // Enriched AI Metadata
+  // Enriched AI & Learning Outcome Metadata (Phase 2)
+  learningOutcome?: string;
+  competency?: string;
+  skill?: string;
+  concept?: string;
   conceptsCovered?: string[];
   bloomsTaxonomy?: "Remembering" | "Understanding" | "Applying" | "Analyzing" | "Evaluating" | "Creating";
   skillsTested?: string[];
@@ -911,8 +915,116 @@ export interface NotificationItem {
   recipientRole: UserRole;
   title: string;
   message: string;
-  type: "exam_assigned" | "exam_reminder" | "report_ready" | "upload_completed" | "admin_alert";
+  type: "exam_assigned" | "exam_reminder" | "report_ready" | "upload_completed" | "admin_alert" | "resource_uploaded" | "teacher_remarks";
   link?: string;
   isRead: boolean;
+  createdAt: Timestamp;
+}
+
+// ═════════════════════════════════════════════════════════════════════
+// PHASE 2: ACADEMIC INTELLIGENCE ENTERPRISE TYPES
+// ═════════════════════════════════════════════════════════════════════
+
+export interface ExamBlueprintConfig {
+  board: string;
+  academicSession: string;
+  grade: string;
+  section: string;
+  stream?: string;
+  subjectId: string;
+  totalQuestions: number;
+  totalMarks: number;
+  durationMinutes: number;
+  passingMarks: number;
+  negativeMarking: boolean;
+  chapterDistribution: Record<string, number>; // Chapter Name -> Question Count
+  levelDistribution: {
+    level1Pct: number; // e.g. 40
+    level2Pct: number; // e.g. 40
+    level3Pct: number; // e.g. 20
+  };
+}
+
+export interface ChapterSyllabusCoverage {
+  chapterId: string;
+  chapterName: string;
+  subjectId: string;
+  grade: string;
+  totalQuestions: number;
+  level1Count: number;
+  level2Count: number;
+  level3Count: number;
+  resourceCount: number;
+  examUsageCount: number;
+  coveragePct: number; // 0-100%
+  status: "insufficient" | "moderate" | "comprehensive";
+}
+
+export interface QuestionQualityMetrics {
+  questionId: string;
+  totalAttempts: number;
+  correctCount: number;
+  incorrectCount: number;
+  skipCount: number;
+  reviewCount: number;
+  correctPct: number;
+  attemptRatePct: number;
+  avgSolvingTimeSecs: number;
+  difficultyIndexP: number; // 0.0 - 1.0 (proportion correct)
+  discriminationIndexD: number; // -1.0 to 1.0
+  mostSelectedWrongOption: string;
+  teacherInsight: string;
+}
+
+export interface ResourceEffectivenessMetrics {
+  resourceId: string;
+  resourceTitle: string;
+  resourceType: string;
+  totalViews: number;
+  totalDownloads: number;
+  avgWatchTimeSecs: number;
+  completionRatePct: number;
+  performanceImprovementPct: number; // Score delta after accessing
+  effectivenessRank: number;
+  status: "highly_effective" | "effective" | "underperforming";
+}
+
+export interface AcademicSessionConfig {
+  id: string; // e.g. "2026-27"
+  name: string;
+  startDate: string;
+  endDate: string;
+  isCurrent: boolean;
+  status: "active" | "archived";
+  terms: Array<{
+    id: string;
+    name: string; // "Term 1", "Term 2"
+    examTypes: string[]; // ["Unit Test", "Half Yearly", "Pre Boards", "Final Exams"]
+  }>;
+}
+
+export interface AdaptiveRevisionPlanItem {
+  id: string;
+  studentId: string;
+  examId: string;
+  subjectId: string;
+  weakChapters: Array<{
+    chapterName: string;
+    accuracyPct: number;
+    priority: "high" | "medium" | "low";
+  }>;
+  weakTopics: Array<{
+    topicName: string;
+    accuracyPct: number;
+    priority: "high" | "medium" | "low";
+  }>;
+  recommendedResources: Array<{
+    id: string;
+    title: string;
+    resourceType: string;
+    fileUrl: string;
+  }>;
+  estimatedDurationMins: number;
+  suggestedOrder: string[];
   createdAt: Timestamp;
 }

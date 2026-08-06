@@ -175,7 +175,33 @@ export default function CreateAssessmentPage() {
     if (!validate()) return;
 
     let finalQuestionIds = data.selectedQuestionIds;
-    if (data.selectionMode !== "manual") {
+    if (data.selectionMode === "smart") {
+      const { generateBlueprintExamPaper } = await import("@/services/blueprint.service");
+      const result = generateBlueprintExamPaper(allQuestions, {
+        board: data.board,
+        academicSession: "2026-27",
+        grade: data.grade,
+        section: data.section,
+        subjectId: data.subjectId,
+        totalQuestions: data.maxQuestions,
+        totalMarks: data.customTotalMarks,
+        durationMinutes: data.duration,
+        passingMarks: data.passingMarks,
+        negativeMarking: true,
+        chapterDistribution: {},
+        levelDistribution: {
+          level1Pct: data.level === "1" ? 100 : 0,
+          level2Pct: data.level === "2" ? 100 : 0,
+          level3Pct: data.level === "3" ? 100 : 0,
+        },
+      });
+
+      if (!result.isValid) {
+        setErrors({ maxQuestions: result.errors[0] || "Insufficient questions in Question Bank for Blueprint criteria." });
+        return;
+      }
+      finalQuestionIds = result.selectedQuestionIds;
+    } else if (data.selectionMode !== "manual") {
       const { selectQuestionsIntelligently } = await import("@/services/exam-selection.service");
       finalQuestionIds = await selectQuestionsIntelligently({
         questions: filteredQuestions,
