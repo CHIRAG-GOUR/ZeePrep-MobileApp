@@ -44,24 +44,31 @@ export function ResourceBrowser() {
   const studentUid = user?.uid || "";
   const studentGrade = String((user as unknown as Record<string, unknown>)?.grade || "6");
 
+  const userRoleStr = String(user?.role || "");
+  const isSuperAdmin =
+    userRoleStr === "super_admin" ||
+    userRoleStr === "admin" ||
+    user?.email === "pa1@skillizee.io" ||
+    user?.email === "tech@skillizee.io";
+
   const [activeTab, setActiveTab] = useState<"materials" | "doubts">("materials");
   const [selectedTypeFilter, setSelectedTypeFilter] = useState<string>("all");
+  const [selectedGradeFilter, setSelectedGradeFilter] = useState<string>(isSuperAdmin ? "all" : studentGrade);
   const [searchQuery, setSearchQuery] = useState<string>("");
 
   // Active Tool Viewer Modal
   const [activeViewerResource, setActiveViewerResource] = useState<StudyResource | null>(null);
 
-
-
   // Active Study Time Tracking
   const [activeSessionSeconds, setActiveSessionSeconds] = useState<number>(0);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Fetch Class-Filtered Resources
+  // Fetch Resources with Super Admin Exception Access
   const { data: resources = [], isLoading } = useQuery<StudyResource[]>({
-    queryKey: ["student-study-resources", studentGrade],
+    queryKey: ["student-study-resources", studentGrade, selectedGradeFilter, isSuperAdmin],
     queryFn: async () => {
-      return await getStudentStudyResources(studentGrade);
+      const targetGrade = isSuperAdmin ? selectedGradeFilter : studentGrade;
+      return await getStudentStudyResources(targetGrade, isSuperAdmin);
     },
   });
 
@@ -179,23 +186,43 @@ export function ResourceBrowser() {
       ) : (
         <>
           {/* Top Class Banner */}
-          <div className="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-3xl p-6 text-white shadow-lg relative overflow-hidden">
+          <div className="bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 rounded-3xl p-6 text-white shadow-lg relative overflow-hidden">
             <div className="absolute right-0 top-0 bottom-0 w-1/3 opacity-10 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white to-transparent pointer-events-none" />
             <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 text-white font-extrabold text-xs mb-2 backdrop-blur-xs">
-                  <ShieldCheck className="h-3.5 w-3.5" /> Grade {studentGrade} Exclusive LMS Portal
+                  <ShieldCheck className="h-3.5 w-3.5" /> {isSuperAdmin ? "Super Admin Exception Access (Grades 6–12)" : `Grade ${studentGrade} Exclusive LMS Portal`}
                 </div>
-                <h2 className="text-2xl font-black font-display tracking-tight">Grade {studentGrade} Study Resources</h2>
+                <h2 className="text-2xl font-black font-display tracking-tight">
+                  {isSuperAdmin ? "All Classes Study Resources (Grades 6–12)" : `Grade ${studentGrade} Study Resources`}
+                </h2>
                 <p className="text-white/80 text-xs mt-1 max-w-xl font-medium">
-                  Access textbooks, Excel calculators, video lectures, and revision guides curated specifically for Grade {studentGrade} by your teachers.
+                  {isSuperAdmin
+                    ? "Super Admin elevated access active: Browsing all learning resources across Grades 6 through 12."
+                    : `Access textbooks, Excel calculators, video lectures, and revision guides curated specifically for Grade ${studentGrade}.`}
                 </p>
               </div>
 
-              <div className="bg-white/10 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/20 text-right">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-white/70 block">Target Class</span>
-                <span className="text-lg font-black font-display text-white">Grade {studentGrade} Only</span>
-              </div>
+              {isSuperAdmin ? (
+                <div className="bg-white/10 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/20 text-right">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-white/70 block mb-1">Filter Class Access</span>
+                  <select
+                    value={selectedGradeFilter}
+                    onChange={(e) => setSelectedGradeFilter(e.target.value)}
+                    className="bg-white text-slate-900 font-extrabold text-xs px-3 py-1.5 rounded-xl border border-white/30 cursor-pointer outline-none shadow-xs"
+                  >
+                    <option value="all">All Classes (6–12)</option>
+                    {["6", "7", "8", "9", "10", "11", "12"].map((g) => (
+                      <option key={g} value={g}>Class {g}</option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <div className="bg-white/10 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/20 text-right">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-white/70 block">Target Class</span>
+                  <span className="text-lg font-black font-display text-white">Grade {studentGrade} Only</span>
+                </div>
+              )}
             </div>
           </div>
 

@@ -105,22 +105,28 @@ export function sanitizeResourceUrl(url: string, videoUrl?: string): string {
   return url;
 }
 
-export async function getStudentStudyResources(grade: string): Promise<StudyResource[]> {
+export async function getStudentStudyResources(grade: string, isSuperAdmin: boolean = false): Promise<StudyResource[]> {
   try {
     const targetGrade = String(grade);
-    const firestoreDocs = await queryDocuments<StudyResource>(COLLECTIONS.STUDY_RESOURCES, [
-      where("grade", "==", targetGrade),
-    ]);
+    const isAllOrSuper = isSuperAdmin || targetGrade === "all";
+
+    const queryConstraints = isAllOrSuper ? [] : [where("grade", "==", targetGrade)];
+
+    const firestoreDocs = await queryDocuments<StudyResource>(COLLECTIONS.STUDY_RESOURCES, queryConstraints);
 
     let localCustom: StudyResource[] = [];
     try {
       const stored = JSON.parse(localStorage.getItem("zee_custom_study_resources") || "[]");
-      localCustom = stored.filter((r: StudyResource) => String(r.grade) === targetGrade);
+      localCustom = isAllOrSuper
+        ? stored
+        : stored.filter((r: StudyResource) => String(r.grade) === targetGrade);
     } catch (e) {
       console.error("Error reading local study resources", e);
     }
 
-    const seedFiltered = SEED_RESOURCES.filter((r) => String(r.grade) === targetGrade);
+    const seedFiltered = isAllOrSuper
+      ? SEED_RESOURCES
+      : SEED_RESOURCES.filter((r) => String(r.grade) === targetGrade);
 
     // Merge and deduplicate by id
     const resourceMap = new Map<string, StudyResource>();
@@ -139,7 +145,9 @@ export async function getStudentStudyResources(grade: string): Promise<StudyReso
     return Array.from(resourceMap.values());
   } catch (err) {
     console.error("getStudentStudyResources error", err);
-    return SEED_RESOURCES.filter((r) => String(r.grade) === String(grade));
+    return isSuperAdmin || grade === "all"
+      ? SEED_RESOURCES
+      : SEED_RESOURCES.filter((r) => String(r.grade) === String(grade));
   }
 }
 
