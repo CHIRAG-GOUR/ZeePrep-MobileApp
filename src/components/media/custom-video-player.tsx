@@ -30,6 +30,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { saveMediaProgress, getMediaProgress } from "@/services/media-progress.service";
 import { useAuthStore } from "@/stores/auth-store";
+import { getMediaFileUrl } from "@/lib/video-storage";
 
 export function parseVideoSource(url: string) {
   if (!url) return { isYouTube: false, isEmbed: false, embedUrl: "", originalUrl: "" };
@@ -129,6 +130,25 @@ export function CustomVideoPlayer({
 
   // Restored Timestamp Notice
   const [restoredTimestamp, setRestoredTimestamp] = useState<number | null>(null);
+
+  // Resolved Source (IndexedDB / Blob / HTTPS)
+  const [resolvedSrc, setResolvedSrc] = useState<string>(src);
+
+  useEffect(() => {
+    async function resolveSource() {
+      setHasPlaybackError(false);
+      if (src && src.startsWith("idb://")) {
+        const mediaId = src.replace("idb://", "");
+        const objectUrl = await getMediaFileUrl(mediaId);
+        if (objectUrl) {
+          setResolvedSrc(objectUrl);
+          return;
+        }
+      }
+      setResolvedSrc(src);
+    }
+    resolveSource();
+  }, [src]);
 
   // ─── 1. Initial Load & Progress Restoration ──────────────────────────
   useEffect(() => {
@@ -357,7 +377,7 @@ export function CustomVideoPlayer({
     setShowAddBookmarkModal(false);
   };
 
-  const parsedSource = parseVideoSource(src);
+  const parsedSource = parseVideoSource(resolvedSrc);
 
   return (
     <div className={`flex flex-col lg:flex-row gap-6 w-full ${isTheatreMode ? "max-w-none" : "max-w-6xl mx-auto"}`}>
@@ -397,12 +417,12 @@ export function CustomVideoPlayer({
           ) : hasPlaybackError ? (
             <div className="w-full h-full bg-slate-950 flex flex-col items-center justify-center p-6 text-center space-y-3">
               <Info className="h-10 w-10 text-indigo-400 mx-auto" />
-              <p className="font-bold text-white text-sm">Media Source Updated</p>
+              <p className="font-bold text-white text-sm">Media Stream Notice</p>
               <p className="text-xs text-slate-400 max-w-sm">
-                This media file reference was updated to a cross-device stream link. Click below to stream video or paste a YouTube / MP4 URL.
+                This media file reference was updated. Click below to stream video or paste a direct YouTube / MP4 URL.
               </p>
               <a
-                href={src}
+                href={resolvedSrc}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md transition-transform hover:scale-105"
@@ -415,7 +435,7 @@ export function CustomVideoPlayer({
             /* HTML5 Native Video Element */
             <video
               ref={videoRef}
-              src={src}
+              src={resolvedSrc}
               onTimeUpdate={handleTimeUpdate}
               onLoadedMetadata={handleLoadedMetadata}
               onError={() => setHasPlaybackError(true)}

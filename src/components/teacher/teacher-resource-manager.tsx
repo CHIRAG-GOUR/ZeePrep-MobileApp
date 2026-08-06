@@ -24,6 +24,7 @@ import {
   updateStudyResource,
 } from "@/services/resources.service";
 import { uploadFile } from "@/lib/storage";
+import { saveMediaFileLocally } from "@/lib/video-storage";
 import { CustomVideoPlayer } from "@/components/media/custom-video-player";
 import { CustomAudioPlayer } from "@/components/media/custom-audio-player";
 import type { StudyResource, StudyResourceType } from "@/types";
@@ -106,19 +107,27 @@ export function TeacherResourceManager() {
       setUploadError(null);
       let finalFileUrl = formData.fileUrl;
 
-      // If user picked a file, attempt Firebase Storage upload first
+      // If user picked a file, store in IndexedDB + Firebase Storage
       if (selectedFile) {
         setIsProcessingFile(true);
+        const fileId = `res_file_${Date.now()}_${selectedFile.name.replace(/[^a-zA-Z0-9]/g, "_")}`;
+
+        // Save file binary to IndexedDB for zero-latency local playback
+        const idbUrl = await saveMediaFileLocally(fileId, selectedFile);
+        finalFileUrl = idbUrl || formData.fileUrl;
+
+        // Attempt Firebase Storage cloud upload for cross-device sharing
         try {
-          const path = `study_resources/${Date.now()}_${selectedFile.name.replace(/\s+/g, "_")}`;
+          const path = `study_resources/${fileId}`;
           const { promise } = uploadFile(path, selectedFile, (pct) => {
             setUploadProgressPct(Math.round(pct));
           });
-          finalFileUrl = await promise;
+          const cloudUrl = await promise;
+          if (cloudUrl) {
+            finalFileUrl = cloudUrl;
+          }
         } catch (err: unknown) {
-          console.warn("[TeacherResources] Firebase Storage upload notice, using persistent Data URL fallback:", err);
-          // Ensure we use the base64 Data URL, never a local blob URL
-          finalFileUrl = formData.fileUrl;
+          console.warn("[TeacherResources] Firebase Storage upload notice, using IndexedDB fallback:", err);
         } finally {
           setIsProcessingFile(false);
           setUploadProgressPct(null);
