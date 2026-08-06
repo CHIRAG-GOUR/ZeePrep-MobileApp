@@ -6,6 +6,13 @@ service firebase.storage {
       return request.auth != null;
     }
 
+    // Study resources (videos, PDFs, images, audio, documents)
+    // Authenticated users can read; authenticated users can upload
+    match /study_resources/{allPaths=**} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
+    }
+
     match /question-uploads/{fileName} {
       allow read, write: if isSignedIn();
     }

@@ -24,7 +24,6 @@ import {
   updateStudyResource,
 } from "@/services/resources.service";
 import { uploadFile } from "@/lib/storage";
-import { saveMediaFileLocally } from "@/lib/video-storage";
 import { CustomVideoPlayer } from "@/components/media/custom-video-player";
 import { CustomAudioPlayer } from "@/components/media/custom-audio-player";
 import type { StudyResource, StudyResourceType } from "@/types";
@@ -35,47 +34,52 @@ import {
   Video,
   Music,
   Image as ImageIcon,
-  FileCode,
-  Plus,
   Trash2,
-  Edit,
-  Eye,
-  Filter,
-  Layers,
-  AlertCircle,
+  Pencil,
   Search,
-  ShieldCheck,
-  CheckCircle2,
+  X,
+  Eye,
+  ExternalLink,
+  Plus,
+  CheckCircle,
+  AlertCircle,
+  Info,
+  FileType,
+  Globe,
+  Loader2,
+  Layers,
+  Filter,
+  Edit,
 } from "lucide-react";
 
 const GRADE_OPTIONS = ["6", "7", "8", "9", "10", "11", "12"];
 
-const RESOURCE_TYPES: { type: StudyResourceType; label: string; accept: string; icon: typeof FileText }[] = [
-  { type: "video", label: "Video Lecture (MP4, WebM)", accept: "video/mp4,video/webm,video/ogg,video/quicktime,video/*", icon: Video },
-  { type: "audio", label: "Audio Lesson (MP3, WAV)", accept: "audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/*", icon: Music },
-  { type: "pdf", label: "PDF Document (.pdf)", accept: "application/pdf,.pdf", icon: FileText },
-  { type: "excel", label: "Excel Spreadsheet (.xlsx, .csv)", accept: ".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel", icon: FileSpreadsheet },
-  { type: "image", label: "Image / Infographic", accept: "image/png,image/jpeg,image/webp,image/gif,image/*", icon: ImageIcon },
-  { type: "word", label: "Word Document (.docx)", accept: ".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document", icon: FileText },
+const RESOURCE_TYPES: { type: StudyResourceType; label: string; accept: string }[] = [
+  { type: "video", label: "Video", accept: "video/*" },
+  { type: "audio", label: "Audio", accept: "audio/*" },
+  { type: "pdf", label: "PDF", accept: ".pdf" },
+  { type: "image", label: "Image", accept: "image/*" },
+  { type: "excel", label: "Excel", accept: ".xlsx,.xls,.csv" },
+  { type: "word", label: "Word", accept: ".doc,.docx" },
+  { type: "text", label: "Text", accept: ".txt,.md" },
 ];
 
 export function TeacherResourceManager() {
   const { user } = useAuthStore();
   const queryClient = useQueryClient();
 
-  const [selectedGradeFilter, setSelectedGradeFilter] = useState<string>("all");
-  const [selectedTypeFilter, setSelectedTypeFilter] = useState<string>("all");
-  const [searchQuery, setSearchQuery] = useState<string>("");
-
-  // Upload/Edit Modal State
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [editingResource, setEditingResource] = useState<StudyResource | null>(null);
-  const [isProcessingFile, setIsProcessingFile] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [localPreviewUrl, setLocalPreviewUrl] = useState<string>("");
+  const [isProcessingFile, setIsProcessingFile] = useState(false);
   const [uploadProgressPct, setUploadProgressPct] = useState<number | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
-
-  // Form State
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedGradeFilter, setSelectedGradeFilter] = useState<string>("all");
+  const [selectedTypeFilter, setSelectedTypeFilter] = useState<string>("all");
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [viewingResource, setViewingResource] = useState<StudyResource | null>(null);
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -87,13 +91,7 @@ export function TeacherResourceManager() {
     videoUrl: "",
   });
 
-  // Delete Confirm Modal State
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-
-  // Preview Modal State
-  const [previewResource, setPreviewResource] = useState<StudyResource | null>(null);
-
-  // Fetch Resources Query
+  // Fetch All Resources
   const { data: resources = [], isLoading } = useQuery<StudyResource[]>({
     queryKey: ["teacher-study-resources"],
     queryFn: async () => {
@@ -101,40 +99,45 @@ export function TeacherResourceManager() {
     },
   });
 
-  // Upload Mutation
+  // Upload Mutation — Firebase Storage is MANDATORY
   const uploadMutation = useMutation({
     mutationFn: async () => {
       setUploadError(null);
-      let finalFileUrl = formData.fileUrl;
 
-      // If user picked a file, store in IndexedDB + Firebase Storage
+      // Determine the final Firebase Storage HTTPS URL
+      let finalFileUrl = formData.fileUrl;
+      let storagePath = "";
+
+      // If teacher selected a file, upload to Firebase Storage (mandatory)
       if (selectedFile) {
         setIsProcessingFile(true);
-        const fileId = `res_file_${Date.now()}_${selectedFile.name.replace(/[^a-zA-Z0-9]/g, "_")}`;
+        setUploadProgressPct(0);
 
-        // Save file binary to IndexedDB for zero-latency local playback
-        const idbUrl = await saveMediaFileLocally(fileId, selectedFile);
-        finalFileUrl = idbUrl || formData.fileUrl;
+        const safeName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        storagePath = `study_resources/Grade_${formData.grade}/${formData.subjectName}/${Date.now()}_${safeName}`;
 
-        // Attempt Firebase Storage cloud upload for cross-device sharing
         try {
-          const path = `study_resources/${fileId}`;
-          const { promise } = uploadFile(path, selectedFile, (pct) => {
+          const { promise } = uploadFile(storagePath, selectedFile, (pct) => {
             setUploadProgressPct(Math.round(pct));
           });
-          const cloudUrl = await promise;
-          if (cloudUrl) {
-            finalFileUrl = cloudUrl;
-          }
+          finalFileUrl = await promise;
         } catch (err: unknown) {
-          console.warn("[TeacherResources] Firebase Storage upload notice, using IndexedDB fallback:", err);
+          const msg = err instanceof Error ? err.message : String(err);
+          throw new Error(`Firebase Storage upload failed: ${msg}. Check that you are signed in and try again.`);
         } finally {
           setIsProcessingFile(false);
           setUploadProgressPct(null);
         }
       }
 
-      const fileUrlToSave = finalFileUrl || "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf";
+      // If user pasted a direct URL (YouTube, MP4 link, etc.) — use it as-is
+      if (!finalFileUrl && formData.videoUrl) {
+        finalFileUrl = formData.videoUrl;
+      }
+
+      if (!finalFileUrl) {
+        throw new Error("No file uploaded and no URL provided. Please attach a file or paste a media URL.");
+      }
 
       if (editingResource) {
         await updateStudyResource(editingResource.id, {
@@ -143,9 +146,12 @@ export function TeacherResourceManager() {
           subjectName: formData.subjectName,
           grade: formData.grade,
           resourceType: formData.resourceType,
-          fileUrl: fileUrlToSave,
+          fileUrl: finalFileUrl,
+          storagePath: storagePath || editingResource.storagePath,
           fileName: formData.fileName || editingResource.fileName,
-          videoUrl: formData.videoUrl || editingResource.videoUrl,
+          mimeType: selectedFile?.type || editingResource.mimeType,
+          fileSize: selectedFile?.size || editingResource.fileSize,
+          videoUrl: formData.videoUrl || (formData.resourceType === "video" ? finalFileUrl : editingResource.videoUrl),
         });
       } else {
         await uploadStudyResource({
@@ -154,9 +160,12 @@ export function TeacherResourceManager() {
           subjectName: formData.subjectName,
           grade: formData.grade,
           resourceType: formData.resourceType,
-          fileUrl: fileUrlToSave,
+          fileUrl: finalFileUrl,
+          storagePath,
           fileName: formData.fileName || `${formData.title.replace(/\s+/g, "_")}.${formData.resourceType}`,
-          videoUrl: formData.videoUrl,
+          mimeType: selectedFile?.type || "",
+          fileSize: selectedFile?.size || 0,
+          videoUrl: formData.videoUrl || (formData.resourceType === "video" ? finalFileUrl : undefined),
           uploadedBy: user?.uid || "teacher-user",
           uploaderName: user?.name || "Teacher",
         });
@@ -164,12 +173,11 @@ export function TeacherResourceManager() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["teacher-study-resources"] });
-      queryClient.invalidateQueries({ queryKey: ["student-study-resources"] });
       setIsUploadOpen(false);
       resetForm();
     },
     onError: (err: Error) => {
-      setUploadError(err.message || "Failed to publish resource. Please try again.");
+      setUploadError(err.message || "Failed to publish resource.");
     },
   });
 
@@ -188,6 +196,8 @@ export function TeacherResourceManager() {
   const resetForm = () => {
     setEditingResource(null);
     setSelectedFile(null);
+    if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
+    setLocalPreviewUrl("");
     setUploadProgressPct(null);
     setUploadError(null);
     setFormData({
@@ -205,6 +215,8 @@ export function TeacherResourceManager() {
   const handleOpenEdit = (res: StudyResource) => {
     setEditingResource(res);
     setSelectedFile(null);
+    if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
+    setLocalPreviewUrl("");
     setUploadProgressPct(null);
     setUploadError(null);
     setFormData({
@@ -220,30 +232,25 @@ export function TeacherResourceManager() {
     setIsUploadOpen(true);
   };
 
-  // Convert File to persistent Data URL for 100% cross-device compatibility
+  // File selection — only creates a temporary local preview, NO base64/blob stored in formData
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setSelectedFile(file);
-    setIsProcessingFile(true);
     setUploadError(null);
 
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      const dataUrl = evt.target?.result as string;
-      setFormData((prev) => ({
-        ...prev,
-        fileName: file.name,
-        fileUrl: dataUrl,
-      }));
-      setIsProcessingFile(false);
-    };
-    reader.onerror = () => {
-      setUploadError("Failed to read selected file. Please select a valid file.");
-      setIsProcessingFile(false);
-    };
-    reader.readAsDataURL(file);
+    // Revoke previous preview URL
+    if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
+
+    // Create temporary preview URL (only for the upload form UI, never saved to Firestore)
+    const previewUrl = URL.createObjectURL(file);
+    setLocalPreviewUrl(previewUrl);
+
+    setFormData((prev) => ({
+      ...prev,
+      fileName: file.name,
+    }));
   };
 
   // Get current active file accept filter string
@@ -373,7 +380,7 @@ export function TeacherResourceManager() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => setPreviewResource(res)}
+                      onClick={() => setViewingResource(res)}
                       className="h-8 px-3 text-xs font-bold border-indigo-200 text-indigo-700 hover:bg-indigo-50 rounded-xl gap-1"
                     >
                       <Eye className="h-3.5 w-3.5" /> In-Browser Stream
@@ -457,7 +464,6 @@ export function TeacherResourceManager() {
               <Label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Resource Format (Filter Enabled) *</Label>
               <div className="grid grid-cols-3 gap-2">
                 {RESOURCE_TYPES.map((t) => {
-                  const Icon = t.icon;
                   const isSelected = formData.resourceType === t.type;
                   return (
                     <button
@@ -470,8 +476,7 @@ export function TeacherResourceManager() {
                           : "border-slate-200 bg-slate-50 text-slate-600 font-medium hover:bg-slate-100"
                       }`}
                     >
-                      <Icon className="h-4 w-4 shrink-0 text-indigo-600" />
-                      <span className="text-xs truncate">{t.label.split(" ")[0]}</span>
+                      <span className="text-xs truncate">{t.label}</span>
                     </button>
                   );
                 })}
@@ -536,7 +541,7 @@ export function TeacherResourceManager() {
               )}
               {formData.fileName && (
                 <p className="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Selected: {formData.fileName}
+                  <CheckCircle className="h-3.5 w-3.5 text-emerald-600" /> Selected: {formData.fileName}
                 </p>
               )}
             </div>
@@ -583,66 +588,66 @@ export function TeacherResourceManager() {
       </Dialog>
 
       {/* Universal In-Browser Anti-Download Viewer Modal */}
-      {previewResource && (
-        <Dialog open={!!previewResource} onOpenChange={() => setPreviewResource(null)}>
+      {viewingResource && (
+        <Dialog open={!!viewingResource} onOpenChange={() => setViewingResource(null)}>
           <DialogContent className="bg-white border-slate-200 text-slate-900 rounded-3xl p-6 max-w-4xl max-h-[92vh] overflow-y-auto">
             <DialogHeader className="border-b border-slate-100 pb-3">
               <DialogTitle className="text-lg font-black font-display text-slate-900 flex items-center justify-between">
-                <span>{previewResource.title}</span>
+                <span>{viewingResource.title}</span>
                 <Badge className="bg-indigo-50 border-indigo-200 text-indigo-700 font-bold">
-                  Grade {previewResource.grade}
+                  Grade {viewingResource.grade}
                 </Badge>
               </DialogTitle>
               <DialogDescription className="text-slate-500 text-xs">
-                In-Browser Stream · Format: {previewResource.resourceType.toUpperCase()} · Anti-Download Protected
+                In-Browser Stream · Format: {viewingResource.resourceType.toUpperCase()} · Anti-Download Protected
               </DialogDescription>
             </DialogHeader>
 
             <div className="py-4 select-none">
-              {previewResource.resourceType === "video" ? (
+              {viewingResource.resourceType === "video" ? (
                 <CustomVideoPlayer
-                  src={previewResource.videoUrl || previewResource.fileUrl}
-                  title={previewResource.title}
-                  resourceId={previewResource.id}
-                  grade={previewResource.grade}
+                  src={viewingResource.videoUrl || viewingResource.fileUrl}
+                  title={viewingResource.title}
+                  resourceId={viewingResource.id}
+                  grade={viewingResource.grade}
                 />
-              ) : previewResource.resourceType === "audio" ? (
+              ) : viewingResource.resourceType === "audio" ? (
                 <CustomAudioPlayer
-                  src={previewResource.fileUrl}
-                  title={previewResource.title}
-                  resourceId={previewResource.id}
-                  grade={previewResource.grade}
+                  src={viewingResource.fileUrl}
+                  title={viewingResource.title}
+                  resourceId={viewingResource.id}
+                  grade={viewingResource.grade}
                 />
-              ) : previewResource.resourceType === "image" ? (
+              ) : viewingResource.resourceType === "image" ? (
                 <div className="max-h-[65vh] w-full rounded-2xl overflow-hidden bg-slate-100 flex items-center justify-center p-2">
                   <img
-                    src={previewResource.fileUrl}
-                    alt={previewResource.title}
+                    src={viewingResource.fileUrl}
+                    alt={viewingResource.title}
                     onContextMenu={(e) => e.preventDefault()}
                     className="max-h-[60vh] object-contain rounded-xl select-none"
                   />
                 </div>
-              ) : previewResource.resourceType === "excel" || previewResource.resourceType === "word" ? (
+              ) : viewingResource.resourceType === "excel" || viewingResource.resourceType === "word" ? (
                 <div className="w-full h-[65vh] rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
                   <iframe
-                    src={`https://docs.google.com/gview?url=${encodeURIComponent(previewResource.fileUrl)}&embedded=true`}
+                    src={`https://docs.google.com/gview?url=${encodeURIComponent(viewingResource.fileUrl)}&embedded=true`}
                     className="w-full h-full border-none"
-                    title={previewResource.title}
+                    title={viewingResource.title}
                   />
                 </div>
               ) : (
                 <div className="w-full h-[65vh] rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
                   <iframe
-                    src={`${previewResource.fileUrl}#toolbar=0&navpanes=0&scrollbar=0`}
+                    src={`${viewingResource.fileUrl}#toolbar=0&navpanes=0&scrollbar=0`}
                     className="w-full h-full border-none"
-                    title={previewResource.title}
+                    title={viewingResource.title}
                   />
                 </div>
               )}
             </div>
 
             <DialogFooter className="border-t border-slate-100 pt-3">
-              <Button variant="outline" onClick={() => setPreviewResource(null)} className="rounded-xl text-xs font-bold">
+              <Button variant="outline" onClick={() => setViewingResource(null)} className="rounded-xl text-xs font-bold">
                 Close Stream
               </Button>
             </DialogFooter>

@@ -30,7 +30,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { saveMediaProgress, getMediaProgress } from "@/services/media-progress.service";
 import { useAuthStore } from "@/stores/auth-store";
-import { getMediaFileUrl } from "@/lib/video-storage";
+
 
 export function parseVideoSource(url: string) {
   if (!url) return { isYouTube: false, isEmbed: false, embedUrl: "", originalUrl: "" };
@@ -131,23 +131,12 @@ export function CustomVideoPlayer({
   // Restored Timestamp Notice
   const [restoredTimestamp, setRestoredTimestamp] = useState<number | null>(null);
 
-  // Resolved Source (IndexedDB / Blob / HTTPS)
+  // Resolved Source — always Firebase Storage HTTPS URL
   const [resolvedSrc, setResolvedSrc] = useState<string>(src);
 
   useEffect(() => {
-    async function resolveSource() {
-      setHasPlaybackError(false);
-      if (src && src.startsWith("idb://")) {
-        const mediaId = src.replace("idb://", "");
-        const objectUrl = await getMediaFileUrl(mediaId);
-        if (objectUrl) {
-          setResolvedSrc(objectUrl);
-          return;
-        }
-      }
-      setResolvedSrc(src);
-    }
-    resolveSource();
+    setHasPlaybackError(false);
+    setResolvedSrc(src);
   }, [src]);
 
   // ─── 1. Initial Load & Progress Restoration ──────────────────────────

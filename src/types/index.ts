@@ -53,7 +53,8 @@ export interface StudyResource {
   grade: string; // Target grade: "6", "7", "8", "9", "10", "11", "12"
   classIds?: string[];
   resourceType: StudyResourceType;
-  fileUrl: string;
+  fileUrl: string; // Firebase Storage HTTPS download URL
+  storagePath?: string; // Firebase Storage path (e.g. "study_resources/Grade_6/Science/video.mp4")
   fileName: string;
   fileSize?: number;
   mimeType?: string;

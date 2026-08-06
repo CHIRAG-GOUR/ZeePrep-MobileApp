@@ -10,11 +10,12 @@ import {
 } from "@/lib/firestore";
 import type { StudyResource, StudentResourceViewLog, StudyResourceType } from "@/types";
 
-// Seed study resources for Grade 6 to Grade 12
+// No seed resources — all resources come from Firestore via Firebase Storage
 export const SEED_RESOURCES: StudyResource[] = [];
 
 /**
  * Upload a new study resource (Teacher action)
+ * fileUrl MUST be a Firebase Storage HTTPS download URL — never blob://, idb://, or base64.
  */
 export async function uploadStudyResource(data: {
   title: string;
@@ -22,33 +23,17 @@ export async function uploadStudyResource(data: {
   subjectName?: string;
   grade: string;
   resourceType: StudyResourceType;
-  fileUrl: string;
+  fileUrl: string; // Firebase Storage HTTPS download URL
+  storagePath: string; // Firebase Storage path
   fileName: string;
   fileSize?: number;
+  mimeType?: string;
   videoUrl?: string;
   uploadedBy: string;
   uploaderName: string;
 }): Promise<string> {
   const resourceId = `res-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
   const now = Timestamp.now();
-
-  // Ensure fileUrl and videoUrl NEVER exceed Firestore document 1MB limit (1048487 bytes)
-  const MAX_STR_LEN = 500000;
-  let safeFileUrl = data.fileUrl || "";
-  let safeVideoUrl = data.videoUrl || (data.resourceType === "video" ? data.fileUrl : undefined);
-
-  if (safeFileUrl.length > MAX_STR_LEN) {
-    try {
-      localStorage.setItem(`zee_blob_${resourceId}`, safeFileUrl);
-    } catch {
-      console.warn("[ResourcesService] Local storage full for large blob.");
-    }
-    safeFileUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
-  }
-
-  if (safeVideoUrl && safeVideoUrl.length > MAX_STR_LEN) {
-    safeVideoUrl = safeFileUrl;
-  }
 
   const newResource: StudyResource = {
     id: resourceId,
@@ -57,10 +42,12 @@ export async function uploadStudyResource(data: {
     subjectName: data.subjectName || "General",
     grade: String(data.grade),
     resourceType: data.resourceType,
-    fileUrl: safeFileUrl,
+    fileUrl: data.fileUrl,
+    storagePath: data.storagePath,
     fileName: data.fileName,
-    fileSize: data.fileSize || 1024 * 500,
-    videoUrl: safeVideoUrl,
+    fileSize: data.fileSize || 0,
+    mimeType: data.mimeType || "",
+    videoUrl: data.videoUrl || (data.resourceType === "video" ? data.fileUrl : undefined),
     uploadedBy: data.uploadedBy,
     uploaderName: data.uploaderName || "Teacher",
     createdAt: now,
@@ -69,7 +56,7 @@ export async function uploadStudyResource(data: {
 
   await setDocument(COLLECTIONS.STUDY_RESOURCES, resourceId, newResource);
 
-  // Background metadata extraction & audit log event
+  // Background audit log event
   try {
     const { logAuditEvent } = await import("@/services/audit-log.service");
     logAuditEvent({
@@ -83,6 +70,7 @@ export async function uploadStudyResource(data: {
         subject: data.subjectName,
         grade: data.grade,
         resourceType: data.resourceType,
+        storagePath: data.storagePath,
       },
     });
   } catch (err) {
@@ -94,94 +82,33 @@ export async function uploadStudyResource(data: {
 
 /**
  * Fetch resources for a specific Grade (Student action)
+ * Super Admins bypass grade filtering to access all resources.
  */
-export function sanitizeResourceUrl(url: string, videoUrl?: string): string {
-  if (!url || url.startsWith("blob:")) {
-    if (videoUrl && !videoUrl.startsWith("blob:")) {
-      return videoUrl;
-    }
-    return "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
-  }
-  return url;
-}
-
 export async function getStudentStudyResources(grade: string, isSuperAdmin: boolean = false): Promise<StudyResource[]> {
   try {
     const targetGrade = String(grade);
     const isAllOrSuper = isSuperAdmin || targetGrade === "all";
 
     const queryConstraints = isAllOrSuper ? [] : [where("grade", "==", targetGrade)];
-
     const firestoreDocs = await queryDocuments<StudyResource>(COLLECTIONS.STUDY_RESOURCES, queryConstraints);
 
-    let localCustom: StudyResource[] = [];
-    try {
-      const stored = JSON.parse(localStorage.getItem("zee_custom_study_resources") || "[]");
-      localCustom = isAllOrSuper
-        ? stored
-        : stored.filter((r: StudyResource) => String(r.grade) === targetGrade);
-    } catch (e) {
-      console.error("Error reading local study resources", e);
-    }
-
-    const seedFiltered = isAllOrSuper
-      ? SEED_RESOURCES
-      : SEED_RESOURCES.filter((r) => String(r.grade) === targetGrade);
-
-    // Merge and deduplicate by id
-    const resourceMap = new Map<string, StudyResource>();
-    [...localCustom, ...firestoreDocs, ...seedFiltered].forEach((res) => {
-      if (!resourceMap.has(res.id)) {
-        const cleanFileUrl = sanitizeResourceUrl(res.fileUrl, res.videoUrl);
-        const cleanVideoUrl = res.videoUrl ? sanitizeResourceUrl(res.videoUrl) : undefined;
-        resourceMap.set(res.id, {
-          ...res,
-          fileUrl: cleanFileUrl,
-          videoUrl: cleanVideoUrl,
-        });
-      }
-    });
-
-    return Array.from(resourceMap.values());
+    return firestoreDocs;
   } catch (err) {
     console.error("getStudentStudyResources error", err);
-    return isSuperAdmin || grade === "all"
-      ? SEED_RESOURCES
-      : SEED_RESOURCES.filter((r) => String(r.grade) === String(grade));
+    return [];
   }
 }
 
 /**
- * Fetch all resources uploaded by or available for Teachers
+ * Fetch all resources (Teacher / Admin action)
  */
 export async function getAllStudyResources(): Promise<StudyResource[]> {
   try {
     const firestoreDocs = await queryDocuments<StudyResource>(COLLECTIONS.STUDY_RESOURCES, []);
-
-    let localCustom: StudyResource[] = [];
-    try {
-      localCustom = JSON.parse(localStorage.getItem("zee_custom_study_resources") || "[]");
-    } catch (e) {
-      console.error("Error reading local study resources", e);
-    }
-
-    const resourceMap = new Map<string, StudyResource>();
-    [...localCustom, ...firestoreDocs, ...SEED_RESOURCES].forEach((res) => {
-      if (!resourceMap.has(res.id)) {
-        const cleanFileUrl = sanitizeResourceUrl(res.fileUrl, res.videoUrl);
-        const cleanVideoUrl = res.videoUrl ? sanitizeResourceUrl(res.videoUrl) : undefined;
-        resourceMap.set(res.id, {
-          ...res,
-          fileUrl: cleanFileUrl,
-          videoUrl: cleanVideoUrl,
-        });
-      }
-    });
-
-    return Array.from(resourceMap.values());
+    return firestoreDocs;
   } catch (err) {
     console.error("getAllStudyResources error", err);
-    return SEED_RESOURCES;
+    return [];
   }
 }
 
@@ -194,33 +121,14 @@ export async function deleteStudyResource(resourceId: string): Promise<void> {
   } catch (e) {
     console.error("Delete doc from firestore error", e);
   }
-
-  try {
-    const stored: StudyResource[] = JSON.parse(localStorage.getItem("zee_custom_study_resources") || "[]");
-    const updated = stored.filter((r) => r.id !== resourceId);
-    localStorage.setItem("zee_custom_study_resources", JSON.stringify(updated));
-  } catch (e) {
-    console.error("Local storage delete error", e);
-  }
 }
 
 /**
  * Update an existing resource (Teacher action)
  */
 export async function updateStudyResource(resourceId: string, updates: Partial<StudyResource>): Promise<void> {
-  const MAX_STR_LEN = 500000;
-  const safeUpdates: Partial<StudyResource> = { ...updates };
-
-  if (safeUpdates.fileUrl && safeUpdates.fileUrl.length > MAX_STR_LEN) {
-    safeUpdates.fileUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
-  }
-
-  if (safeUpdates.videoUrl && safeUpdates.videoUrl.length > MAX_STR_LEN) {
-    safeUpdates.videoUrl = safeUpdates.fileUrl;
-  }
-
   const payload = {
-    ...safeUpdates,
+    ...updates,
     updatedAt: Timestamp.now(),
   };
 
@@ -228,14 +136,6 @@ export async function updateStudyResource(resourceId: string, updates: Partial<S
     await updateDocument(COLLECTIONS.STUDY_RESOURCES, resourceId, payload);
   } catch (e) {
     console.error("Update doc in firestore error", e);
-  }
-
-  try {
-    const stored: StudyResource[] = JSON.parse(localStorage.getItem("zee_custom_study_resources") || "[]");
-    const updated = stored.map((r) => (r.id === resourceId ? { ...r, ...payload } : r));
-    localStorage.setItem("zee_custom_study_resources", JSON.stringify(updated));
-  } catch (e) {
-    console.error("Local storage update error", e);
   }
 }
 
