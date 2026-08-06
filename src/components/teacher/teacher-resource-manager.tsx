@@ -483,14 +483,34 @@ export function TeacherResourceManager() {
             </div>
 
             {/* Direct Media Link Option */}
-            <div className="space-y-1">
-              <Label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Or Paste Direct Media / Video URL (Optional)</Label>
+            <div className="space-y-1 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+              <div className="flex items-center justify-between mb-1">
+                <Label className="text-xs font-extrabold text-slate-800 uppercase tracking-wider">
+                  Paste Media / Video URL (YouTube, Vimeo, MP4 link)
+                </Label>
+                {formData.videoUrl && (formData.videoUrl.includes("youtube") || formData.videoUrl.includes("youtu.be")) && (
+                  <Badge className="bg-red-600 text-white font-bold text-[10px] gap-1">
+                    YouTube Link Detected
+                  </Badge>
+                )}
+              </div>
               <Input
-                placeholder="https://example.com/lecture.mp4 or https://youtube.com/..."
+                placeholder="e.g. https://www.youtube.com/watch?v=... or https://example.com/lecture.mp4"
                 value={formData.videoUrl}
-                onChange={(e) => setFormData((prev) => ({ ...prev, videoUrl: e.target.value, fileUrl: e.target.value || prev.fileUrl }))}
-                className="rounded-xl border-slate-200 text-xs h-10 font-medium"
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFormData((prev) => ({
+                    ...prev,
+                    videoUrl: val,
+                    fileUrl: val || prev.fileUrl,
+                    fileName: prev.fileName || (val.includes("youtube") ? "YouTube Video Lecture" : "Web Video Link"),
+                  }));
+                }}
+                className="rounded-xl border-slate-200 text-xs h-10 font-medium bg-white"
               />
+              <p className="text-[11px] text-slate-500 font-medium leading-normal mt-1.5">
+                💡 <span className="font-bold text-slate-700">Embedding Tip:</span> You can paste standard YouTube links (<code className="bg-slate-200 px-1 py-0.5 rounded text-[10px]">youtube.com/watch?v=...</code>). ZeePrep will automatically transform it into an in-app player. Students can also click <span className="font-bold text-indigo-600">Open on YouTube</span> if embedding is restricted by the video owner.
+              </p>
             </div>
 
             {/* Strictly Filtered File Input */}

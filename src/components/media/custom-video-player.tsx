@@ -23,11 +23,37 @@ import {
   ChevronLeft,
   FastForward,
   Info,
+  ExternalLink,
+  Video,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { saveMediaProgress, getMediaProgress } from "@/services/media-progress.service";
 import { useAuthStore } from "@/stores/auth-store";
+
+export function parseVideoSource(url: string) {
+  if (!url) return { isYouTube: false, isEmbed: false, embedUrl: "", originalUrl: "" };
+
+  const ytRegex = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+  const match = url.match(ytRegex);
+
+  if (match && match[2].length === 11) {
+    const videoId = match[2];
+    return {
+      isYouTube: true,
+      isEmbed: true,
+      embedUrl: `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`,
+      originalUrl: url,
+      videoId,
+    };
+  }
+
+  if (url.includes("youtube.com/embed/") || url.includes("vimeo.com/video/")) {
+    return { isYouTube: url.includes("youtube"), isEmbed: true, embedUrl: url, originalUrl: url };
+  }
+
+  return { isYouTube: false, isEmbed: false, embedUrl: url, originalUrl: url };
+}
 
 interface TranscriptLine {
   startTimeSecs: number;
@@ -333,6 +359,8 @@ export function CustomVideoPlayer({
     setShowAddBookmarkModal(false);
   };
 
+  const parsedSource = parseVideoSource(src);
+
   return (
     <div className={`flex flex-col lg:flex-row gap-6 w-full ${isTheatreMode ? "max-w-none" : "max-w-6xl mx-auto"}`}>
       {/* Main Video Container */}
@@ -345,21 +373,46 @@ export function CustomVideoPlayer({
             isTheatreMode ? "h-[600px]" : "aspect-video"
           }`}
         >
-          {/* HTML5 Video Element (Native Controls Hidden) */}
-          <video
-            ref={videoRef}
-            src={src}
-            onTimeUpdate={handleTimeUpdate}
-            onLoadedMetadata={handleLoadedMetadata}
-            onEnded={() => {
-              setIsPlaying(false);
-              if (onFinishLesson) onFinishLesson();
-            }}
-            onClick={togglePlay}
-            onDoubleClick={toggleFullscreen}
-            onContextMenu={(e) => e.preventDefault()}
-            className="w-full h-full object-contain cursor-pointer"
-          />
+          {/* If YouTube or Embed Link, render high-performance iframe */}
+          {parsedSource.isEmbed ? (
+            <div className="w-full h-full relative bg-slate-950 flex flex-col items-center justify-center">
+              <iframe
+                src={parsedSource.embedUrl}
+                title={title}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+                className="w-full h-full border-none"
+              />
+              <div className="absolute top-3 right-3 z-30 flex items-center gap-2">
+                <a
+                  href={parsedSource.originalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-red-600/90 hover:bg-red-600 text-white font-bold text-xs px-3 py-1.5 rounded-xl backdrop-blur-md border border-white/20 flex items-center gap-1.5 shadow-lg transition-transform hover:scale-105"
+                >
+                  <Video className="h-4 w-4" />
+                  <span>Open on YouTube</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            </div>
+          ) : (
+            /* HTML5 Native Video Element */
+            <video
+              ref={videoRef}
+              src={src}
+              onTimeUpdate={handleTimeUpdate}
+              onLoadedMetadata={handleLoadedMetadata}
+              onEnded={() => {
+                setIsPlaying(false);
+                if (onFinishLesson) onFinishLesson();
+              }}
+              onClick={togglePlay}
+              onDoubleClick={toggleFullscreen}
+              onContextMenu={(e) => e.preventDefault()}
+              className="w-full h-full object-contain cursor-pointer"
+            />
+          )}
 
           {/* Restored Timestamp Alert */}
           <AnimatePresence>
