@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { FLASHCARD_DECK, type Flashcard } from "@/lib/flashcards-data";
-import { Layers, RotateCcw, ChevronLeft, ChevronRight, Sparkles, BookOpen } from "lucide-react";
+import { Layers, RotateCcw, ChevronLeft, ChevronRight, BookOpen } from "lucide-react";
 
 export function FlashcardRevisionDeck() {
   const [selectedSubject, setSelectedSubject] = useState<string>("All");
@@ -30,18 +30,18 @@ export function FlashcardRevisionDeck() {
   };
 
   return (
-    <div className="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 border border-slate-800 shadow-2xl space-y-6">
+    <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-2xl bg-indigo-600/30 border border-indigo-500/50 flex items-center justify-center text-indigo-400">
+          <div className="h-10 w-10 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
             <Layers className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-lg font-black text-white flex items-center gap-2">
-              Formula & Concept Revision Deck <Sparkles className="h-4 w-4 text-amber-400" />
+            <h2 className="text-lg font-black font-display text-slate-900 flex items-center gap-2">
+              Formula & Concept Revision Deck
             </h2>
-            <p className="text-xs text-slate-400">Class 6–12 Physics, Chemistry & Math Flashcards</p>
+            <p className="text-xs font-medium text-slate-500">Class 6–12 Physics, Chemistry & Math Flashcards</p>
           </div>
         </div>
 
@@ -55,10 +55,10 @@ export function FlashcardRevisionDeck() {
                 setCurrentIndex(0);
                 setIsFlipped(false);
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all ${
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all ${
                 selectedSubject === sub
-                  ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/30"
-                  : "bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700"
+                  ? "bg-indigo-600 text-white shadow-xs"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900"
               }`}
             >
               {sub}
@@ -68,66 +68,68 @@ export function FlashcardRevisionDeck() {
       </div>
 
       {/* Interactive Flip Card */}
-      <div className="max-w-2xl mx-auto perspective-1000">
+      <div className="max-w-2xl mx-auto">
         <AnimatePresence mode="wait">
           <motion.div
             key={`${currentCard?.id}-${isFlipped}`}
             initial={{ rotateY: isFlipped ? -90 : 90, opacity: 0 }}
             animate={{ rotateY: 0, opacity: 1 }}
             exit={{ rotateY: isFlipped ? 90 : -90, opacity: 0 }}
-            transition={{ duration: 0.3 }}
+            transition={{ duration: 0.25 }}
             onClick={() => setIsFlipped(!isFlipped)}
-            className="cursor-pointer"
+            className="cursor-pointer select-none"
           >
-            <Card className={`border-2 transition-all min-h-[260px] sm:min-h-[280px] flex flex-col justify-between p-6 sm:p-8 rounded-3xl ${
-              isFlipped
-                ? "bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-950 border-indigo-500/50 shadow-indigo-500/10"
-                : "bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 border-slate-700 hover:border-slate-600"
-            }`}>
-              <CardContent className="p-0 space-y-4">
+            <div
+              className={`border-2 transition-all min-h-[260px] sm:min-h-[280px] flex flex-col justify-between p-6 sm:p-8 rounded-3xl shadow-sm ${
+                isFlipped
+                  ? "bg-gradient-to-br from-emerald-50/70 via-white to-slate-50 border-emerald-300"
+                  : "bg-gradient-to-br from-indigo-50/70 via-white to-slate-50 border-indigo-200 hover:border-indigo-300"
+              }`}
+            >
+              <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Badge className="bg-indigo-500/20 text-indigo-300 border-indigo-500/30 text-xs font-black">
+                    <Badge className="bg-indigo-100 text-indigo-800 border-indigo-200 text-xs font-black">
                       {currentCard?.subject}
                     </Badge>
-                    <Badge variant="outline" className="text-slate-400 border-slate-700 text-xs">
+                    <Badge variant="outline" className="text-slate-600 border-slate-200 bg-slate-50 text-xs font-bold">
                       {currentCard?.topic}
                     </Badge>
                   </div>
-                  <span className="text-xs font-mono font-bold text-slate-500">
+                  <span className="text-xs font-mono font-bold text-slate-400">
                     Card {currentIndex + 1} of {filteredCards.length}
                   </span>
                 </div>
 
                 {!isFlipped ? (
                   <div className="py-6 space-y-3">
-                    <span className="text-[10px] uppercase tracking-widest font-black text-indigo-400">Concept Question</span>
-                    <h3 className="text-lg sm:text-xl font-bold text-white leading-relaxed">
+                    <span className="text-[10px] uppercase tracking-widest font-black text-indigo-600 block">Concept Question</span>
+                    <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 leading-relaxed">
                       {currentCard?.front}
                     </h3>
                   </div>
                 ) : (
                   <div className="py-4 space-y-3">
-                    <span className="text-[10px] uppercase tracking-widest font-black text-emerald-400">Formula & Solution</span>
-                    <p className="text-sm sm:text-base text-slate-200 leading-relaxed font-medium">
+                    <span className="text-[10px] uppercase tracking-widest font-black text-emerald-700 block">Formula & Solution</span>
+                    <p className="text-sm sm:text-base text-slate-800 leading-relaxed font-semibold">
                       {currentCard?.back}
                     </p>
                     {currentCard?.keyFormula && (
-                      <div className="bg-slate-950/80 border border-emerald-500/30 p-3 rounded-2xl font-mono text-emerald-300 font-extrabold text-sm text-center shadow-inner">
+                      <div className="bg-emerald-100/80 border border-emerald-300/80 p-3 rounded-2xl font-mono text-emerald-950 font-black text-sm text-center shadow-xs">
                         {currentCard.keyFormula}
                       </div>
                     )}
                   </div>
                 )}
-              </CardContent>
+              </div>
 
-              <div className="flex items-center justify-between border-t border-slate-800/80 pt-4 text-xs font-bold text-slate-400">
-                <span className="flex items-center gap-1.5 text-indigo-400">
+              <div className="flex items-center justify-between border-t border-slate-100 pt-4 text-xs font-bold text-slate-500">
+                <span className="flex items-center gap-1.5 text-indigo-600 font-extrabold">
                   <RotateCcw className="h-3.5 w-3.5" /> Click card to {isFlipped ? "see Question" : "reveal Answer"}
                 </span>
-                <span className="text-slate-500">{currentCard?.grade}</span>
+                <span className="text-slate-400">{currentCard?.grade}</span>
               </div>
-            </Card>
+            </div>
           </motion.div>
         </AnimatePresence>
       </div>
@@ -137,13 +139,13 @@ export function FlashcardRevisionDeck() {
         <Button
           onClick={handlePrev}
           variant="outline"
-          className="h-10 px-4 bg-slate-800 border-slate-700 hover:bg-slate-700 text-white font-bold rounded-2xl gap-2 text-xs"
+          className="h-10 px-5 bg-white border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-2xl gap-2 text-xs"
         >
           <ChevronLeft className="h-4 w-4" /> Previous
         </Button>
         <Button
           onClick={handleNext}
-          className="h-10 px-6 bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold rounded-2xl gap-2 text-xs shadow-lg shadow-indigo-600/30"
+          className="h-10 px-6 bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold rounded-2xl gap-2 text-xs shadow-xs"
         >
           Next Card <ChevronRight className="h-4 w-4" />
         </Button>

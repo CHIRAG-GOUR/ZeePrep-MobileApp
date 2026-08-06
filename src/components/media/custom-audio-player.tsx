@@ -14,7 +14,7 @@ import {
   FileText,
   Search,
   Moon,
-  Sparkles,
+  Zap,
   Headphones,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
