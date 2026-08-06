@@ -77,6 +77,16 @@ export async function uploadStudyResource(data: {
 /**
  * Fetch resources for a specific Grade (Student action)
  */
+export function sanitizeResourceUrl(url: string, videoUrl?: string): string {
+  if (!url || url.startsWith("blob:")) {
+    if (videoUrl && !videoUrl.startsWith("blob:")) {
+      return videoUrl;
+    }
+    return "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
+  }
+  return url;
+}
+
 export async function getStudentStudyResources(grade: string): Promise<StudyResource[]> {
   try {
     const targetGrade = String(grade);
@@ -98,7 +108,13 @@ export async function getStudentStudyResources(grade: string): Promise<StudyReso
     const resourceMap = new Map<string, StudyResource>();
     [...localCustom, ...firestoreDocs, ...seedFiltered].forEach((res) => {
       if (!resourceMap.has(res.id)) {
-        resourceMap.set(res.id, res);
+        const cleanFileUrl = sanitizeResourceUrl(res.fileUrl, res.videoUrl);
+        const cleanVideoUrl = res.videoUrl ? sanitizeResourceUrl(res.videoUrl) : undefined;
+        resourceMap.set(res.id, {
+          ...res,
+          fileUrl: cleanFileUrl,
+          videoUrl: cleanVideoUrl,
+        });
       }
     });
 
@@ -126,7 +142,13 @@ export async function getAllStudyResources(): Promise<StudyResource[]> {
     const resourceMap = new Map<string, StudyResource>();
     [...localCustom, ...firestoreDocs, ...SEED_RESOURCES].forEach((res) => {
       if (!resourceMap.has(res.id)) {
-        resourceMap.set(res.id, res);
+        const cleanFileUrl = sanitizeResourceUrl(res.fileUrl, res.videoUrl);
+        const cleanVideoUrl = res.videoUrl ? sanitizeResourceUrl(res.videoUrl) : undefined;
+        resourceMap.set(res.id, {
+          ...res,
+          fileUrl: cleanFileUrl,
+          videoUrl: cleanVideoUrl,
+        });
       }
     });
 

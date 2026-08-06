@@ -101,6 +101,9 @@ export function CustomVideoPlayer({
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
   const [quality, setQuality] = useState("1080p");
 
+  // Playback Error State
+  const [hasPlaybackError, setHasPlaybackError] = useState(false);
+
   // Mode States
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isTheatreMode, setIsTheatreMode] = useState(false);
@@ -391,6 +394,23 @@ export function CustomVideoPlayer({
                 </a>
               </div>
             </div>
+          ) : hasPlaybackError ? (
+            <div className="w-full h-full bg-slate-950 flex flex-col items-center justify-center p-6 text-center space-y-3">
+              <Info className="h-10 w-10 text-indigo-400 mx-auto" />
+              <p className="font-bold text-white text-sm">Media Source Updated</p>
+              <p className="text-xs text-slate-400 max-w-sm">
+                This media file reference was updated to a cross-device stream link. Click below to stream video or paste a YouTube / MP4 URL.
+              </p>
+              <a
+                href={src}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md transition-transform hover:scale-105"
+              >
+                <span>Open Video Stream</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
           ) : (
             /* HTML5 Native Video Element */
             <video
@@ -398,6 +418,7 @@ export function CustomVideoPlayer({
               src={src}
               onTimeUpdate={handleTimeUpdate}
               onLoadedMetadata={handleLoadedMetadata}
+              onError={() => setHasPlaybackError(true)}
               onEnded={() => {
                 setIsPlaying(false);
                 if (onFinishLesson) onFinishLesson();
