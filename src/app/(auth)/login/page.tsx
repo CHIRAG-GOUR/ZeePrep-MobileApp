@@ -1,18 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { LoginForm } from "@/components/auth/login-form";
 import { AnimatedExamIllustration } from "@/components/auth/animated-exam-illustration";
 import { ZeePrepLogo } from "@/components/shared/zeeprep-logo";
-import { Sparkles } from "lucide-react";
+import { useAuthStore } from "@/stores/auth-store";
+import { ROLE_DASHBOARD } from "@/lib/constants";
 
 export default function LoginPage() {
   const [isHoveringForm, setIsHoveringForm] = useState(false);
+  const { user, isAuthenticated } = useAuthStore();
+  const router = useRouter();
+
+  // Auto-redirect if user already has an active authenticated session
+  useEffect(() => {
+    if (isAuthenticated && user?.role) {
+      const dest = ROLE_DASHBOARD[user.role] || "/admin";
+      router.push(dest);
+    }
+  }, [isAuthenticated, user, router]);
 
   return (
     <div className="h-screen w-full overflow-hidden flex flex-col lg:flex-row bg-white relative">
-      {/* Left Side: Animated Illustration */}
-
       {/* Left Side: Animated Illustration */}
       <div className="hidden lg:flex w-1/2 bg-slate-50 relative items-center justify-center overflow-hidden border-r border-slate-200 p-8">
         <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>

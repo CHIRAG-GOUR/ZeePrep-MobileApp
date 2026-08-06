@@ -1,22 +1,20 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Timestamp } from "firebase/firestore";
 import { useAuthStore } from "@/stores/auth-store";
 import { onAuthChange, getUserProfile } from "@/lib/auth";
 import { logError } from "@/lib/errors";
+import { ZeePrepLogo } from "@/components/shared/zeeprep-logo";
+import { Loader2 } from "lucide-react";
 
 /**
  * AuthProvider — Listens to Firebase Auth state changes and syncs
- * the user profile (including role) into Zustand + cookies.
- *
- * The cookie is read by middleware.ts for route protection.
- * This pattern avoids server-side Firebase Admin SDK dependency,
- * which is critical for Hostinger deployment (no Cloud Functions needed
- * for basic auth routing).
+ * the user profile (including role) into Zustand + cookies across refreshes.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { setUser, setFirebaseUid, setLoading, logout } = useAuthStore();
+  const [isInitializing, setIsInitializing] = useState(true);
 
   useEffect(() => {
     setLoading(true);
@@ -31,7 +29,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
           if (!profile) {
             const userEmail = (firebaseUser.email || "").toLowerCase().trim();
-            const isSuperAdmin = userEmail === "tech@skillizee.io" || userEmail === "pa1@skillizee.io" || userEmail.includes("superadmin") || userEmail.includes("admin");
+            const isSuperAdmin =
+              userEmail === "tech@skillizee.io" ||
+              userEmail === "pa1@skillizee.io" ||
+              userEmail.includes("superadmin") ||
+              userEmail.includes("admin");
             const isTeacher = userEmail.includes("teacher");
             const role = isSuperAdmin ? "superadmin" : isTeacher ? "teacher" : "student";
 
@@ -51,8 +53,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
           if (profile) {
             setUser(profile);
-            document.cookie = `user_role=${profile.role}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Strict`;
-            document.cookie = `user_authenticated=true; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Strict`;
+            const maxAge30Days = 60 * 60 * 24 * 30; // 30 Days Persistent Session
+            document.cookie = `user_role=${profile.role}; path=/; max-age=${maxAge30Days}; SameSite=Strict`;
+            document.cookie = `user_authenticated=true; path=/; max-age=${maxAge30Days}; SameSite=Strict`;
           }
         } else {
           handleLogout();
@@ -61,6 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         logError(error, "AuthProvider:onAuthChange");
       } finally {
         setLoading(false);
+        setIsInitializing(false);
       }
     });
 
@@ -73,6 +77,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => unsubscribe();
   }, [setUser, setFirebaseUid, setLoading, logout]);
+
+  // Restoring Session Splash Screen (Prevents Login Page Flicker)
+  if (isInitializing) {
+    return (
+      <div className="fixed inset-0 z-50 bg-white flex flex-col items-center justify-center space-y-4">
+        <ZeePrepLogo size="lg" />
+        <div className="flex items-center gap-2 text-slate-500 font-mono text-xs font-bold pt-2">
+          <Loader2 className="h-4 w-4 text-indigo-600 animate-spin" />
+          <span>Restoring authenticated session...</span>
+        </div>
+      </div>
+    );
+  }
 
   return <>{children}</>;
 }

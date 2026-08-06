@@ -4,9 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/stores/auth-store";
 import { ROLE_DASHBOARD } from "@/lib/constants";
-import { signIn, signUpStudent } from "@/lib/auth";
+import { signIn, signUpStudent, configureAuthPersistence } from "@/lib/auth";
 import { getUserMessage } from "@/lib/errors";
-import type { UserRole } from "@/types";
 
 export function useLogin() {
   const [isLoading, setIsLoading] = useState(false);
@@ -14,21 +13,24 @@ export function useLogin() {
   const router = useRouter();
   const { setUser, setFirebaseUid } = useAuthStore();
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string, rememberMe: boolean = true) => {
     setIsLoading(true);
     setError(null);
 
     try {
-      let userProfile;
+      // 1. Configure Firebase Auth Persistence based on Remember Me choice
+      await configureAuthPersistence(rememberMe);
 
       const cleanEmail = email.trim().toLowerCase();
-      userProfile = await signIn(cleanEmail, password);
+      const userProfile = await signIn(cleanEmail, password);
 
       setFirebaseUid(userProfile.uid);
       setUser(userProfile);
 
-      document.cookie = `user_role=${userProfile.role}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Strict`;
-      document.cookie = `user_authenticated=true; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Strict`;
+      // Set cookie duration (30 Days if Remember Me, else 1 day)
+      const maxAgeSeconds = rememberMe ? 60 * 60 * 24 * 30 : 60 * 60 * 24;
+      document.cookie = `user_role=${userProfile.role}; path=/; max-age=${maxAgeSeconds}; SameSite=Strict`;
+      document.cookie = `user_authenticated=true; path=/; max-age=${maxAgeSeconds}; SameSite=Strict`;
 
       const redirectPath = ROLE_DASHBOARD[userProfile.role] || "/admin";
       setIsLoading(false);
@@ -56,13 +58,15 @@ export function useSignup() {
     setIsLoading(true);
     setError(null);
     try {
+      await configureAuthPersistence(true);
       const userProfile = await signUpStudent(email, password, data);
       
       setFirebaseUid(userProfile.uid);
       setUser(userProfile);
 
-      document.cookie = `user_role=${userProfile.role}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Strict`;
-      document.cookie = `user_authenticated=true; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Strict`;
+      const maxAgeSeconds = 60 * 60 * 24 * 30; // 30 Days
+      document.cookie = `user_role=${userProfile.role}; path=/; max-age=${maxAgeSeconds}; SameSite=Strict`;
+      document.cookie = `user_authenticated=true; path=/; max-age=${maxAgeSeconds}; SameSite=Strict`;
 
       setIsLoading(false);
       router.push("/student");
@@ -72,5 +76,5 @@ export function useSignup() {
     }
   };
 
-  return { signup, isLoading, error, setError };
+  return { signup, isLoading, error };
 }

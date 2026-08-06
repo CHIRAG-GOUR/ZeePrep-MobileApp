@@ -16,6 +16,7 @@ export function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
@@ -29,7 +30,7 @@ export function LoginForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await login(email, password);
+    await login(email, password, rememberMe);
   };
 
   const handleGoogleSignIn = async () => {
@@ -43,8 +44,9 @@ export function LoginForm() {
         });
       }
       useAuthStore.getState().setUser(user);
-      document.cookie = `user_role=${user.role}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Strict`;
-      document.cookie = `user_authenticated=true; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Strict`;
+      const maxAgeSeconds = 60 * 60 * 24 * 30; // 30 Days
+      document.cookie = `user_role=${user.role}; path=/; max-age=${maxAgeSeconds}; SameSite=Strict`;
+      document.cookie = `user_authenticated=true; path=/; max-age=${maxAgeSeconds}; SameSite=Strict`;
 
       if (user.role === "superadmin" || user.role === "admin") router.push("/admin");
       else if (user.role === "teacher") router.push("/teacher");
@@ -119,7 +121,17 @@ export function LoginForm() {
           </button>
         </div>
 
-        <div className="flex items-center justify-end">
+        <div className="flex items-center justify-between gap-2">
+          <label className="flex items-center gap-2 text-xs font-bold text-slate-600 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+              className="h-4 w-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500 cursor-pointer"
+            />
+            <span>Remember me for 30 days</span>
+          </label>
+
           <button
             type="button"
             onClick={() => {
@@ -128,7 +140,7 @@ export function LoginForm() {
               setForgotSuccess(false);
               setForgotError("");
             }}
-            className="text-xs font-bold text-indigo-600 hover:text-indigo-800 hover:underline"
+            className="text-xs font-bold text-indigo-600 hover:text-indigo-800 hover:underline shrink-0"
           >
             Forgot Password?
           </button>

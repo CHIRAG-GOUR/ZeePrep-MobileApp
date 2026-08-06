@@ -10,12 +10,22 @@ import {
   reauthenticateWithCredential,
   GoogleAuthProvider,
   signInWithPopup,
+  setPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
 } from "firebase/auth";
 import { auth } from "./firebase";
 import { getDocument, setDocument, queryDocuments, COLLECTIONS, where } from "./firestore";
 import { Timestamp } from "firebase/firestore";
 import { safeAsync, AppError, ErrorCode, extractFirebaseCode } from "./errors";
 import type { User, UserRole } from "@/types";
+
+export async function configureAuthPersistence(rememberMe: boolean = true): Promise<void> {
+  const persistence = rememberMe ? browserLocalPersistence : browserSessionPersistence;
+  await setPersistence(auth, persistence).catch((err) => {
+    console.warn("[Auth] Persistence configuration notice:", err);
+  });
+}
 
 // ─── Sign In ─────────────────────────────────────────────────────────
 
