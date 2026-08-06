@@ -24,6 +24,8 @@ import {
   updateStudyResource,
 } from "@/services/resources.service";
 import { uploadFile } from "@/lib/storage";
+import { CustomVideoPlayer } from "@/components/media/custom-video-player";
+import { CustomAudioPlayer } from "@/components/media/custom-audio-player";
 import type { StudyResource, StudyResourceType } from "@/types";
 import {
   Upload,
@@ -604,28 +606,19 @@ export function TeacherResourceManager() {
 
             <div className="py-4 select-none">
               {previewResource.resourceType === "video" ? (
-                <div className="aspect-video w-full rounded-2xl overflow-hidden bg-black flex items-center justify-center shadow-lg">
-                  <video
-                    src={previewResource.fileUrl}
-                    controls
-                    controlsList="nodownload"
-                    disablePictureInPicture
-                    onContextMenu={(e) => e.preventDefault()}
-                    className="w-full h-full object-contain"
-                  />
-                </div>
+                <CustomVideoPlayer
+                  src={previewResource.videoUrl || previewResource.fileUrl}
+                  title={previewResource.title}
+                  resourceId={previewResource.id}
+                  grade={previewResource.grade}
+                />
               ) : previewResource.resourceType === "audio" ? (
-                <div className="p-8 bg-slate-50 rounded-2xl border border-slate-200 text-center space-y-4">
-                  <Music className="h-10 w-10 text-amber-600 mx-auto" />
-                  <p className="font-bold text-slate-800 text-sm">{previewResource.fileName}</p>
-                  <audio
-                    src={previewResource.fileUrl}
-                    controls
-                    controlsList="nodownload"
-                    onContextMenu={(e) => e.preventDefault()}
-                    className="w-full max-w-md mx-auto"
-                  />
-                </div>
+                <CustomAudioPlayer
+                  src={previewResource.fileUrl}
+                  title={previewResource.title}
+                  resourceId={previewResource.id}
+                  grade={previewResource.grade}
+                />
               ) : previewResource.resourceType === "image" ? (
                 <div className="max-h-[65vh] w-full rounded-2xl overflow-hidden bg-slate-100 flex items-center justify-center p-2">
                   <img
