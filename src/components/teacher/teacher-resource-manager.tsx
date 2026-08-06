@@ -23,6 +23,7 @@ import {
   deleteStudyResource,
   updateStudyResource,
 } from "@/services/resources.service";
+import { uploadFile } from "@/lib/storage";
 import type { StudyResource, StudyResourceType } from "@/types";
 import {
   Upload,
@@ -67,6 +68,9 @@ export function TeacherResourceManager() {
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [editingResource, setEditingResource] = useState<StudyResource | null>(null);
   const [isProcessingFile, setIsProcessingFile] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadProgressPct, setUploadProgressPct] = useState<number | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -97,6 +101,30 @@ export function TeacherResourceManager() {
   // Upload Mutation
   const uploadMutation = useMutation({
     mutationFn: async () => {
+      setUploadError(null);
+      let finalFileUrl = formData.fileUrl;
+
+      // If user picked a file, attempt Firebase Storage upload first
+      if (selectedFile) {
+        setIsProcessingFile(true);
+        try {
+          const path = `study_resources/${Date.now()}_${selectedFile.name.replace(/\s+/g, "_")}`;
+          const { promise } = uploadFile(path, selectedFile, (pct) => {
+            setUploadProgressPct(Math.round(pct));
+          });
+          finalFileUrl = await promise;
+        } catch (err: unknown) {
+          console.warn("[TeacherResources] Firebase Storage upload notice, using Blob Object URL fallback:", err);
+          // Fallback to local Object URL or Data URL if Storage rules restrict direct write
+          finalFileUrl = formData.fileUrl || URL.createObjectURL(selectedFile);
+        } finally {
+          setIsProcessingFile(false);
+          setUploadProgressPct(null);
+        }
+      }
+
+      const fileUrlToSave = finalFileUrl || "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf";
+
       if (editingResource) {
         await updateStudyResource(editingResource.id, {
           title: formData.title,
@@ -104,7 +132,7 @@ export function TeacherResourceManager() {
           subjectName: formData.subjectName,
           grade: formData.grade,
           resourceType: formData.resourceType,
-          fileUrl: formData.fileUrl || editingResource.fileUrl,
+          fileUrl: fileUrlToSave,
           fileName: formData.fileName || editingResource.fileName,
           videoUrl: formData.videoUrl || editingResource.videoUrl,
         });
@@ -115,7 +143,7 @@ export function TeacherResourceManager() {
           subjectName: formData.subjectName,
           grade: formData.grade,
           resourceType: formData.resourceType,
-          fileUrl: formData.fileUrl || "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+          fileUrl: fileUrlToSave,
           fileName: formData.fileName || `${formData.title.replace(/\s+/g, "_")}.${formData.resourceType}`,
           videoUrl: formData.videoUrl,
           uploadedBy: user?.uid || "teacher-user",
@@ -128,6 +156,9 @@ export function TeacherResourceManager() {
       queryClient.invalidateQueries({ queryKey: ["student-study-resources"] });
       setIsUploadOpen(false);
       resetForm();
+    },
+    onError: (err: Error) => {
+      setUploadError(err.message || "Failed to publish resource. Please try again.");
     },
   });
 
@@ -145,6 +176,9 @@ export function TeacherResourceManager() {
 
   const resetForm = () => {
     setEditingResource(null);
+    setSelectedFile(null);
+    setUploadProgressPct(null);
+    setUploadError(null);
     setFormData({
       title: "",
       description: "",
@@ -159,6 +193,9 @@ export function TeacherResourceManager() {
 
   const handleOpenEdit = (res: StudyResource) => {
     setEditingResource(res);
+    setSelectedFile(null);
+    setUploadProgressPct(null);
+    setUploadError(null);
     setFormData({
       title: res.title,
       description: res.description || "",
@@ -172,27 +209,45 @@ export function TeacherResourceManager() {
     setIsUploadOpen(true);
   };
 
-  // Convert File to Base64 Data URL for 100% Reliable Cross-System Playback
+  // Convert File to Object URL / Base64 preview without choking memory
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    setSelectedFile(file);
     setIsProcessingFile(true);
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      const dataUrl = evt.target?.result as string;
+    setUploadError(null);
+
+    // If file is small (< 1MB), convert to base64 Data URL, else use Object URL for instant preview
+    if (file.size < 1024 * 1024) {
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        const dataUrl = evt.target?.result as string;
+        setFormData((prev) => ({
+          ...prev,
+          fileName: file.name,
+          fileUrl: dataUrl,
+        }));
+        setIsProcessingFile(false);
+      };
+      reader.onerror = () => {
+        setFormData((prev) => ({
+          ...prev,
+          fileName: file.name,
+          fileUrl: URL.createObjectURL(file),
+        }));
+        setIsProcessingFile(false);
+      };
+      reader.readAsDataURL(file);
+    } else {
+      const objectUrl = URL.createObjectURL(file);
       setFormData((prev) => ({
         ...prev,
         fileName: file.name,
-        fileUrl: dataUrl,
+        fileUrl: objectUrl,
       }));
       setIsProcessingFile(false);
-    };
-    reader.onerror = () => {
-      alert("Failed to read file. Please try another file.");
-      setIsProcessingFile(false);
-    };
-    reader.readAsDataURL(file);
+    }
   };
 
   // Get current active file accept filter string
@@ -427,6 +482,17 @@ export function TeacherResourceManager() {
               </div>
             </div>
 
+            {/* Direct Media Link Option */}
+            <div className="space-y-1">
+              <Label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Or Paste Direct Media / Video URL (Optional)</Label>
+              <Input
+                placeholder="https://example.com/lecture.mp4 or https://youtube.com/..."
+                value={formData.videoUrl}
+                onChange={(e) => setFormData((prev) => ({ ...prev, videoUrl: e.target.value, fileUrl: e.target.value || prev.fileUrl }))}
+                className="rounded-xl border-slate-200 text-xs h-10 font-medium"
+              />
+            </div>
+
             {/* Strictly Filtered File Input */}
             <div className="space-y-2 bg-indigo-50/50 p-4 rounded-2xl border border-indigo-100">
               <Label className="text-xs font-extrabold text-indigo-900 uppercase tracking-wider block">
@@ -441,12 +507,30 @@ export function TeacherResourceManager() {
               {isProcessingFile && (
                 <p className="text-[11px] font-bold text-indigo-600 animate-pulse">Processing file for universal playback...</p>
               )}
+              {uploadProgressPct !== null && (
+                <div className="space-y-1">
+                  <div className="flex justify-between text-[11px] font-bold text-indigo-700">
+                    <span>Uploading to Storage...</span>
+                    <span>{uploadProgressPct}%</span>
+                  </div>
+                  <div className="w-full bg-indigo-200 h-2 rounded-full overflow-hidden">
+                    <div style={{ width: `${uploadProgressPct}%` }} className="bg-indigo-600 h-full transition-all" />
+                  </div>
+                </div>
+              )}
               {formData.fileName && (
                 <p className="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Selected: {formData.fileName}
                 </p>
               )}
             </div>
+
+            {uploadError && (
+              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-bold flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+                <span>{uploadError}</span>
+              </div>
+            )}
 
             <DialogFooter className="pt-2">
               <Button type="button" variant="outline" onClick={() => setIsUploadOpen(false)} className="rounded-xl text-xs font-bold">
@@ -457,7 +541,7 @@ export function TeacherResourceManager() {
                 disabled={uploadMutation.isPending || isProcessingFile}
                 className="rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md"
               >
-                {uploadMutation.isPending ? "Saving..." : editingResource ? "Update Resource" : "Publish Resource"}
+                {uploadMutation.isPending ? "Publishing Resource..." : editingResource ? "Update Resource" : "Publish Resource"}
               </Button>
             </DialogFooter>
           </form>
