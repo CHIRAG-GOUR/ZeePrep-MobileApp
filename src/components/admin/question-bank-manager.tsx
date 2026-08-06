@@ -905,9 +905,22 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
                           <Badge className={`font-black text-[10px] uppercase py-0.5 px-2.5 rounded-full ${diffBadgeClass}`}>
                             {diffLabel}
                           </Badge>
+
+                          {/* AI Generated Badge (Teachers & SuperAdmin View Only) */}
+                          {q.isAiGenerated && (user?.role === "teacher" || user?.role === "superadmin" || user?.email?.includes("pa1") || user?.email?.includes("superadmin")) && (
+                            <Badge className="bg-indigo-50 text-indigo-700 border border-indigo-200 font-extrabold text-[10px] px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-xs">
+                              <Sparkles className="h-3 w-3 text-indigo-600 animate-pulse" /> AI Generated
+                            </Badge>
+                          )}
+
                           <span className="text-xs font-extrabold text-slate-800">{q.subjectId}</span>
                           <span className="text-slate-300">·</span>
                           <span className="text-xs text-slate-500 font-semibold">{q.chapterId} ({q.topicId})</span>
+                          {q.version && (
+                            <Badge variant="outline" className="text-[9px] font-bold text-slate-500 px-1.5 py-0">
+                              v{q.version}
+                            </Badge>
+                          )}
                         </div>
                       </div>
 

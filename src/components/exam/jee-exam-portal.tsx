@@ -11,7 +11,7 @@ import type { Exam, Question, AnswerRecord, QuestionPaletteState, QuestionTeleme
 import { ZeePrepLogo } from "@/components/shared/zeeprep-logo";
 import { cn } from "@/lib/utils";
 import {
-  Clock, ChevronLeft, ChevronRight, BookmarkPlus, RotateCcw, Send, AlertCircle, Maximize, Minimize,
+  Clock, ChevronLeft, ChevronRight, BookmarkPlus, RotateCcw, Send, AlertCircle, Maximize, Minimize, Loader2,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -932,7 +932,11 @@ export function JEEExamPortalPage() {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 my-2 font-mono text-xs space-y-1.5">
+          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 my-2 font-mono text-xs space-y-2">
+            <div className="flex justify-between border-b border-slate-200/60 pb-1.5">
+              <span className="text-slate-500 font-bold">Total Questions:</span>
+              <span className="font-extrabold text-slate-900">{questions.length}</span>
+            </div>
             <div className="flex justify-between">
               <span className="text-slate-500">Answered:</span>
               <span className="font-bold text-emerald-600">{answeredCount} Questions</span>
@@ -945,11 +949,16 @@ export function JEEExamPortalPage() {
               <span className="text-slate-500">Marked for Review:</span>
               <span className="font-bold text-purple-600">{markedReviewCount} Questions</span>
             </div>
+            <div className="flex justify-between border-t border-slate-200/60 pt-1.5 text-indigo-700 font-extrabold">
+              <span>Time Remaining:</span>
+              <span>{Math.floor(remainingSeconds / 60)}m {remainingSeconds % 60}s</span>
+            </div>
           </div>
 
           <DialogFooter className="flex gap-2">
             <Button
               variant="outline"
+              disabled={isSubmitting}
               onClick={() => setShowSubmitModal(false)}
               className="flex-1 rounded-2xl text-xs font-bold"
             >
@@ -958,9 +967,15 @@ export function JEEExamPortalPage() {
             <Button
               onClick={() => handleFinalSubmit(false)}
               disabled={isSubmitting}
-              className="flex-1 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-md"
+              className="flex-1 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-md gap-2"
             >
-              {isSubmitting ? "Submitting..." : "Yes, Submit Final Exam"}
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" /> Submitting...
+                </>
+              ) : (
+                "Yes, Submit Final Exam"
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>

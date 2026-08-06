@@ -226,6 +226,7 @@ export interface Question {
   usageCount?: number;
 
   status: "active" | "inactive" | "flagged";
+  version?: number;
   createdBy: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
