@@ -34,6 +34,8 @@ import {
   MessageSquare,
 } from "lucide-react";
 import { DoubtDiscussionBoard } from "@/components/shared/doubt-discussion-board";
+import { CustomVideoPlayer } from "@/components/media/custom-video-player";
+import { CustomAudioPlayer } from "@/components/media/custom-audio-player";
 
 export function ResourceBrowser() {
   const { user } = useAuthStore();
@@ -348,28 +350,19 @@ export function ResourceBrowser() {
             <div className="flex-1 overflow-y-auto py-4 flex flex-col md:flex-row gap-4 select-none">
               <div className="flex-1 transition-all w-full">
                 {activeViewerResource.resourceType === "video" ? (
-                  <div className="aspect-video w-full rounded-2xl overflow-hidden bg-black flex items-center justify-center shadow-md">
-                    <video
-                      src={activeViewerResource.fileUrl}
-                      controls
-                      controlsList="nodownload"
-                      disablePictureInPicture
-                      onContextMenu={(e) => e.preventDefault()}
-                      autoPlay
-                      className="w-full h-full object-contain"
-                    />
-                  </div>
+                  <CustomVideoPlayer
+                    src={activeViewerResource.fileUrl}
+                    title={activeViewerResource.title}
+                    resourceId={activeViewerResource.id}
+                    grade={activeViewerResource.grade}
+                  />
                 ) : (activeViewerResource.resourceType as string) === "audio" ? (
-                  <div className="p-8 bg-slate-50 rounded-2xl border border-slate-200 text-center space-y-4">
-                    <p className="font-bold text-slate-800 text-sm">{activeViewerResource.fileName}</p>
-                    <audio
-                      src={activeViewerResource.fileUrl}
-                      controls
-                      controlsList="nodownload"
-                      onContextMenu={(e) => e.preventDefault()}
-                      className="w-full max-w-md mx-auto"
-                    />
-                  </div>
+                  <CustomAudioPlayer
+                    src={activeViewerResource.fileUrl}
+                    title={activeViewerResource.title}
+                    resourceId={activeViewerResource.id}
+                    grade={activeViewerResource.grade}
+                  />
                 ) : activeViewerResource.resourceType === "image" ? (
                   <div className="w-full max-h-[500px] rounded-2xl overflow-hidden bg-slate-100 flex items-center justify-center p-4">
                     <img
