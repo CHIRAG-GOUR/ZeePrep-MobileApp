@@ -63,7 +63,7 @@ export default function CreateAssessmentPage() {
     level: "1",
     duration: 45,
     passingMarks: 40,
-    selectionMode: "random_balanced",
+    selectionMode: "manual",
     maxQuestions: 10,
     customTotalMarks: 100,
     selectedQuestionIds: [],

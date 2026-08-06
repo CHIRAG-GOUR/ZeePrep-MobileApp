@@ -1,5 +1,4 @@
 import { updateDocument, COLLECTIONS } from "@/lib/firestore";
-import type { Question } from "@/types";
 
 export interface QuestionAnalysisResult {
   questionId: string;
@@ -12,20 +11,21 @@ export interface QuestionAnalysisResult {
 
 /**
  * Analyzes questions after upload to enrich topic, chapter, concepts, and estimated time.
- * Operates safely — if API call fails or AI is disabled, sensible rule-based defaults are saved.
+ * AI is strictly an assistant — it NEVER modifies difficulty, question text, options, or correct answers.
  */
 export async function analyzeAndEnrichQuestions(
   questions: Array<{ id: string; questionText: string; difficulty: number; subjectId: string; chapterId?: string; topicId?: string }>
 ): Promise<void> {
   for (const q of questions) {
     try {
+      // AI is strictly limited to extracting helper tags/metadata and estimated solving time.
+      // AI MUST NEVER modify difficulty, questionText, options, or correctAnswer.
       const analysis = analyzeQuestionLocal(q);
       await updateDocument(COLLECTIONS.QUESTIONS, q.id, {
         topicId: q.topicId || analysis.topic,
         chapterId: q.chapterId || analysis.chapter,
-        difficulty: analysis.confirmedDifficulty,
-        concepts: analysis.conceptsTested,
-        estimatedTimeSecs: analysis.estimatedSolvingTimeSecs,
+        conceptsCovered: analysis.conceptsTested,
+        estimatedSolvingTimeSecs: analysis.estimatedSolvingTimeSecs,
         analyzedAt: new Date().toISOString(),
       });
     } catch (err) {
