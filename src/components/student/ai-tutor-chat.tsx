@@ -100,7 +100,6 @@ export function AiTutorChat() {
             disabled={isStreaming}
             className="shrink-0 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-indigo-50 hover:border-indigo-200 hover:text-indigo-700 transition-all"
           >
-            <Sparkles className="h-3 w-3 inline mr-1" />
             {chip.label}
           </motion.button>
         ))}

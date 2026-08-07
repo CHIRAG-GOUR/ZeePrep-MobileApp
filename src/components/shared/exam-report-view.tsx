@@ -375,7 +375,7 @@ export function ExamReportView({
               DEEP AI DIAGNOSTIC PROJECTION
             </Badge>
             <h3 className="text-xl sm:text-2xl font-black font-display text-white flex items-center gap-2">
-              <Sparkles className="h-6 w-6 text-amber-400" /> Projected Final Exam Score & Trajectory
+              Projected Final Exam Score & Trajectory
             </h3>
           </div>
           <div className="p-3 bg-amber-400/10 border border-amber-400/30 rounded-2xl text-center shrink-0">
@@ -550,7 +550,7 @@ export function ExamReportView({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="bg-white border border-slate-200 rounded-3xl p-6 space-y-3">
               <h3 className="font-extrabold text-base text-slate-900 font-display flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-amber-500" /> Executive AI Summary
+                Executive AI Summary
               </h3>
               <p className="text-xs text-slate-700 leading-relaxed">{summaryText}</p>
               <div className="pt-2 text-xs font-bold text-indigo-700">
