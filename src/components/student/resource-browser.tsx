@@ -351,7 +351,7 @@ export function ResourceBrowser() {
         </>
       )}
 
-      {/* Interactive Tool Viewer Modal + Gemini Expressive AI Tutor */}
+      {/* Interactive Tool Viewer Modal + Expressive AI Tutor */}
       {activeViewerResource && (
         <Dialog open={!!activeViewerResource} onOpenChange={handleCloseViewer}>
           <DialogContent className="bg-white border-slate-200 text-slate-900 rounded-3xl p-6 max-w-5xl max-h-[92vh] overflow-hidden flex flex-col">

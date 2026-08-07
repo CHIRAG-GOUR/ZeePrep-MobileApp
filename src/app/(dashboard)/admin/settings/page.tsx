@@ -68,7 +68,7 @@ export default function AdminSettingsPage() {
             <Settings className="h-8 w-8 text-amber-300" /> System Settings & Integrations
           </h1>
           <p className="text-sm text-purple-100 font-medium mt-1">
-            Manage global school header branding, SMTP email servers, Gemini 2.5 Flash AI model preferences, and Google Auth security.
+            Manage global school header branding, SMTP email servers, AI Engine preferences, and Google Auth security.
           </p>
         </div>
 
@@ -138,7 +138,7 @@ export default function AdminSettingsPage() {
                   AI Model & Question Generation Engine
                 </CardTitle>
                 <CardDescription className="text-xs text-slate-500">
-                  Powered by Gemini 2.5 Flash for ultra-fast solution parsing
+                  Powered by ZeePrep AI Engine for ultra-fast solution parsing
                 </CardDescription>
               </div>
             </div>
@@ -151,8 +151,8 @@ export default function AdminSettingsPage() {
                 onChange={(e) => setAiModel(e.target.value)}
                 className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 font-bold text-xs text-slate-800"
               >
-                <option value="gemini-2.5-flash">Gemini 2.5 Flash (Recommended - Sub-second Latency)</option>
-                <option value="gemini-2.5-pro">Gemini 2.5 Pro (Deep Diagnostic Reasoning)</option>
+                <option value="zeeprep-ai-v2">ZeePrep AI Engine v2 (Recommended - Sub-second Latency)</option>
+                <option value="zeeprep-ai-pro">ZeePrep AI Engine Pro (Deep Diagnostic Reasoning)</option>
               </select>
             </div>
             <div className="space-y-1.5">

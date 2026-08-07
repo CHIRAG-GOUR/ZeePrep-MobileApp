@@ -171,7 +171,7 @@ export function AIQuestionGeneratorModal({ isOpen, onClose, onSuccess }: AIQuest
               </div>
               <div>
                 <DialogTitle className="text-lg font-black text-slate-900">
-                  AI Question Bank Generator (Gemini 2.5 Flash)
+                  AI Question Bank Generator
                 </DialogTitle>
                 <DialogDescription className="text-xs text-slate-500">
                   Generate curriculum-aligned questions with manual review & selection before saving
@@ -415,7 +415,7 @@ export function AIQuestionGeneratorModal({ isOpen, onClose, onSuccess }: AIQuest
                           <div className="flex items-center gap-2">
                             <span className="text-xs font-black text-slate-800">Q{idx + 1}.</span>
                             <Badge className="bg-indigo-100 text-indigo-800 font-extrabold text-[10px] px-2 py-0.5 rounded-full">
-                              ✨ AI Generated
+                              AI Generated
                             </Badge>
                             <Badge className="bg-slate-100 text-slate-700 font-bold text-[10px] px-2 py-0.5 rounded-full">
                               Level {q.difficulty}

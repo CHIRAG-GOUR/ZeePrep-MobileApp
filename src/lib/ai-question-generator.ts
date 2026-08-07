@@ -83,7 +83,7 @@ function cleanQuestionText(text: string): string {
 }
 
 /**
- * AI Question Bank Generator Engine with Gemini 2.5 Flash API support.
+ * AI Question Bank Generator Engine with AI Engine API support.
  * Returns draft questions for Teacher Manual Review (Does NOT auto-save immediately to Firestore).
  */
 export async function generateAIQuestions(params: AIQuestionGenParams): Promise<Question[]> {
@@ -113,7 +113,7 @@ export async function generateAIQuestions(params: AIQuestionGenParams): Promise<
     `[AIQuestionGen] Generating ${count} questions for ${board} Class ${grade} ${subjectId} - Topics: "${primaryTopic}" (Level ${numericDifficulty})`
   );
 
-  // 1. Try calling Gemini 2.5 API route first for dynamic generation
+  // 1. Try calling AI Engine API route first for dynamic generation
   try {
     const res = await fetch("/api/ai/analyze", {
       method: "POST",

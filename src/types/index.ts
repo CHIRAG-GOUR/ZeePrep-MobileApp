@@ -650,7 +650,7 @@ export interface ClassAnalyticsSummary {
 }
 
 // ═════════════════════════════════════════════════════════════════════
-// AI PREDICTIONS (Gemini Output)
+// AI PREDICTIONS (ZeePrep AI Engine Output)
 // ═════════════════════════════════════════════════════════════════════
 
 export interface AIPrediction {

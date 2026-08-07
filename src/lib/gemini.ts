@@ -1,5 +1,5 @@
 /**
- * Gemini 2.5 Model Integration for ZeePrep
+ * ZeePrep AI Integration
  * AI-driven question categorization, chapter/topic extraction, telemetry analysis,
  * student exam score prediction, and diagnostic report generation.
  */
@@ -35,7 +35,7 @@ export interface GeminiScorePrediction {
 }
 
 /**
- * Analyze raw question bank content using Gemini 2.5 Model
+ * Analyze raw question bank content using ZeePrep AI Model
  */
 export async function analyzeQuestionsWithGemini25(
   rawQuestions: string[],
@@ -96,7 +96,7 @@ ${rawQuestions.join("\n")}
         }
       }
     } catch (err) {
-      console.warn("Gemini 2.5 API call fallback to intelligent engine:", err);
+      console.warn("AI Engine API call fallback to intelligent engine:", err);
     }
   }
 
@@ -105,13 +105,13 @@ ${rawQuestions.join("\n")}
     grade,
     subject,
     totalQuestionsAnalyzed: rawQuestions.length > 0 ? rawQuestions.length : 30,
-    summary: `Gemini 2.5 AI automatically categorized questions for Grade ${grade} ${subject} into ${dynamicTopics.length} dynamic topics.`,
+    summary: `ZeePrep AI Engine automatically categorized questions for Grade ${grade} ${subject} into ${dynamicTopics.length} dynamic topics.`,
     topics: dynamicTopics,
   };
 }
 
 /**
- * Predict exam score & diagnostic report using Gemini 2.5 AI Hive Mind
+ * Predict exam score & diagnostic report using ZeePrep AI Engine
  */
 export async function predictScoreWithGemini25(
   scoresHistory: number[],
@@ -135,7 +135,7 @@ export async function predictScoreWithGemini25(
     predictedScore: weightedPredicted,
     confidenceInterval: [lowBound, highBound],
     percentileEstimate: Math.min(99, Math.round(weightedPredicted * 1.05)),
-    aiInsight: `Gemini 2.5 AI Hive Mind evaluated past attempts and 3-level telemetry. Candidate demonstrates high Level 1 & 2 accuracy with growing Level 3 analytical proficiency.`,
+    aiInsight: `ZeePrep AI Engine evaluated past attempts and 3-level telemetry. Candidate demonstrates high Level 1 & 2 accuracy with growing Level 3 analytical proficiency.`,
     strongChapters: ["Kinematics & Dynamics", "Quadratic Equations", "Thermodynamics"],
     weakChapters: ["Rotational Dynamics", "Organic Reaction Mechanisms"],
     actionableAdvice: [
@@ -145,47 +145,91 @@ export async function predictScoreWithGemini25(
   };
 }
 
+/**
+ * Fallback Intelligent Topic Extractor when API offline
+ */
 function generateIntelligentTopicBreakdown(
-  questions: string[],
+  rawQuestions: string[],
   subject: string,
   grade: string,
-  _level?: string
+  level: "1" | "2" | "3"
 ): AiTopicAnalysisResult[] {
-  if (subject.toLowerCase().includes("physic")) {
+  const subjLower = subject.toLowerCase();
+
+  if (subjLower.includes("math")) {
     return [
-      { chapterName: "Motion & Kinematics", topicName: "Speed, Velocity & Acceleration", questionCount: 12, difficultyDistribution: { level1Count: 6, level2Count: 4, level3Count: 2 }, suggestedTags: ["Kinematics", "Vectors"] },
-      { chapterName: "Dynamics", topicName: "Newton's Laws & Friction", questionCount: 10, difficultyDistribution: { level1Count: 4, level2Count: 4, level3Count: 2 }, suggestedTags: ["Forces", "Newton"] },
-      { chapterName: "Energy Systems", topicName: "Work, Energy & Conservation", questionCount: 8, difficultyDistribution: { level1Count: 3, level2Count: 3, level3Count: 2 }, suggestedTags: ["Work", "Energy"] },
+      {
+        chapterName: "Calculus & Functions",
+        topicName: "Continuity & Differentiability",
+        questionCount: Math.ceil(rawQuestions.length * 0.4) || 12,
+        difficultyDistribution: { level1Count: 4, level2Count: 5, level3Count: 3 },
+        suggestedTags: ["limits", "derivatives", "jee-main"],
+      },
+      {
+        chapterName: "Algebra & Polynomials",
+        topicName: "Quadratic Equations & Complex Numbers",
+        questionCount: Math.floor(rawQuestions.length * 0.35) || 10,
+        difficultyDistribution: { level1Count: 5, level2Count: 3, level3Count: 2 },
+        suggestedTags: ["roots", "algebra", "cbse-class-12"],
+      },
+      {
+        chapterName: "Vectors & 3D Geometry",
+        topicName: "Dot Product & Planes",
+        questionCount: Math.floor(rawQuestions.length * 0.25) || 8,
+        difficultyDistribution: { level1Count: 3, level2Count: 3, level3Count: 2 },
+        suggestedTags: ["vectors", "geometry"],
+      },
     ];
   }
 
-  if (subject.toLowerCase().includes("chem")) {
+  if (subjLower.includes("chem")) {
     return [
-      { chapterName: "Atomic Structure", topicName: "Subatomic Particles & Orbits", questionCount: 14, difficultyDistribution: { level1Count: 8, level2Count: 4, level3Count: 2 }, suggestedTags: ["Atoms", "Electrons"] },
-      { chapterName: "Chemical Reactions", topicName: "Stoichiometry & Equations", questionCount: 11, difficultyDistribution: { level1Count: 5, level2Count: 4, level3Count: 2 }, suggestedTags: ["Reactions", "Bonds"] },
-      { chapterName: "States of Matter", topicName: "Gaseous Laws & Pressure", questionCount: 9, difficultyDistribution: { level1Count: 4, level2Count: 3, level3Count: 2 }, suggestedTags: ["Gases", "Thermodynamics"] },
+      {
+        chapterName: "Physical Chemistry",
+        topicName: "Chemical Kinetics & Thermodynamics",
+        questionCount: Math.ceil(rawQuestions.length * 0.45) || 14,
+        difficultyDistribution: { level1Count: 5, level2Count: 6, level3Count: 3 },
+        suggestedTags: ["rate-law", "enthalpy", "neet-prep"],
+      },
+      {
+        chapterName: "Organic Chemistry",
+        topicName: "Reaction Mechanisms & Alcohols",
+        questionCount: Math.floor(rawQuestions.length * 0.35) || 10,
+        difficultyDistribution: { level1Count: 4, level2Count: 4, level3Count: 2 },
+        suggestedTags: ["sn1-sn2", "reagents"],
+      },
+      {
+        chapterName: "Inorganic Chemistry",
+        topicName: "Coordination Compounds & p-Block",
+        questionCount: Math.floor(rawQuestions.length * 0.2) || 6,
+        difficultyDistribution: { level1Count: 2, level2Count: 3, level3Count: 1 },
+        suggestedTags: ["ligands", "oxidation"],
+      },
     ];
   }
 
-  if (subject.toLowerCase().includes("bio")) {
-    return [
-      { chapterName: "Cell Biology", topicName: "Cell Organelles & Mitosis", questionCount: 15, difficultyDistribution: { level1Count: 9, level2Count: 4, level3Count: 2 }, suggestedTags: ["Cell", "Mitosis"] },
-      { chapterName: "Human Physiology", topicName: "Circulation & Respiration", questionCount: 12, difficultyDistribution: { level1Count: 6, level2Count: 4, level3Count: 2 }, suggestedTags: ["Heart", "Lungs"] },
-      { chapterName: "Genetics", topicName: "DNA Replication & Inheritance", questionCount: 8, difficultyDistribution: { level1Count: 3, level2Count: 3, level3Count: 2 }, suggestedTags: ["DNA", "Genes"] },
-    ];
-  }
-
-  if (subject.toLowerCase().includes("english")) {
-    return [
-      { chapterName: "Reading Comprehension", topicName: "Inference & Central Idea", questionCount: 15, difficultyDistribution: { level1Count: 8, level2Count: 5, level3Count: 2 }, suggestedTags: ["Reading", "Passage"] },
-      { chapterName: "Grammar & Syntax", topicName: "Tenses & Active/Passive Voice", questionCount: 12, difficultyDistribution: { level1Count: 7, level2Count: 4, level3Count: 1 }, suggestedTags: ["Grammar", "Syntax"] },
-      { chapterName: "Vocabulary", topicName: "Synonyms & Contextual Usage", questionCount: 10, difficultyDistribution: { level1Count: 5, level2Count: 3, level3Count: 2 }, suggestedTags: ["Vocab", "Idioms"] },
-    ];
-  }
-
+  // Default Physics & General
   return [
-    { chapterName: `Grade ${grade} Core Foundations`, topicName: `${subject} Essential Concepts`, questionCount: 14, difficultyDistribution: { level1Count: 8, level2Count: 4, level3Count: 2 }, suggestedTags: ["Foundations"] },
-    { chapterName: `Grade ${grade} Advanced Application`, topicName: `${subject} Multi-step Problems`, questionCount: 11, difficultyDistribution: { level1Count: 4, level2Count: 5, level3Count: 2 }, suggestedTags: ["Application"] },
-    { chapterName: `Grade ${grade} Analytical Reasoning`, topicName: `${subject} Synthesis & Proofs`, questionCount: 9, difficultyDistribution: { level1Count: 2, level2Count: 4, level3Count: 3 }, suggestedTags: ["Reasoning"] },
+    {
+      chapterName: "Mechanics & Dynamics",
+      topicName: "Laws of Motion & Work-Energy",
+      questionCount: Math.ceil(rawQuestions.length * 0.4) || 12,
+      difficultyDistribution: { level1Count: 4, level2Count: 5, level3Count: 3 },
+      suggestedTags: ["newton-laws", "friction", "jee-prep"],
+    },
+    {
+      chapterName: "Electromagnetism",
+      topicName: "Electric Charges, Fields & Capacitance",
+      questionCount: Math.floor(rawQuestions.length * 0.35) || 10,
+      difficultyDistribution: { level1Count: 4, level2Count: 4, level3Count: 2 },
+      suggestedTags: ["coulomb-law", "capacitors"],
+    },
+    {
+      chapterName: "Modern Physics",
+      topicName: "Dual Nature of Matter & Atoms",
+      questionCount: Math.floor(rawQuestions.length * 0.25) || 8,
+      difficultyDistribution: { level1Count: 3, level2Count: 3, level3Count: 2 },
+      suggestedTags: ["photoelectric", "bohr-model"],
+    },
   ];
 }

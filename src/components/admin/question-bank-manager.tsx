@@ -909,7 +909,7 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
                           {/* AI Generated Badge (Teachers & SuperAdmin View Only) */}
                           {q.isAiGenerated && (user?.role === "teacher" || user?.role === "superadmin" || user?.email?.includes("pa1") || user?.email?.includes("superadmin")) && (
                             <Badge className="bg-indigo-50 text-indigo-700 border border-indigo-200 font-extrabold text-[10px] px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-xs">
-                              <Sparkles className="h-3 w-3 text-indigo-600 animate-pulse" /> AI Generated
+                              AI Generated
                             </Badge>
                           )}
 
