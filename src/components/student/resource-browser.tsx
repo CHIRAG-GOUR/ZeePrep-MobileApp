@@ -212,7 +212,7 @@ export function ResourceBrowser() {
                 <p className="text-white/80 text-xs mt-1 max-w-xl font-medium">
                   {isSuperAdmin
                     ? "Super Admin elevated access active: Browsing all learning resources across Grades 6 through 12."
-                    : `Access textbooks, Excel calculators, video lectures, and revision guides curated specifically for Grade ${studentGrade}.`}
+                    : `Access textbooks, revision documents, video lectures, and study guides curated specifically for Grade ${studentGrade}.`}
                 </p>
               </div>
 
@@ -254,7 +254,7 @@ export function ResourceBrowser() {
               </button>
               {[
                 { type: "pdf", label: "PDFs" },
-                { type: "excel", label: "Excel Sheets" },
+                { type: "word", label: "Word Docs" },
                 { type: "video", label: "Video Lectures" },
                 { type: "image", label: "Images" },
               ].map((t) => (

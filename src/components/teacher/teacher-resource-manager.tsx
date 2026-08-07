@@ -62,7 +62,6 @@ const RESOURCE_TYPES: { type: StudyResourceType; label: string; accept: string }
   { type: "audio", label: "Audio", accept: "audio/*" },
   { type: "pdf", label: "PDF", accept: ".pdf" },
   { type: "image", label: "Image", accept: "image/*" },
-  { type: "excel", label: "Excel", accept: ".xlsx,.xls,.csv" },
   { type: "word", label: "Word", accept: ".doc,.docx" },
   { type: "text", label: "Text", accept: ".txt,.md" },
 ];
@@ -311,7 +310,7 @@ export function TeacherResourceManager() {
             Class Study Resources (LMS)
           </h1>
           <p className="text-sm font-semibold text-slate-500 mt-1">
-            Upload and stream videos, audios, PDFs, Excels, and docs with in-browser viewing and anti-download protection.
+            Upload and stream videos, audios, PDFs, Word documents, and text files with in-browser viewing and anti-download protection.
           </p>
         </div>
 
