@@ -171,7 +171,7 @@ export function TeacherResourceManager() {
           fileName: formData.fileName || editingResource.fileName,
           mimeType: selectedFile?.type || editingResource.mimeType,
           fileSize: selectedFile?.size || editingResource.fileSize,
-          videoUrl: formData.videoUrl || (formData.resourceType === "video" ? finalFileUrl : editingResource.videoUrl),
+          videoUrl: formData.videoUrl || (formData.resourceType === "video" ? finalFileUrl : (editingResource?.videoUrl || "")),
         }, user?.uid, user?.role);
       } else {
         await uploadStudyResource({
@@ -188,7 +188,7 @@ export function TeacherResourceManager() {
           fileName: formData.fileName || `${formData.title.replace(/\s+/g, "_")}.${formData.resourceType}`,
           mimeType: selectedFile?.type || "",
           fileSize: selectedFile?.size || 0,
-          videoUrl: formData.videoUrl || (formData.resourceType === "video" ? finalFileUrl : undefined),
+          videoUrl: formData.videoUrl || (formData.resourceType === "video" ? finalFileUrl : ""),
           uploadedBy: user?.uid || "teacher-user",
           uploaderName: user?.name || "Teacher",
           institutionId: user?.schoolName || "",

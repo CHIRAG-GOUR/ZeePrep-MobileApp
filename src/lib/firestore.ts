@@ -77,6 +77,22 @@ export async function getDocument<T>(
 /**
  * Create or merge a document with the given ID.
  */
+function sanitizeFirestoreData<T extends DocumentData>(data: T): T {
+  if (!data || typeof data !== "object") return data;
+  const clean: any = Array.isArray(data) ? [] : {};
+  for (const key of Object.keys(data)) {
+    const value = data[key];
+    if (value !== undefined) {
+      if (value !== null && typeof value === "object" && !(value instanceof Timestamp)) {
+        clean[key] = sanitizeFirestoreData(value);
+      } else {
+        clean[key] = value;
+      }
+    }
+  }
+  return clean;
+}
+
 export async function setDocument(
   collectionName: string,
   docId: string,
@@ -84,10 +100,11 @@ export async function setDocument(
 ): Promise<void> {
   return safeAsync(async () => {
     const docRef = doc(db, collectionName, docId);
-    await setDoc(docRef, {
+    const cleanData = sanitizeFirestoreData({
       ...data,
       updatedAt: Timestamp.now(),
-    }, { merge: true });
+    });
+    await setDoc(docRef, cleanData, { merge: true });
   }, { action: "setDocument", collection: collectionName, docId });
 }
 
@@ -101,10 +118,11 @@ export async function updateDocument(
 ): Promise<void> {
   return safeAsync(async () => {
     const docRef = doc(db, collectionName, docId);
-    await updateDoc(docRef, {
+    const cleanData = sanitizeFirestoreData({
       ...data,
       updatedAt: Timestamp.now(),
     });
+    await updateDoc(docRef, cleanData);
   }, { action: "updateDocument", collection: collectionName, docId });
 }
 

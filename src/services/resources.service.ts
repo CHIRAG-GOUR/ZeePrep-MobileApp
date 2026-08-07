@@ -64,7 +64,7 @@ export async function uploadStudyResource(data: {
     fileName: data.fileName,
     fileSize: data.fileSize || 0,
     mimeType: data.mimeType || "",
-    videoUrl: data.videoUrl || (data.resourceType === "video" ? data.fileUrl : undefined),
+    videoUrl: data.videoUrl || (data.resourceType === "video" ? data.fileUrl : ""),
     uploadedBy: data.uploadedBy,
     uploaderName: data.uploaderName || "Teacher",
     institutionId: data.institutionId || "",
