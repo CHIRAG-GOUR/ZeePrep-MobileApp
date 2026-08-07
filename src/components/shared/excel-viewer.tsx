@@ -5,7 +5,7 @@ import * as XLSX from "xlsx";
 import { Table, FileSpreadsheet, Search, Loader2, AlertCircle, RefreshCw, Layers } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { downloadStorageBlob } from "@/lib/storage";
 
 interface ExcelViewerProps {
   fileUrl: string;
@@ -24,11 +24,10 @@ export function ExcelViewer({ fileUrl, title }: ExcelViewerProps) {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(fileUrl);
-      if (!response.ok) {
-        throw new Error(`Failed to fetch file (Status ${response.status})`);
-      }
-      const arrayBuffer = await response.arrayBuffer();
+      // Download raw Blob via Firebase Storage SDK (bypasses browser CORS policy)
+      const blob = await downloadStorageBlob(fileUrl);
+      const arrayBuffer = await blob.arrayBuffer();
+
       const workbook = XLSX.read(arrayBuffer, { type: "array" });
 
       if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
@@ -85,7 +84,7 @@ export function ExcelViewer({ fileUrl, title }: ExcelViewerProps) {
           <p className="text-xs text-red-600 mt-1">{error}</p>
         </div>
         <div className="flex gap-2 mt-2">
-          <Button onClick={loadExcelFile} variant="outline" className="h-9 px-4 text-xs font-bold gap-1.5 rounded-xl border-red-200 text-red-700 hover:bg-red-100">
+          <Button onClick={loadExcelFile} variant="outline" className="h-9 px-4 text-xs font-bold gap-1.5 rounded-xl border-red-200 text-red-700 hover:bg-red-100 cursor-pointer">
             <RefreshCw className="h-3.5 w-3.5" /> Retry Loading
           </Button>
           <a
@@ -124,11 +123,11 @@ export function ExcelViewer({ fileUrl, title }: ExcelViewerProps) {
   });
 
   return (
-    <div className="w-full h-[520px] rounded-2xl border border-slate-200 bg-white flex flex-col overflow-hidden shadow-xs">
+    <div className="w-full h-[520px] rounded-2xl border border-slate-200 bg-white flex flex-col overflow-hidden shadow-xs select-text">
       {/* Top Toolbar */}
       <div className="p-3.5 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold">
+          <div className="h-8 w-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold shadow-xs">
             <FileSpreadsheet className="h-4 w-4" />
           </div>
           <div>
@@ -163,7 +162,7 @@ export function ExcelViewer({ fileUrl, title }: ExcelViewerProps) {
             <button
               key={sheetName}
               onClick={() => setActiveSheet(sheetName)}
-              className={`px-3 py-1 text-[11px] font-bold rounded-lg transition-all ${
+              className={`px-3 py-1 text-[11px] font-bold rounded-lg transition-all cursor-pointer ${
                 activeSheet === sheetName
                   ? "bg-emerald-600 text-white shadow-xs"
                   : "bg-white text-slate-700 hover:bg-slate-200 border border-slate-200"
