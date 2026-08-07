@@ -18,7 +18,7 @@ import { auth } from "./firebase";
 import { getDocument, setDocument, queryDocuments, COLLECTIONS, where } from "./firestore";
 import { Timestamp } from "firebase/firestore";
 import { safeAsync, AppError, ErrorCode, extractFirebaseCode } from "./errors";
-import type { User, UserRole } from "@/types";
+import type { User, UserRole, Invitation } from "@/types";
 
 export async function configureAuthPersistence(rememberMe: boolean = true): Promise<void> {
   const persistence = rememberMe ? browserLocalPersistence : browserSessionPersistence;
@@ -35,19 +35,109 @@ export async function signIn(
 ): Promise<User> {
   return safeAsync(async () => {
     let credential;
-    const lowerEmail = email.toLowerCase().trim();
+    const cleanInput = email.toLowerCase().trim();
+    const rawInput = email.trim();
 
     try {
-      credential = await signInWithEmailAndPassword(auth, lowerEmail, password);
+      // 1. Try standard Firebase Auth sign in with email/ID
+      credential = await signInWithEmailAndPassword(auth, cleanInput, password);
     } catch (authErr: unknown) {
       const errCode = (authErr as { code?: string })?.code;
-      if (
-        (errCode === "auth/user-not-found" || errCode === "auth/invalid-credential") &&
-        (lowerEmail === "tech@skillizee.io" || lowerEmail === "pa1@skillizee.io")
-      ) {
+
+      // 2. If Auth fails, check if an invitation exists for this Email, Initial User ID, or Employee ID
+      if (errCode === "auth/user-not-found" || errCode === "auth/invalid-credential") {
+        let matchingInv: Invitation | null = null;
+
         try {
-          credential = await createUserWithEmailAndPassword(auth, lowerEmail, password);
-        } catch {
+          // Query invitations by email
+          const invsByEmail = await queryDocuments<Invitation>(COLLECTIONS.INVITATIONS, [
+            where("email", "==", cleanInput),
+          ]);
+          if (invsByEmail.length > 0) {
+            matchingInv = invsByEmail[0];
+          } else {
+            // Query invitations by initialUserId
+            const invsById = await queryDocuments<Invitation>(COLLECTIONS.INVITATIONS, [
+              where("initialUserId", "==", rawInput),
+            ]);
+            if (invsById.length > 0) {
+              matchingInv = invsById[0];
+            } else {
+              // Query invitations by employeeId
+              const invsByEmp = await queryDocuments<Invitation>(COLLECTIONS.INVITATIONS, [
+                where("employeeId", "==", rawInput),
+              ]);
+              if (invsByEmp.length > 0) matchingInv = invsByEmp[0];
+            }
+          }
+        } catch (invErr) {
+          console.warn("[Auth] Invitation query error:", invErr);
+        }
+
+        if (matchingInv) {
+          const invEmail = matchingInv.email.toLowerCase().trim();
+          const expectedPass = matchingInv.initialPassword;
+          const isPassMatch = expectedPass ? password === expectedPass : password.length >= 6;
+
+          if (isPassMatch) {
+            // Create Firebase Auth account for invited user
+            try {
+              credential = await createUserWithEmailAndPassword(auth, invEmail, password);
+            } catch (createErr: any) {
+              if (createErr?.code === "auth/email-already-in-use") {
+                try {
+                  credential = await signInWithEmailAndPassword(auth, invEmail, password);
+                } catch {
+                  throw authErr;
+                }
+              } else {
+                throw authErr;
+              }
+            }
+
+            // Create user profile in Firestore
+            let userProfile = await getDocument<User>(COLLECTIONS.USERS, credential.user.uid);
+            if (!userProfile) {
+              userProfile = {
+                uid: credential.user.uid,
+                name: matchingInv.name,
+                email: invEmail,
+                role: matchingInv.role,
+                status: "active",
+                schoolName: matchingInv.schoolName || "Cambridge Court World School",
+                phone: matchingInv.phone || "",
+                grade: matchingInv.grade || "6",
+                classIds: matchingInv.assignedClasses || [`class-${matchingInv.grade || "6"}`],
+                subjectIds: matchingInv.assignedSubjects || [],
+                employeeId: matchingInv.employeeId || matchingInv.initialUserId || "",
+                createdAt: Timestamp.now(),
+                updatedAt: Timestamp.now(),
+                lastLoginAt: Timestamp.now(),
+              };
+              await setDocument(COLLECTIONS.USERS, credential.user.uid, userProfile);
+            }
+
+            // Mark invitation as accepted
+            try {
+              await setDocument(COLLECTIONS.INVITATIONS, matchingInv.token, {
+                status: "accepted",
+                acceptedAt: Timestamp.now(),
+                used: true,
+              });
+            } catch {}
+
+            return userProfile as User;
+          }
+        }
+
+        // Special exception for seed SuperAdmins
+        if (cleanInput === "tech@skillizee.io" || cleanInput === "pa1@skillizee.io") {
+          try {
+            credential = await createUserWithEmailAndPassword(auth, cleanInput, password);
+          } catch {
+            throw authErr;
+          }
+        } else {
           throw authErr;
         }
       } else {
@@ -58,7 +148,7 @@ export async function signIn(
     let profile = await getDocument<User>(COLLECTIONS.USERS, credential.user.uid);
 
     if (!profile) {
-      const isSuperAdmin = lowerEmail === "tech@skillizee.io" || lowerEmail === "pa1@skillizee.io";
+      const isSuperAdmin = cleanInput === "tech@skillizee.io" || cleanInput === "pa1@skillizee.io";
 
       if (!isSuperAdmin) {
         throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS, null, {
@@ -68,8 +158,8 @@ export async function signIn(
 
       profile = {
         uid: credential.user.uid,
-        name: lowerEmail === "tech@skillizee.io" ? "Tech SuperAdmin" : "SuperAdmin PA1",
-        email: lowerEmail,
+        name: cleanInput === "tech@skillizee.io" ? "Tech SuperAdmin" : "SuperAdmin PA1",
+        email: cleanInput,
         role: "superadmin",
         status: "active",
         schoolName: "Cambridge Court Group Of Schools",

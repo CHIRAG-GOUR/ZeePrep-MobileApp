@@ -134,6 +134,8 @@ export interface User {
   avatarUrl?: string;
   phone?: string;
   classIds: string[];
+  subjectIds?: string[];
+  employeeId?: string;
   grade?: string;
   stream?: string;
   schoolName?: string;

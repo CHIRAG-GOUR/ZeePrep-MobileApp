@@ -104,11 +104,11 @@ export function LoginForm() {
         <div>
           <Input
             id="email"
-            type="email"
-            placeholder="Email address"
+            type="text"
+            placeholder="Email Address or User ID (e.g. TCH-2026-X89K)"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-4 py-3 h-12 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600"
+            className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-4 py-3 h-12 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600 font-medium"
             required
           />
         </div>
