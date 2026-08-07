@@ -63,12 +63,24 @@ export function ResourceBrowser() {
   const [activeSessionSeconds, setActiveSessionSeconds] = useState<number>(0);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Fetch Resources with Super Admin Exception Access
+  const studentBoard = (user as unknown as Record<string, string>)?.board || "CBSE";
+  const studentSection = (user as unknown as Record<string, string>)?.section || "All";
+  const studentStream = user?.stream || (user as unknown as Record<string, string>)?.stream || "All";
+
+  // Fetch Resources with Super Admin Exception Access & Strict Assignment Filtering
   const { data: resources = [], isLoading } = useQuery<StudyResource[]>({
-    queryKey: ["student-study-resources", studentGrade, selectedGradeFilter, isSuperAdmin],
+    queryKey: ["student-study-resources", studentGrade, selectedGradeFilter, studentBoard, studentSection, studentStream, isSuperAdmin],
     queryFn: async () => {
       const targetGrade = isSuperAdmin ? selectedGradeFilter : studentGrade;
-      return await getStudentStudyResources(targetGrade, isSuperAdmin);
+      return await getStudentStudyResources(
+        {
+          grade: targetGrade,
+          board: studentBoard,
+          section: studentSection,
+          stream: studentStream,
+        },
+        isSuperAdmin
+      );
     },
   });
 

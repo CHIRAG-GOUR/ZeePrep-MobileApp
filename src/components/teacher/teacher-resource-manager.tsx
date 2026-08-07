@@ -19,6 +19,8 @@ import {
 import { useAuthStore } from "@/stores/auth-store";
 import {
   getAllStudyResources,
+  getTeacherStudyResources,
+  getAdminStudyResources,
   uploadStudyResource,
   deleteStudyResource,
   updateStudyResource,
@@ -85,17 +87,32 @@ export function TeacherResourceManager() {
     description: "",
     subjectName: "Science",
     grade: "6",
+    board: "CBSE",
+    section: "All",
+    stream: "All",
     resourceType: "video" as StudyResourceType,
     fileUrl: "",
     fileName: "",
     videoUrl: "",
   });
 
-  // Fetch All Resources
+  // Fetch Resources according to user role:
+  // - Superadmin: All resources
+  // - Admin: Institution resources
+  // - Teacher: ONLY their own uploaded resources (uploadedBy === user.uid)
   const { data: resources = [], isLoading } = useQuery<StudyResource[]>({
-    queryKey: ["teacher-study-resources"],
+    queryKey: ["teacher-study-resources", user?.uid, user?.role],
     queryFn: async () => {
-      return await getAllStudyResources();
+      if (user?.role === "superadmin") {
+        return await getAllStudyResources();
+      }
+      if (user?.role === "admin") {
+        return await getAdminStudyResources(user.schoolName || user.uid);
+      }
+      if (user?.uid) {
+        return await getTeacherStudyResources(user.uid);
+      }
+      return [];
     },
   });
 
@@ -145,6 +162,9 @@ export function TeacherResourceManager() {
           description: formData.description,
           subjectName: formData.subjectName,
           grade: formData.grade,
+          board: formData.board,
+          section: formData.section,
+          stream: formData.stream,
           resourceType: formData.resourceType,
           fileUrl: finalFileUrl,
           storagePath: storagePath || editingResource.storagePath,
@@ -152,13 +172,16 @@ export function TeacherResourceManager() {
           mimeType: selectedFile?.type || editingResource.mimeType,
           fileSize: selectedFile?.size || editingResource.fileSize,
           videoUrl: formData.videoUrl || (formData.resourceType === "video" ? finalFileUrl : editingResource.videoUrl),
-        });
+        }, user?.uid, user?.role);
       } else {
         await uploadStudyResource({
           title: formData.title,
           description: formData.description,
           subjectName: formData.subjectName,
           grade: formData.grade,
+          board: formData.board,
+          section: formData.section,
+          stream: formData.stream,
           resourceType: formData.resourceType,
           fileUrl: finalFileUrl,
           storagePath,
@@ -168,11 +191,13 @@ export function TeacherResourceManager() {
           videoUrl: formData.videoUrl || (formData.resourceType === "video" ? finalFileUrl : undefined),
           uploadedBy: user?.uid || "teacher-user",
           uploaderName: user?.name || "Teacher",
+          institutionId: user?.schoolName || "",
         });
       }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["teacher-study-resources"] });
+      queryClient.invalidateQueries({ queryKey: ["student-study-resources"] });
       setIsUploadOpen(false);
       resetForm();
     },
@@ -184,7 +209,7 @@ export function TeacherResourceManager() {
   // Delete Mutation
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      await deleteStudyResource(id);
+      await deleteStudyResource(id, user?.uid, user?.role);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["teacher-study-resources"] });
@@ -205,6 +230,9 @@ export function TeacherResourceManager() {
       description: "",
       subjectName: "Science",
       grade: "6",
+      board: "CBSE",
+      section: "All",
+      stream: "All",
       resourceType: "video",
       fileUrl: "",
       fileName: "",
@@ -224,6 +252,9 @@ export function TeacherResourceManager() {
       description: res.description || "",
       subjectName: res.subjectName || "Science",
       grade: res.grade,
+      board: res.board || "CBSE",
+      section: res.section || "All",
+      stream: res.stream || "All",
       resourceType: res.resourceType,
       fileUrl: res.fileUrl,
       fileName: res.fileName,

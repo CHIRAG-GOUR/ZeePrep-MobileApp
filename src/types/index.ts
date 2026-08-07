@@ -51,6 +51,10 @@ export interface StudyResource {
   subjectId?: string;
   subjectName?: string;
   grade: string; // Target grade: "6", "7", "8", "9", "10", "11", "12"
+  board?: string; // Board: "CBSE", "ICSE", "State", "All"
+  section?: string; // Section: "A", "B", "C", "All"
+  stream?: string; // Stream for 11-12: "Science", "Commerce", "Arts", "All"
+  status?: "active" | "archived";
   classIds?: string[];
   resourceType: StudyResourceType;
   fileUrl: string; // Firebase Storage HTTPS download URL
@@ -59,8 +63,10 @@ export interface StudyResource {
   fileSize?: number;
   mimeType?: string;
   videoUrl?: string;
-  uploadedBy: string;
+  uploadedBy: string; // Teacher UID
   uploaderName: string;
+  institutionId?: string;
+  version?: number;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }

@@ -510,6 +510,23 @@ export async function saveTestResult(
     // Overwrite Authoritative Report Document (Key = `${studentId}_${examId}`)
     await setDocument(COLLECTIONS.REPORTS, docId, reportDoc);
 
+    // Save/Update Deterministic Exam Attempt Record (Overwrites in-progress draft)
+    await setDocument(COLLECTIONS.EXAM_ATTEMPTS, docId, {
+      id: docId,
+      examId,
+      studentId,
+      score: studentEarnedScore,
+      totalMarks: configuredExamTotalMarks,
+      accuracy,
+      correctCount,
+      incorrectCount,
+      skippedCount,
+      totalTimeMs: totalTimeSpentSecs * 1000,
+      status: "completed",
+      completedAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
+    });
+
     // Automatically update 3-Level Overall Progress Report
     await checkAndGenerateOverallReport(studentId);
 

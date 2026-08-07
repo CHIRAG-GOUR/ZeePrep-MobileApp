@@ -7,11 +7,20 @@ import {
   orderBy,
   updateDocument,
   Timestamp,
+  getDocument,
 } from "@/lib/firestore";
 import type { StudyResource, StudentResourceViewLog, StudyResourceType } from "@/types";
 
-// No seed resources — all resources come from Firestore via Firebase Storage
+// No seed resources — all resources come from Firebase Storage + Firestore
 export const SEED_RESOURCES: StudyResource[] = [];
+
+export interface StudentResourceFilterOptions {
+  grade: string;
+  board?: string;
+  section?: string;
+  stream?: string; // Science | Commerce | Arts
+  subjectName?: string;
+}
 
 /**
  * Upload a new study resource (Teacher action)
@@ -22,6 +31,9 @@ export async function uploadStudyResource(data: {
   description?: string;
   subjectName?: string;
   grade: string;
+  board?: string;
+  section?: string;
+  stream?: string;
   resourceType: StudyResourceType;
   fileUrl: string; // Firebase Storage HTTPS download URL
   storagePath: string; // Firebase Storage path
@@ -31,6 +43,7 @@ export async function uploadStudyResource(data: {
   videoUrl?: string;
   uploadedBy: string;
   uploaderName: string;
+  institutionId?: string;
 }): Promise<string> {
   const resourceId = `res-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
   const now = Timestamp.now();
@@ -41,6 +54,10 @@ export async function uploadStudyResource(data: {
     description: data.description || "",
     subjectName: data.subjectName || "General",
     grade: String(data.grade),
+    board: data.board || "All",
+    section: data.section || "All",
+    stream: data.stream || "All",
+    status: "active",
     resourceType: data.resourceType,
     fileUrl: data.fileUrl,
     storagePath: data.storagePath,
@@ -50,13 +67,15 @@ export async function uploadStudyResource(data: {
     videoUrl: data.videoUrl || (data.resourceType === "video" ? data.fileUrl : undefined),
     uploadedBy: data.uploadedBy,
     uploaderName: data.uploaderName || "Teacher",
+    institutionId: data.institutionId || "",
+    version: 1,
     createdAt: now,
     updatedAt: now,
   };
 
   await setDocument(COLLECTIONS.STUDY_RESOURCES, resourceId, newResource);
 
-  // Background audit log event
+  // Audit log event
   try {
     const { logAuditEvent } = await import("@/services/audit-log.service");
     logAuditEvent({
@@ -69,6 +88,9 @@ export async function uploadStudyResource(data: {
         resourceId,
         subject: data.subjectName,
         grade: data.grade,
+        board: data.board,
+        section: data.section,
+        stream: data.stream,
         resourceType: data.resourceType,
         storagePath: data.storagePath,
       },
@@ -81,18 +103,95 @@ export async function uploadStudyResource(data: {
 }
 
 /**
- * Fetch resources for a specific Grade (Student action)
- * Super Admins bypass grade filtering to access all resources.
+ * Fetch resources for a specific Teacher (Teacher action)
+ * Teachers MUST ONLY see the resources they personally uploaded.
  */
-export async function getStudentStudyResources(grade: string, isSuperAdmin: boolean = false): Promise<StudyResource[]> {
+export async function getTeacherStudyResources(teacherUid: string): Promise<StudyResource[]> {
   try {
-    const targetGrade = String(grade);
+    if (!teacherUid) return [];
+    const docs = await queryDocuments<StudyResource>(COLLECTIONS.STUDY_RESOURCES, [
+      where("uploadedBy", "==", teacherUid),
+    ]);
+    return docs;
+  } catch (err) {
+    console.error("getTeacherStudyResources error", err);
+    return [];
+  }
+}
+
+/**
+ * Fetch resources for an Institution (Admin action)
+ */
+export async function getAdminStudyResources(institutionId?: string): Promise<StudyResource[]> {
+  try {
+    if (institutionId) {
+      const docs = await queryDocuments<StudyResource>(COLLECTIONS.STUDY_RESOURCES, [
+        where("institutionId", "==", institutionId),
+      ]);
+      return docs;
+    }
+    return await queryDocuments<StudyResource>(COLLECTIONS.STUDY_RESOURCES, []);
+  } catch (err) {
+    console.error("getAdminStudyResources error", err);
+    return [];
+  }
+}
+
+/**
+ * Fetch resources for a Student with strict filtering:
+ * Board, Class/Grade, Section, Stream (11-12), Subject, and Active status.
+ * Super Admins bypass filtering to access all resources.
+ */
+export async function getStudentStudyResources(
+  filterOpts: string | StudentResourceFilterOptions,
+  isSuperAdmin: boolean = false
+): Promise<StudyResource[]> {
+  try {
+    const targetGrade = typeof filterOpts === "string" ? filterOpts : filterOpts.grade;
     const isAllOrSuper = isSuperAdmin || targetGrade === "all";
 
-    const queryConstraints = isAllOrSuper ? [] : [where("grade", "==", targetGrade)];
-    const firestoreDocs = await queryDocuments<StudyResource>(COLLECTIONS.STUDY_RESOURCES, queryConstraints);
+    let docs: StudyResource[] = [];
+    if (isAllOrSuper) {
+      docs = await queryDocuments<StudyResource>(COLLECTIONS.STUDY_RESOURCES, []);
+    } else {
+      docs = await queryDocuments<StudyResource>(COLLECTIONS.STUDY_RESOURCES, [
+        where("grade", "==", String(targetGrade)),
+      ]);
+    }
 
-    return firestoreDocs;
+    if (isSuperAdmin) {
+      return docs; // Super admin sees all including archived
+    }
+
+    // Apply strict Student Visibility rules:
+    return docs.filter((res) => {
+      // 1. Must be active
+      if (res.status === "archived") return false;
+
+      if (typeof filterOpts === "object") {
+        // 2. Board matching (if specified on resource and student)
+        if (filterOpts.board && res.board && res.board !== "All" && res.board !== filterOpts.board) {
+          return false;
+        }
+
+        // 3. Section matching (if specified on resource and student)
+        if (filterOpts.section && res.section && res.section !== "All" && res.section !== filterOpts.section) {
+          return false;
+        }
+
+        // 4. Stream matching for Grade 11-12 (if specified on resource and student)
+        if (["11", "12"].includes(String(targetGrade)) && filterOpts.stream && res.stream && res.stream !== "All" && res.stream !== filterOpts.stream) {
+          return false;
+        }
+
+        // 5. Subject matching (if specified)
+        if (filterOpts.subjectName && filterOpts.subjectName !== "all" && res.subjectName && res.subjectName !== "General" && res.subjectName !== filterOpts.subjectName) {
+          return false;
+        }
+      }
+
+      return true;
+    });
   } catch (err) {
     console.error("getStudentStudyResources error", err);
     return [];
@@ -100,7 +199,7 @@ export async function getStudentStudyResources(grade: string, isSuperAdmin: bool
 }
 
 /**
- * Fetch all resources (Teacher / Admin action)
+ * Fetch all resources (Super Admin action)
  */
 export async function getAllStudyResources(): Promise<StudyResource[]> {
   try {
@@ -113,30 +212,61 @@ export async function getAllStudyResources(): Promise<StudyResource[]> {
 }
 
 /**
- * Delete a resource (Teacher action)
+ * Delete a resource (Teacher / Admin action)
+ * Verification: Only owner teacher, admin, or super admin can delete.
  */
-export async function deleteStudyResource(resourceId: string): Promise<void> {
+export async function deleteStudyResource(resourceId: string, requestingUserUid?: string, requestingUserRole?: string): Promise<void> {
   try {
+    if (requestingUserUid && requestingUserRole && requestingUserRole === "teacher") {
+      const doc = await getDocument<StudyResource>(COLLECTIONS.STUDY_RESOURCES, resourceId);
+      if (doc && doc.uploadedBy !== requestingUserUid) {
+        throw new Error("Unauthorized: Teachers can only delete their own uploaded resources.");
+      }
+    }
     await deleteDocument(COLLECTIONS.STUDY_RESOURCES, resourceId);
   } catch (e) {
     console.error("Delete doc from firestore error", e);
+    throw e;
   }
 }
 
 /**
- * Update an existing resource (Teacher action)
+ * Update an existing resource (Teacher action — version increment supported)
  */
-export async function updateStudyResource(resourceId: string, updates: Partial<StudyResource>): Promise<void> {
-  const payload = {
-    ...updates,
-    updatedAt: Timestamp.now(),
-  };
-
+export async function updateStudyResource(resourceId: string, updates: Partial<StudyResource>, requestingUserUid?: string, requestingUserRole?: string): Promise<void> {
   try {
+    if (requestingUserUid && requestingUserRole && requestingUserRole === "teacher") {
+      const doc = await getDocument<StudyResource>(COLLECTIONS.STUDY_RESOURCES, resourceId);
+      if (doc && doc.uploadedBy !== requestingUserUid) {
+        throw new Error("Unauthorized: Teachers can only edit their own uploaded resources.");
+      }
+    }
+
+    const currentDoc = await getDocument<StudyResource>(COLLECTIONS.STUDY_RESOURCES, resourceId);
+    const newVersion = (currentDoc?.version || 1) + 1;
+
+    const payload = {
+      ...updates,
+      version: newVersion,
+      updatedAt: Timestamp.now(),
+    };
+
     await updateDocument(COLLECTIONS.STUDY_RESOURCES, resourceId, payload);
   } catch (e) {
     console.error("Update doc in firestore error", e);
+    throw e;
   }
+}
+
+/**
+ * Archive or Restore a resource
+ */
+export async function toggleResourceArchiveStatus(resourceId: string, currentStatus?: "active" | "archived"): Promise<void> {
+  const newStatus = currentStatus === "archived" ? "active" : "archived";
+  await updateDocument(COLLECTIONS.STUDY_RESOURCES, resourceId, {
+    status: newStatus,
+    updatedAt: Timestamp.now(),
+  });
 }
 
 /**
@@ -151,7 +281,7 @@ export async function logStudentStudyTime(
 ): Promise<void> {
   if (!studentUid || secondsSpent <= 0) return;
 
-  // Save to localStorage for instant real-time update
+  // Save to localStorage for instant UI responsiveness
   try {
     const key = `student_study_time_${studentUid}`;
     const currentTotalSecs = Number(localStorage.getItem(key) || "0");
@@ -185,7 +315,6 @@ export async function logStudentStudyTime(
 export async function getStudentTotalStudySeconds(studentUid: string): Promise<number> {
   let resourceStudySecs = 0;
 
-  // Local storage quick read
   try {
     const key = `student_study_time_${studentUid}`;
     resourceStudySecs = Number(localStorage.getItem(key) || "0");
@@ -193,7 +322,6 @@ export async function getStudentTotalStudySeconds(studentUid: string): Promise<n
     console.error("Error reading student local study time", e);
   }
 
-  // Firestore attempt read
   let examSecs = 0;
   try {
     if (studentUid) {

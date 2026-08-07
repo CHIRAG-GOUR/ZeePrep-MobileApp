@@ -11,7 +11,7 @@ export function useQuestions(subjectId?: string) {
   const { user } = useAuthStore();
 
   return useQuery<Question[]>({
-    queryKey: ["questions", subjectId, user?.uid],
+    queryKey: ["questions", subjectId, user?.uid, user?.role],
     queryFn: async () => {
       try {
         const constraints: import("firebase/firestore").QueryConstraint[] = [];
@@ -19,6 +19,11 @@ export function useQuestions(subjectId?: string) {
           constraints.push(where("subjectId", "==", subjectId));
         }
         const docs = await queryDocuments<Question>(COLLECTIONS.QUESTIONS, constraints);
+        
+        // Role-based question isolation: Teachers only manage questions uploaded by themselves (or open bank)
+        if (user?.role === "teacher" && user?.uid) {
+          return docs.filter((q) => !q.createdBy || q.createdBy === user.uid);
+        }
         return docs || [];
       } catch (err) {
         console.error("Failed to load questions:", err);
