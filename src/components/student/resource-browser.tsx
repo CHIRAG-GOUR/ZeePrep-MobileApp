@@ -17,6 +17,7 @@ import {
 import { useAuthStore } from "@/stores/auth-store";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getStudentStudyResources, logStudentStudyTime } from "@/services/resources.service";
+import { ExcelViewer } from "@/components/shared/excel-viewer";
 import type { StudyResource, StudyResourceType } from "@/types";
 import {
   FileText,
@@ -411,13 +412,21 @@ export function ResourceBrowser() {
                       className="max-h-full object-contain rounded-xl shadow-sm select-none"
                     />
                   </div>
-                ) : activeViewerResource.resourceType === "excel" || activeViewerResource.resourceType === "word" ? (
-                  <div className="w-full h-[500px] rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
-                    <iframe
-                      src={`https://docs.google.com/gview?url=${encodeURIComponent(activeViewerResource.fileUrl)}&embedded=true`}
-                      className="w-full h-full border-none"
-                      title={activeViewerResource.title}
-                    />
+                ) : activeViewerResource.resourceType === "excel" ? (
+                  <ExcelViewer fileUrl={activeViewerResource.fileUrl} title={activeViewerResource.title} />
+                ) : activeViewerResource.resourceType === "word" ? (
+                  <div className="w-full h-[480px] rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 flex flex-col items-center justify-center p-6 text-center">
+                    <FileText className="h-12 w-12 text-blue-600 mb-3" />
+                    <h4 className="text-sm font-bold text-slate-800">{activeViewerResource.title}</h4>
+                    <p className="text-xs text-slate-500 mb-4">{activeViewerResource.fileName || "Word Document File"}</p>
+                    <a
+                      href={activeViewerResource.fileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm"
+                    >
+                      Open Document File
+                    </a>
                   </div>
                 ) : (
                   <div className="w-full h-[500px] rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
