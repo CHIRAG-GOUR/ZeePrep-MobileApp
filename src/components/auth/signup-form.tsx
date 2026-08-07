@@ -13,11 +13,11 @@ import { useAuthStore } from "@/stores/auth-store";
 import Link from "next/link";
 
 const AVATARS = [
-  "https://api.dicebear.com/7.x/adventurer/svg?seed=Felix",
-  "https://api.dicebear.com/7.x/adventurer/svg?seed=Luna",
-  "https://api.dicebear.com/7.x/adventurer/svg?seed=Oliver",
-  "https://api.dicebear.com/7.x/adventurer/svg?seed=Mia",
-  "https://api.dicebear.com/7.x/adventurer/svg?seed=Leo"
+  "/avatars/avatar-1.png", // Glasses
+  "/avatars/avatar-2.png", // Sunglasses
+  "/avatars/avatar-3.png", // Scholar
+  "/avatars/avatar-4.png", // Tech with headphones
+  "/avatars/avatar-5.png"  // Leader
 ];
 
 function SignUpFormContent() {

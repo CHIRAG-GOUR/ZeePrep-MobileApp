@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, Menu, Search, Bot, Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { useAuthStore } from "@/stores/auth-store";
 import { useUIStore } from "@/stores/ui-store";
@@ -141,7 +141,8 @@ export function Topbar() {
             </div>
           )}
 
-          <Avatar className="h-9 w-9 border-2 border-indigo-600">
+          <Avatar className="h-9 w-9 border-2 border-indigo-600 overflow-hidden">
+            {user?.avatarUrl && <AvatarImage src={user.avatarUrl} alt={user?.name || "Avatar"} className="object-cover" />}
             <AvatarFallback className="text-xs bg-indigo-600 text-white font-black">{initials}</AvatarFallback>
           </Avatar>
           <div className="hidden sm:block text-left">
