@@ -94,20 +94,18 @@ export async function dispatchInvitationEmail(inv: {
     console.warn("Firestore mail add error:", fsErr);
   }
 
-  // 2. Call welcome email API route
+  // 2. Call live Cloud Function email endpoint directly for instant delivery
   try {
-    fetch("/api/email/welcome", {
+    fetch("https://us-central1-zeeprep01.cloudfunctions.net/sendEmail", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        type: "invitation",
-        name: inv.name,
-        email: inv.email,
-        role: inv.role,
-        schoolName: inv.schoolName,
-        inviteUrl,
+        to: inv.email.toLowerCase().trim(),
+        subject: subject,
+        text: `Dear ${inv.name},\n\nYou are invited to join ${inv.schoolName} as ${inv.role}. Activate your account here: ${inviteUrl}`,
+        html: htmlContent,
       }),
-    }).catch(() => {});
+    }).catch((err) => console.warn("Cloud function email dispatch warning:", err));
   } catch {}
 }
 

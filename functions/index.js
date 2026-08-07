@@ -1,5 +1,4 @@
-const { onRequest } = require("firebase-functions/v2/https");
-const { onDocumentCreated } = require("firebase-functions/v2/firestore");
+const functions = require("firebase-functions");
 const admin = require("firebase-admin");
 const nodemailer = require("nodemailer");
 
@@ -20,7 +19,11 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-exports.sendEmail = onRequest({ cors: true }, (req, res) => {
+exports.sendEmail = functions.https.onRequest(async (req, res) => {
+  res.set("Access-Control-Allow-Origin", "*");
+  res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.set("Access-Control-Allow-Headers", "Content-Type");
+
   if (req.method === "OPTIONS") {
     return res.status(204).send("");
   }
@@ -31,44 +34,46 @@ exports.sendEmail = onRequest({ cors: true }, (req, res) => {
     return res.status(400).json({ error: "Missing required 'to' or 'subject' field" });
   }
 
-  const mailOptions = {
-    from: '"ZeePrep LMS Portal" <pa1@skillizee.io>',
-    to: Array.isArray(to) ? to.join(",") : to,
-    subject: subject,
-    text: text || "ZeePrep LMS Assessment Portal Notification",
-    html: html || `<p>${text || "ZeePrep LMS Notification"}</p>`,
-  };
-
-  transporter.sendMail(mailOptions, (err, info) => {
-    if (err) {
-      console.error("[CloudFunction] SMTP Send Error:", err);
-      return res.status(500).json({ success: false, error: err.message });
-    }
-    console.log("[CloudFunction] Email sent successfully:", info.messageId);
-    return res.status(200).json({ success: true, messageId: info.messageId });
-  });
-});
-
-exports.onMailCreated = onDocumentCreated("mail/{mailId}", async (event) => {
-  const data = event.data ? event.data.data() : null;
-  if (!data || !data.to) return;
-
   try {
-    const recipient = Array.isArray(data.to) ? data.to.join(",") : data.to;
-    const subject = data.message?.subject || "ZeePrep LMS Notification";
-    const html = data.message?.html || `<p>${data.message?.text || ""}</p>`;
-    const text = data.message?.text || "";
-
-    await transporter.sendMail({
+    const recipient = Array.isArray(to) ? to.join(",") : to;
+    const info = await transporter.sendMail({
       from: '"ZeePrep LMS Portal" <pa1@skillizee.io>',
       to: recipient,
       subject: subject,
-      text: text,
-      html: html,
+      text: text || "ZeePrep LMS Notification",
+      html: html || `<p>${text || "ZeePrep LMS Notification"}</p>`,
     });
 
-    console.log(`[CloudFunction] Auto-triggered email sent to ${recipient}`);
+    console.log("Email sent successfully:", info.messageId);
+    return res.status(200).json({ success: true, messageId: info.messageId });
   } catch (err) {
-    console.error("[CloudFunction] Firestore Mail Trigger Error:", err);
+    console.error("SMTP Error:", err);
+    return res.status(500).json({ success: false, error: err.message });
   }
 });
+
+exports.onMailCreated = functions.firestore
+  .document("mail/{mailId}")
+  .onCreate(async (snap, context) => {
+    const data = snap.data();
+    if (!data || !data.to) return;
+
+    try {
+      const recipient = Array.isArray(data.to) ? data.to.join(",") : data.to;
+      const subject = data.message?.subject || "ZeePrep LMS Notification";
+      const html = data.message?.html || `<p>${data.message?.text || ""}</p>`;
+      const text = data.message?.text || "";
+
+      await transporter.sendMail({
+        from: '"ZeePrep LMS Portal" <pa1@skillizee.io>',
+        to: recipient,
+        subject: subject,
+        text: text,
+        html: html,
+      });
+
+      console.log(`Auto-triggered email sent to ${recipient}`);
+    } catch (err) {
+      console.error("Firestore Mail Trigger Error:", err);
+    }
+  });
