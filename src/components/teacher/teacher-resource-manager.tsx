@@ -29,6 +29,7 @@ import { uploadFile } from "@/lib/storage";
 import { CustomVideoPlayer } from "@/components/media/custom-video-player";
 import { CustomAudioPlayer } from "@/components/media/custom-audio-player";
 import { ExcelViewer } from "@/components/shared/excel-viewer";
+import { DocumentViewer } from "@/components/shared/document-viewer";
 import type { StudyResource, StudyResourceType } from "@/types";
 import {
   Upload,
@@ -661,20 +662,8 @@ export function TeacherResourceManager() {
                 </div>
               ) : viewingResource.resourceType === "excel" ? (
                 <ExcelViewer fileUrl={viewingResource.fileUrl} title={viewingResource.title} />
-              ) : viewingResource.resourceType === "word" ? (
-                <div className="w-full h-[55vh] rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 flex flex-col items-center justify-center p-6 text-center">
-                  <FileText className="h-12 w-12 text-blue-600 mb-3" />
-                  <h4 className="text-sm font-bold text-slate-800">{viewingResource.title}</h4>
-                  <p className="text-xs text-slate-500 mb-4">{viewingResource.fileName || "Word Document File"}</p>
-                  <a
-                    href={viewingResource.fileUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm"
-                  >
-                    Open Document File
-                  </a>
-                </div>
+              ) : viewingResource.resourceType === "word" || viewingResource.resourceType === "text" ? (
+                <DocumentViewer fileUrl={viewingResource.fileUrl} title={viewingResource.title} fileName={viewingResource.fileName} />
               ) : (
                 <div className="w-full h-[65vh] rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
                   <iframe
