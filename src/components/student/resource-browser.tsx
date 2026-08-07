@@ -17,8 +17,7 @@ import {
 import { useAuthStore } from "@/stores/auth-store";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getStudentStudyResources, logStudentStudyTime } from "@/services/resources.service";
-import { ExcelViewer } from "@/components/shared/excel-viewer";
-import { DocumentViewer } from "@/components/shared/document-viewer";
+import { UniversalDocumentViewer } from "@/components/shared/universal-document-viewer";
 import type { StudyResource, StudyResourceType } from "@/types";
 import {
   FileText,
@@ -413,18 +412,13 @@ export function ResourceBrowser() {
                       className="max-h-full object-contain rounded-xl shadow-sm select-none"
                     />
                   </div>
-                ) : activeViewerResource.resourceType === "excel" ? (
-                  <ExcelViewer fileUrl={activeViewerResource.fileUrl} title={activeViewerResource.title} />
-                ) : activeViewerResource.resourceType === "word" || activeViewerResource.resourceType === "text" ? (
-                  <DocumentViewer fileUrl={activeViewerResource.fileUrl} title={activeViewerResource.title} fileName={activeViewerResource.fileName} />
                 ) : (
-                  <div className="w-full h-[500px] rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
-                    <iframe
-                      src={`${activeViewerResource.fileUrl}#toolbar=0&navpanes=0&scrollbar=0`}
-                      className="w-full h-full border-none"
-                      title={activeViewerResource.title}
-                    />
-                  </div>
+                  <UniversalDocumentViewer
+                    fileUrl={activeViewerResource.fileUrl}
+                    title={activeViewerResource.title}
+                    resourceType={activeViewerResource.resourceType}
+                    fileName={activeViewerResource.fileName}
+                  />
                 )}
               </div>
             </div>

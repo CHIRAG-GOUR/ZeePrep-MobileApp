@@ -28,8 +28,7 @@ import {
 import { uploadFile } from "@/lib/storage";
 import { CustomVideoPlayer } from "@/components/media/custom-video-player";
 import { CustomAudioPlayer } from "@/components/media/custom-audio-player";
-import { ExcelViewer } from "@/components/shared/excel-viewer";
-import { DocumentViewer } from "@/components/shared/document-viewer";
+import { UniversalDocumentViewer } from "@/components/shared/universal-document-viewer";
 import type { StudyResource, StudyResourceType } from "@/types";
 import {
   Upload,
@@ -660,18 +659,13 @@ export function TeacherResourceManager() {
                     className="max-h-[60vh] object-contain rounded-xl select-none"
                   />
                 </div>
-              ) : viewingResource.resourceType === "excel" ? (
-                <ExcelViewer fileUrl={viewingResource.fileUrl} title={viewingResource.title} />
-              ) : viewingResource.resourceType === "word" || viewingResource.resourceType === "text" ? (
-                <DocumentViewer fileUrl={viewingResource.fileUrl} title={viewingResource.title} fileName={viewingResource.fileName} />
               ) : (
-                <div className="w-full h-[65vh] rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
-                  <iframe
-                    src={`${viewingResource.fileUrl}#toolbar=0&navpanes=0&scrollbar=0`}
-                    className="w-full h-full border-none"
-                    title={viewingResource.title}
-                  />
-                </div>
+                <UniversalDocumentViewer
+                  fileUrl={viewingResource.fileUrl}
+                  title={viewingResource.title}
+                  resourceType={viewingResource.resourceType}
+                  fileName={viewingResource.fileName}
+                />
               )}
             </div>
 
