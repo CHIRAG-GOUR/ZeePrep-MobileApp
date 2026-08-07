@@ -63,6 +63,13 @@ export default function SuperAdminUsersPage() {
   const [isSubmittingInvite, setIsSubmittingInvite] = useState(false);
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
   const [notificationMsg, setNotificationMsg] = useState<{ text: string; type: "success" | "info" | "error" } | null>(null);
+  const [createdInviteResult, setCreatedInviteResult] = useState<{
+    name: string;
+    email: string;
+    role: string;
+    token: string;
+    url: string;
+  } | null>(null);
 
   const showToast = (text: string, type: "success" | "info" | "error" = "success") => {
     setNotificationMsg({ text, type });
@@ -106,7 +113,7 @@ export default function SuperAdminUsersPage() {
 
     setIsSubmittingInvite(true);
     try {
-      await createInvitation(
+      const invResult = await createInvitation(
         {
           role: inviteRole,
           name: invName,
@@ -129,6 +136,17 @@ export default function SuperAdminUsersPage() {
         },
         currentAdmin?.uid || "superadmin"
       );
+
+      const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://zeeprep01.web.app";
+      const inviteUrl = `${baseUrl}/invite/${invResult.token}`;
+
+      setCreatedInviteResult({
+        name: invName,
+        email: invEmail,
+        role: inviteRole,
+        token: invResult.token,
+        url: inviteUrl,
+      });
 
       showToast(`Invitation created & email dispatched to ${invEmail}!`, "success");
       setShowInviteModal(false);
@@ -328,6 +346,18 @@ export default function SuperAdminUsersPage() {
                         >
                           <Copy className="h-3.5 w-3.5 text-indigo-600" />
                           {copiedToken === inv.token ? "Copied!" : "Copy Link"}
+                        </Button>
+
+                        <Button
+                          onClick={() => {
+                            const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://zeeprep01.web.app";
+                            window.open(`${baseUrl}/invite/${inv.token}`, "_blank");
+                          }}
+                          variant="outline"
+                          size="sm"
+                          className="h-8 text-[11px] font-bold gap-1 rounded-xl text-emerald-700 border-emerald-200 hover:bg-emerald-50"
+                        >
+                          <Eye className="h-3.5 w-3.5 text-emerald-600" /> Open Link
                         </Button>
 
                         {inv.status === "pending" && (
@@ -532,6 +562,74 @@ export default function SuperAdminUsersPage() {
                 </Button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* CREATED INVITATION RESULT MODAL */}
+      {createdInviteResult && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl p-6 max-w-lg w-full border border-slate-200 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <div className="h-9 w-9 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
+                  <CheckCircle2 className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="font-black text-base text-slate-900">Invitation Link Created!</h3>
+                  <p className="text-xs text-slate-500 font-medium">Single-use token generated & stored in database.</p>
+                </div>
+              </div>
+              <button onClick={() => setCreatedInviteResult(null)} className="text-slate-400 hover:text-slate-600 p-1 rounded-full hover:bg-slate-100">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-500 font-medium">Invited User:</span>
+                <span className="font-extrabold text-slate-900">{createdInviteResult.name}</span>
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-500 font-medium">Email Address:</span>
+                <span className="font-mono text-indigo-600 font-bold">{createdInviteResult.email}</span>
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-500 font-medium">Assigned Role:</span>
+                <Badge className="bg-indigo-100 text-indigo-700 font-black uppercase text-[10px]">
+                  {createdInviteResult.role}
+                </Badge>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-black text-slate-700 uppercase">Direct Registration Link</label>
+              <div className="flex items-center gap-2">
+                <Input value={createdInviteResult.url} readOnly className="h-10 text-xs font-mono bg-slate-100 rounded-xl" />
+                <Button
+                  onClick={() => handleCopyLink(createdInviteResult.token)}
+                  className="h-10 px-4 bg-indigo-600 text-white font-bold text-xs rounded-xl shrink-0 gap-1"
+                >
+                  <Copy className="h-4 w-4" /> Copy
+                </Button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <Button
+                variant="outline"
+                onClick={() => window.open(createdInviteResult.url, "_blank")}
+                className="h-10 px-4 text-xs font-bold text-emerald-700 border-emerald-200 hover:bg-emerald-50 rounded-xl gap-1.5"
+              >
+                <Eye className="h-4 w-4" /> Open Invitation Link in New Tab
+              </Button>
+              <Button
+                onClick={() => setCreatedInviteResult(null)}
+                className="h-10 px-5 bg-slate-900 text-white font-bold text-xs rounded-xl"
+              >
+                Done
+              </Button>
+            </div>
           </div>
         </div>
       )}
