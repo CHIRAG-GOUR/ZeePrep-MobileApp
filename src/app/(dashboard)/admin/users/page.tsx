@@ -62,6 +62,12 @@ export default function SuperAdminUsersPage() {
 
   const [isSubmittingInvite, setIsSubmittingInvite] = useState(false);
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
+  const [notificationMsg, setNotificationMsg] = useState<{ text: string; type: "success" | "info" | "error" } | null>(null);
+
+  const showToast = (text: string, type: "success" | "info" | "error" = "success") => {
+    setNotificationMsg({ text, type });
+    setTimeout(() => setNotificationMsg(null), 4000);
+  };
 
   // Fetch Users
   const { data: users = [], isLoading: isLoadingUsers } = useQuery<User[]>({
@@ -124,6 +130,7 @@ export default function SuperAdminUsersPage() {
         currentAdmin?.uid || "superadmin"
       );
 
+      showToast(`Invitation created & email dispatched to ${invEmail}!`, "success");
       setShowInviteModal(false);
       setInvName("");
       setInvEmail("");
@@ -131,80 +138,62 @@ export default function SuperAdminUsersPage() {
       refetchInvitations();
     } catch (err) {
       console.error("Error creating invitation:", err);
+      showToast("Failed to create invitation", "error");
     } finally {
       setIsSubmittingInvite(false);
     }
   };
 
   const handleCopyLink = (token: string) => {
-    const link = `https://zeeprep.web.app/invite/${token}`;
+    const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://zeeprep01.web.app";
+    const link = `${baseUrl}/invite/${token}`;
     navigator.clipboard.writeText(link);
     setCopiedToken(token);
+    showToast(`Invitation link copied to clipboard!`, "success");
     setTimeout(() => setCopiedToken(null), 2500);
   };
 
-  const handleResend = async (token: string) => {
-    await resendInvitation(token, currentAdmin?.uid || "superadmin");
-    refetchInvitations();
-  };
-
-  const handleCancel = async (token: string) => {
-    await cancelInvitation(token, currentAdmin?.uid || "superadmin");
-    refetchInvitations();
-  };
-
-  const handleDispatchTestEmails = async () => {
-    if (!confirm("Dispatch all 10 branded HTML email templates one by one to pa1@skillizee.io?")) return;
-    setIsSubmittingInvite(true);
+  const handleResend = async (token: string, email: string) => {
     try {
-      const templates = [
-        { type: "admin_invitation", name: "Pa1 (Admin)", email: "pa1@skillizee.io", role: "admin", schoolName: "Cambridge Court World School", inviteUrl: "https://zeeprep.web.app/invite/inv_admin_test_123" },
-        { type: "teacher_invitation", name: "Pa1 (Faculty)", email: "pa1@skillizee.io", role: "teacher", schoolName: "Cambridge Court International School", inviteUrl: "https://zeeprep.web.app/invite/inv_teacher_test_456" },
-        { type: "student_invitation", name: "Pa1 (Student)", email: "pa1@skillizee.io", role: "student", schoolName: "Cambridge Court High School", inviteUrl: "https://zeeprep.web.app/invite/inv_student_test_789" },
-        { type: "password_reset", name: "Pa1", email: "pa1@skillizee.io", role: "student", schoolName: "Cambridge Court World School", inviteUrl: "https://zeeprep.web.app/login" },
-        { type: "email_verification", name: "Pa1", email: "pa1@skillizee.io", role: "student", schoolName: "Cambridge Court World School", inviteUrl: "https://zeeprep.web.app/login" },
-        { type: "welcome", name: "Pa1", email: "pa1@skillizee.io", role: "student", schoolName: "Cambridge Court World School", inviteUrl: "https://zeeprep.web.app/student" },
-        { type: "exam_assigned", name: "Pa1", email: "pa1@skillizee.io", role: "student", schoolName: "Cambridge Court World School", examTitle: "Class 10 CBSE Science Mid-Term Diagnostic Assessment", inviteUrl: "https://zeeprep.web.app/student/assessments" },
-        { type: "exam_reminder", name: "Pa1", email: "pa1@skillizee.io", role: "student", schoolName: "Cambridge Court World School", examTitle: "Class 10 CBSE Mathematics Terminal Test", inviteUrl: "https://zeeprep.web.app/student/assessments" },
-        { type: "report_available", name: "Pa1", email: "pa1@skillizee.io", role: "student", schoolName: "Cambridge Court World School", examTitle: "Physics Chapter 4 Electricity Assessment", score: "92%", passStatus: "Exemplary Performance (Distinction)", inviteUrl: "https://zeeprep.web.app/student/results" },
-        { type: "account_activated", name: "Pa1", email: "pa1@skillizee.io", role: "teacher", schoolName: "Cambridge Court World School", inviteUrl: "https://zeeprep.web.app/teacher" },
-      ];
-
-      for (const t of templates) {
-        const htmlEmail = `
-          <div style="font-family: sans-serif; padding: 20px;">
-            <h2>${t.name} - ZeePrep Notification</h2>
-            <p>School: ${t.schoolName}</p>
-            <a href="${t.inviteUrl}" style="background: #4F46E5; color: white; padding: 10px 20px; text-decoration: none; border-radius: 8px;">Access Portal</a>
-          </div>
-        `;
-
-        await addDoc(collection(db, "mail"), {
-          to: ["pa1@skillizee.io"],
-          message: {
-            subject: `ZeePrep LMS: ${t.type.replace('_', ' ').toUpperCase()} Notification`,
-            text: `ZeePrep Assessment Portal - ${t.schoolName}`,
-            html: htmlEmail,
-          },
-          createdAt: Timestamp.now(),
-        }).catch((err) => console.warn("Firestore mail add error:", err));
-
-        await fetch("/api/email/welcome", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(t),
-        }).catch(() => {});
-      }
-      alert("All 10 test emails dispatched & queued in Firestore /mail collection for pa1@skillizee.io!");
+      await resendInvitation(token, currentAdmin?.uid || "superadmin");
+      showToast(`Invitation email resent successfully to ${email}!`, "success");
+      refetchInvitations();
     } catch (err) {
-      alert("Completed dispatching test email suite to pa1@skillizee.io");
-    } finally {
-      setIsSubmittingInvite(false);
+      showToast(`Failed to resend invitation`, "error");
+    }
+  };
+
+  const handleCancel = async (token: string, email: string) => {
+    try {
+      await cancelInvitation(token, currentAdmin?.uid || "superadmin");
+      showToast(`Invitation for ${email} cancelled.`, "info");
+      refetchInvitations();
+    } catch (err) {
+      showToast(`Failed to cancel invitation`, "error");
     }
   };
 
   return (
     <div className="space-y-6 pb-12">
+      {/* Toast Notification Banner */}
+      {notificationMsg && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }}
+          className={`p-4 rounded-2xl flex items-center gap-3 font-bold text-xs shadow-md border ${
+            notificationMsg.type === "success"
+              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+              : notificationMsg.type === "error"
+              ? "bg-rose-50 text-rose-800 border-rose-200"
+              : "bg-blue-50 text-blue-800 border-blue-200"
+          }`}
+        >
+          <CheckCircle2 className="h-5 w-5 shrink-0" />
+          <span>{notificationMsg.text}</span>
+        </motion.div>
+      )}
+
       {/* Header Banner */}
       <div className="banner-gradient-blue p-8 rounded-3xl relative overflow-hidden shadow-xl border border-blue-400/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -226,15 +215,6 @@ export default function SuperAdminUsersPage() {
             className="h-12 px-5 rounded-2xl bg-indigo-900/40 hover:bg-indigo-900/60 text-white font-extrabold text-xs shadow-lg gap-2 border-indigo-400/40"
           >
             <Shield className="h-4 w-4 text-indigo-300" /> 1-Click Batch Promotion
-          </Button>
-
-          <Button
-            onClick={handleDispatchTestEmails}
-            disabled={isSubmittingInvite}
-            variant="outline"
-            className="h-12 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow-lg gap-2 border-amber-300"
-          >
-            <Send className="h-4 w-4 text-slate-900" /> Send All 10 Test Emails
           </Button>
 
           <Button
@@ -353,7 +333,7 @@ export default function SuperAdminUsersPage() {
                         {inv.status === "pending" && (
                           <>
                             <Button
-                              onClick={() => handleResend(inv.token)}
+                              onClick={() => handleResend(inv.token, inv.email)}
                               variant="outline"
                               size="sm"
                               className="h-8 text-[11px] font-bold gap-1 rounded-xl text-indigo-700 border-indigo-200 hover:bg-indigo-50"
@@ -361,7 +341,7 @@ export default function SuperAdminUsersPage() {
                               <Send className="h-3.5 w-3.5 text-indigo-600" /> Resend
                             </Button>
                             <Button
-                              onClick={() => handleCancel(inv.token)}
+                              onClick={() => handleCancel(inv.token, inv.email)}
                               variant="outline"
                               size="sm"
                               className="h-8 text-[11px] font-bold gap-1 rounded-xl text-rose-700 border-rose-200 hover:bg-rose-50"

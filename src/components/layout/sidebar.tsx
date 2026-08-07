@@ -61,18 +61,31 @@ const roleNavMap: Record<string, NavItem[]> = {
   superadmin: adminNav,
 };
 
+import { useUIStore } from "@/stores/ui-store";
+
 export function Sidebar() {
   const pathname = usePathname();
   const { role } = useAuthStore();
+  const { setSidebarHovered } = useUIStore();
   const [isHovered, setIsHovered] = useState(false);
 
   const navItems = roleNavMap[role || "student"] || studentNav;
 
+  const handleMouseEnter = () => {
+    setIsHovered(true);
+    setSidebarHovered(true);
+  };
+
+  const handleMouseLeave = () => {
+    setIsHovered(false);
+    setSidebarHovered(false);
+  };
+
   return (
     <div
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      className="fixed left-0 top-0 bottom-0 z-50 h-screen shrink-0"
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      className="fixed left-0 top-0 bottom-0 z-50 h-screen shrink-0 transition-all duration-300 ease-in-out"
     >
       <aside
         className={cn(

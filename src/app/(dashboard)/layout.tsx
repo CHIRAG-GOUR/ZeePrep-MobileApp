@@ -12,9 +12,11 @@ import { Loader2 } from "lucide-react";
 
 import { RoleGuard } from "@/components/shared/role-guard";
 
+import { cn } from "@/lib/utils";
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuthStore();
-  const { sidebarCollapsed, testMode } = useUIStore();
+  const { sidebarCollapsed, sidebarHovered, testMode } = useUIStore();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -56,8 +58,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="flex min-h-screen bg-[#F4F5F9] text-slate-800 overflow-x-hidden">
-      {/* Desktop fixed sidebar */}
-      <div className="hidden lg:block w-16 shrink-0">
+      {/* Desktop fixed sidebar spacer */}
+      <div
+        className={cn(
+          "hidden lg:block shrink-0 transition-all duration-300 ease-in-out",
+          sidebarHovered ? "w-64" : "w-16"
+        )}
+      >
         <Sidebar />
       </div>
 

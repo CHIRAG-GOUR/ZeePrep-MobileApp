@@ -1,4 +1,5 @@
-import { Timestamp } from "firebase/firestore";
+import { Timestamp, addDoc, collection } from "firebase/firestore";
+import { db } from "./firebase";
 import { getDocument, setDocument, queryDocuments, COLLECTIONS, where } from "./firestore";
 import type { Invitation, InvitationStatus, UserRole } from "@/types";
 
@@ -10,6 +11,104 @@ export function generateInvitationToken(): string {
     return "inv_" + window.crypto.randomUUID().replace(/-/g, "");
   }
   return "inv_" + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+}
+
+/**
+ * Helper to get current app base URL.
+ */
+export function getAppBaseUrl(): string {
+  if (typeof window !== "undefined" && window.location.origin) {
+    return window.location.origin;
+  }
+  return "https://zeeprep01.web.app";
+}
+
+/**
+ * Helper to dispatch invitation email via Firestore mail collection + API fallback.
+ */
+export async function dispatchInvitationEmail(inv: {
+  name: string;
+  email: string;
+  role: UserRole;
+  schoolName: string;
+  token: string;
+}): Promise<void> {
+  const baseUrl = getAppBaseUrl();
+  const inviteUrl = `${baseUrl}/invite/${inv.token}`;
+  const subject = `Official Invitation: Join ZeePrep LMS as ${inv.role.toUpperCase()}`;
+
+  const htmlContent = `
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>${subject}</title></head>
+<body style="margin:0;padding:0;background-color:#F8FAFC;font-family:sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="padding: 30px 10px;">
+    <tr>
+      <td align="center">
+        <table width="100%" style="max-width: 560px; background: #ffffff; border-radius: 20px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.05);">
+          <tr>
+            <td style="background: linear-gradient(135deg, #4F46E5 0%, #3730A3 100%); padding: 28px 24px; text-align: center;">
+              <h1 style="color: #ffffff; font-size: 20px; margin: 0; font-weight: 800;">ZeePrep LMS Invitation</h1>
+              <p style="color: #e0e7ff; font-size: 12px; margin: 4px 0 0 0;">${inv.schoolName}</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 28px 24px;">
+              <p style="font-size: 14px; color: #1e293b; margin-top: 0;">Dear <strong>${inv.name}</strong>,</p>
+              <p style="font-size: 13px; color: #475569; line-height: 1.6;">
+                You have been officially invited to join <strong>${inv.schoolName}</strong> on the <strong>ZeePrep LMS Exam Platform</strong> as a <strong>${inv.role.toUpperCase()}</strong>.
+              </p>
+              <p style="font-size: 13px; color: #475569; line-height: 1.6;">
+                Click the secure activation button below to set up your account password and access your dashboard:
+              </p>
+              <div style="text-align: center; margin: 24px 0;">
+                <a href="${inviteUrl}" style="background-color: #4F46E5; color: #ffffff; padding: 14px 28px; border-radius: 12px; font-weight: 800; font-size: 14px; text-decoration: none; display: inline-block;">
+                  Activate Account &rarr;
+                </a>
+              </div>
+              <p style="font-size: 11px; color: #94a3b8; word-break: break-all; text-align: center;">
+                Invitation Link: <a href="${inviteUrl}" style="color: #4F46E5;">${inviteUrl}</a>
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+  `;
+
+  // 1. Write to Firestore mail collection for background email trigger delivery
+  try {
+    await addDoc(collection(db, "mail"), {
+      to: [inv.email.toLowerCase().trim()],
+      message: {
+        subject: subject,
+        text: `Dear ${inv.name},\n\nYou are invited to join ${inv.schoolName} as ${inv.role}. Activate your account here: ${inviteUrl}`,
+        html: htmlContent,
+      },
+      createdAt: Timestamp.now(),
+    });
+  } catch (fsErr) {
+    console.warn("Firestore mail add error:", fsErr);
+  }
+
+  // 2. Call welcome email API route
+  try {
+    fetch("/api/email/welcome", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "invitation",
+        name: inv.name,
+        email: inv.email,
+        role: inv.role,
+        schoolName: inv.schoolName,
+        inviteUrl,
+      }),
+    }).catch(() => {});
+  } catch {}
 }
 
 /**
@@ -91,23 +190,14 @@ export async function createInvitation(
     });
   } catch { }
 
-  // Dispatch Email with Role-Tailored Button via API & Firestore Trigger
-  try {
-    const inviteUrl = `https://zeeprep.web.app/invite/${token}`;
-
-    fetch("/api/email/welcome", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        type: "invitation",
-        name: data.name,
-        email: data.email,
-        role: data.role,
-        schoolName: data.schoolName,
-        inviteUrl,
-      }),
-    }).catch(() => {});
-  } catch { }
+  // Dispatch Email
+  await dispatchInvitationEmail({
+    name: data.name,
+    email: data.email,
+    role: data.role,
+    schoolName: data.schoolName,
+    token: token,
+  });
 
   return newInvitation;
 }
@@ -184,21 +274,13 @@ export async function resendInvitation(token: string, performedByUid: string): P
     expiresAt: newExpiresAt,
   });
 
-  try {
-    const inviteUrl = `https://zeeprep.web.app/invite/${token}`;
-    fetch("/api/email/welcome", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        type: "invitation",
-        name: invitation.name,
-        email: invitation.email,
-        role: invitation.role,
-        schoolName: invitation.schoolName,
-        inviteUrl,
-      }),
-    }).catch(() => {});
-  } catch { }
+  await dispatchInvitationEmail({
+    name: invitation.name,
+    email: invitation.email,
+    role: invitation.role,
+    schoolName: invitation.schoolName,
+    token: token,
+  });
 
   try {
     const auditId = "audit_" + Date.now();
