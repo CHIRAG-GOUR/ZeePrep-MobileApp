@@ -2,11 +2,11 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper functions for authorization checks
+    // ─── Helper Functions ─────────────────────────────────────────────
     function isSignedIn() {
       return request.auth != null;
     }
-    
+
     function isUser(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
@@ -23,7 +23,12 @@ service cloud.firestore {
     }
 
     function isSuperadmin() {
-      return isRole('superadmin') || (isSignedIn() && (request.auth.token.email == 'pa1@skillizee.io' || request.auth.token.email == 'pa1.superadmin@skillizee.io'));
+      return isRole('superadmin') || (isSignedIn() && (
+        request.auth.token.email == 'pa1@skillizee.io' || 
+        request.auth.token.email == 'tech@skillizee.io' ||
+        getUserData().email == 'pa1@skillizee.io' ||
+        getUserData().email == 'tech@skillizee.io'
+      ));
     }
 
     function isAdmin() {
@@ -31,73 +36,110 @@ service cloud.firestore {
     }
 
     function isTeacher() {
-      return isSignedIn(); // Any authenticated staff/user can access educational tools
+      return isSuperadmin() || isAdmin() || isRole('teacher');
     }
 
-    // User collection rules - allow full read, write, create, update, delete for authenticated users and superadmins
+    function isStudent() {
+      return isSignedIn() && (isRole('student') || !getUserData().role);
+    }
+
+    // ─── Users Collection Rules ───────────────────────────────────────
+    // Anyone signed in can read profiles; 
+    // Self-creation ONLY allowed as 'student';
+    // Self-update CANNOT elevate/change role;
+    // Superadmin and Admin can manage roles and user docs.
     match /users/{userId} {
-      allow read, write, create, update, delete: if true;
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && (
+        isSuperadmin() || 
+        isAdmin() || 
+        (isUser(userId) && request.resource.data.role == 'student')
+      );
+      allow update: if isSuperadmin() || isAdmin() || (
+        isUser(userId) && request.resource.data.role == resource.data.role
+      );
+      allow delete: if isSuperadmin() || isAdmin();
     }
 
-    // Trigger Email Collection rules
-    match /mail/{mailId} {
-      allow read, write, create: if true;
-    }
-
-    // Invitations Collection rules
+    // ─── Invitations Collection Rules ─────────────────────────────────
     match /invitations/{invitationId} {
-      allow read, write, create, update, delete: if true;
+      allow read: if isSignedIn();
+      allow write: if isSuperadmin() || isAdmin();
     }
 
-    // Question bank rules - allow all authenticated users to read and create
+    // ─── Question Bank Rules ──────────────────────────────────────────
     match /questions/{questionId} {
       allow read: if isSignedIn();
-      allow create, update, delete: if isSignedIn();
+      allow create, update, delete: if isTeacher();
     }
 
-    // Question bank versions
     match /questionBankVersions/{versionId} {
-      allow read, write: if isSignedIn();
+      allow read: if isSignedIn();
+      allow write: if isTeacher();
     }
 
-    // Exam rules
+    // ─── Exams Rules ──────────────────────────────────────────────────
     match /exams/{examId} {
-      allow read, write: if isSignedIn();
+      allow read: if isSignedIn();
+      allow write: if isTeacher();
     }
 
-    // Exam Attempts & Telemetry rules
+    // ─── Exam Attempts Rules ──────────────────────────────────────────
     match /examAttempts/{attemptId} {
-      allow read, write: if isSignedIn();
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn();
+      allow delete: if isSuperadmin() || isAdmin();
     }
 
-    // Diagnostic Reports rules
+    // ─── Diagnostic Reports Rules ─────────────────────────────────────
     match /reports/{reportId} {
-      allow read, write: if isSignedIn();
+      allow read: if isSignedIn();
+      allow write: if isTeacher();
     }
 
-    // Learning Paths rules
-    match /learningPaths/{pathId} {
-      allow read, write: if isSignedIn();
+    match /overall_reports/{reportId} {
+      allow read: if isSignedIn();
+      allow write: if isTeacher();
     }
 
-    // Audit Logs rules
-    match /auditLogs/{logId} {
-      allow read, write: if isSignedIn();
-    }
-
-    // Classes / Cohorts rules
-    match /classes/{classId} {
-      allow read, write: if isSignedIn();
-    }
-
-    // Subjects rules
-    match /subjects/{subjectId} {
-      allow read, write: if isSignedIn();
-    }
-
-    // Study Resources rules
+    // ─── Study Resources Rules ────────────────────────────────────────
     match /study_resources/{resourceId} {
+      allow read: if isSignedIn();
+      allow write: if isTeacher();
+    }
+
+    match /study_time_logs/{logId} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isSuperadmin() || isAdmin();
+    }
+
+    // ─── Doubts Rules ─────────────────────────────────────────────────
+    match /doubts/{doubtId} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isTeacher();
+    }
+
+    // ─── Audit Logs Rules ─────────────────────────────────────────────
+    match /auditLogs/{logId} {
+      allow read: if isSuperadmin() || isAdmin();
+      allow create: if isSignedIn();
+      allow update, delete: if isSuperadmin();
+    }
+
+    // ─── Mail & Notifications Rules ───────────────────────────────────
+    match /mail/{mailId} {
       allow read, write: if isSignedIn();
+    }
+
+    match /notifications/{notifId} {
+      allow read: if isSignedIn();
+      allow write: if isTeacher();
+    }
+
+    // ─── System Settings Rules ────────────────────────────────────────
+    match /settings/{settingId} {
+      allow read: if isSignedIn();
+      allow write: if isSuperadmin();
     }
   }
 }

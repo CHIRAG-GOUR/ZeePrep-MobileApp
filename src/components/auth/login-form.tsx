@@ -37,12 +37,23 @@ export function LoginForm() {
     setGoogleLoading(true);
     setAuthError("");
     try {
-      const user = await signInWithGoogle();
+      const result = await signInWithGoogle();
+
+      if (result.isNewUser && result.googleEmail) {
+        // Redirect to Student Signup Page for student profile completion
+        router.push(
+          `/signup?email=${encodeURIComponent(result.googleEmail)}&name=${encodeURIComponent(result.googleName || "")}&provider=google`
+        );
+        return;
+      }
+
+      const user = result.user;
       if (!user || !user.role) {
         throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS, null, {
           reason: "Could not resolve user role from Google Login.",
         });
       }
+
       useAuthStore.getState().setUser(user);
       const maxAgeSeconds = 60 * 60 * 24 * 30; // 30 Days
       document.cookie = `user_role=${user.role}; path=/; max-age=${maxAgeSeconds}; SameSite=Strict`;

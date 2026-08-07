@@ -58,19 +58,23 @@ export async function signIn(
     let profile = await getDocument<User>(COLLECTIONS.USERS, credential.user.uid);
 
     if (!profile) {
-      const isSuperAdmin = lowerEmail === "tech@skillizee.io" || lowerEmail === "pa1@skillizee.io" || lowerEmail.includes("superadmin");
-      const isTeacher = lowerEmail.includes("teacher");
-      const role: UserRole = isSuperAdmin ? "superadmin" : isTeacher ? "teacher" : "student";
+      const isSuperAdmin = lowerEmail === "tech@skillizee.io" || lowerEmail === "pa1@skillizee.io";
+
+      if (!isSuperAdmin) {
+        throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS, null, {
+          reason: "Account not registered. If you are a student, please sign up. If you are a teacher/admin, contact your SuperAdmin.",
+        });
+      }
 
       profile = {
         uid: credential.user.uid,
-        name: lowerEmail === "tech@skillizee.io" ? "Tech SuperAdmin" : lowerEmail.split("@")[0].toUpperCase(),
+        name: lowerEmail === "tech@skillizee.io" ? "Tech SuperAdmin" : "SuperAdmin PA1",
         email: lowerEmail,
-        role,
+        role: "superadmin",
         status: "active",
         schoolName: "Cambridge Court Group Of Schools",
         grade: "12",
-        classIds: ["6", "class-6"],
+        classIds: ["12"],
         createdAt: Timestamp.now(),
         updatedAt: Timestamp.now(),
         lastLoginAt: Timestamp.now(),
@@ -98,7 +102,14 @@ export async function signIn(
 
 // ─── Google Sign In ──────────────────────────────────────────────────
 
-export async function signInWithGoogle(): Promise<User> {
+export interface GoogleAuthResult {
+  user: User | null;
+  isNewUser: boolean;
+  googleEmail?: string;
+  googleName?: string;
+}
+
+export async function signInWithGoogle(): Promise<GoogleAuthResult> {
   return safeAsync(async () => {
     const googleProvider = new GoogleAuthProvider();
     googleProvider.setCustomParameters({ prompt: 'select_account' });
@@ -119,39 +130,27 @@ export async function signInWithGoogle(): Promise<User> {
           reason: "Google login window was closed or blocked. Please allow popups and try again.",
         });
       }
-
-      if (errCode === 'auth/account-exists-with-different-credential') {
-        const userEmail = errObj?.customData?.email?.toLowerCase().trim();
-        if (userEmail) {
-          const existingByEmail = await queryDocuments<User>(COLLECTIONS.USERS, [
-            where("email", "==", userEmail),
-          ]);
-          if (existingByEmail.length > 0) {
-            return existingByEmail[0];
-          }
-        }
-      }
-
       throw popupErr;
     }
 
     const userEmail = (credential?.user?.email || "").toLowerCase().trim();
     const userUid = credential?.user?.uid || "";
+    const displayName = credential?.user?.displayName || "";
 
-    if (!userUid) {
+    if (!userUid || !userEmail) {
       throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS, null, {
         reason: "Could not retrieve Google user profile details.",
       });
     }
 
+    // 1. Check if user profile doc exists in Firestore by UID
     let profile = await getDocument<User>(COLLECTIONS.USERS, userUid);
 
-    if (!profile && userEmail) {
-      // Search for existing registered platform account by email (e.g. pa1@skillizee.io or tech@skillizee.io)
+    // 2. Fallback check by email (in case account was registered via email)
+    if (!profile) {
       const existingByEmail = await queryDocuments<User>(COLLECTIONS.USERS, [
         where("email", "==", userEmail),
       ]);
-
       if (existingByEmail.length > 0) {
         profile = existingByEmail[0];
         try {
@@ -159,68 +158,59 @@ export async function signInWithGoogle(): Promise<User> {
             googleUid: userUid,
             lastLoginAt: Timestamp.now(),
           });
-          if (profile.uid !== userUid) {
-            await setDocument(COLLECTIONS.USERS, userUid, {
-              ...profile,
-              uid: userUid,
-              googleUid: userUid,
-              lastLoginAt: Timestamp.now(),
-            });
-          }
         } catch { }
       }
     }
 
-    if (!profile) {
-      const isSuperAdmin = userEmail === "tech@skillizee.io" || userEmail === "pa1@skillizee.io" || (userEmail ? userEmail.includes("superadmin") : false);
-      const isTeacher = userEmail ? userEmail.includes("teacher") : false;
-      const role: UserRole = isSuperAdmin ? "superadmin" : isTeacher ? "teacher" : "student";
-
+    // 3. Exception ONLY for seed SuperAdmins (tech@skillizee.io / pa1@skillizee.io)
+    if (!profile && (userEmail === "tech@skillizee.io" || userEmail === "pa1@skillizee.io")) {
       profile = {
         uid: userUid,
-        name: (credential?.user?.displayName || (userEmail ? userEmail.split("@")[0].toUpperCase() : "Student User")),
+        name: userEmail === "tech@skillizee.io" ? "Tech SuperAdmin" : "SuperAdmin PA1",
         email: userEmail,
-        role: role,
+        role: "superadmin",
         status: "active",
         schoolName: "Cambridge Court Group Of Schools",
-        grade: "10",
-        classIds: ["10", "class-10"],
+        grade: "12",
+        classIds: ["12"],
         createdAt: Timestamp.now(),
         updatedAt: Timestamp.now(),
         lastLoginAt: Timestamp.now(),
       };
       await setDocument(COLLECTIONS.USERS, userUid, profile);
-    } else {
-      if (profile.status === "blocked") {
-        throw new AppError(ErrorCode.AUTH_FORBIDDEN, null, {
-          reason: "Account is blocked. Contact your administrator.",
-        });
-      }
-      if (profile.status === "inactive") {
-        throw new AppError(ErrorCode.AUTH_FORBIDDEN, null, {
-          reason: "Account is inactive. Contact your administrator.",
-        });
-      }
-      if (!profile.role) {
-        const isSuperAdmin = userEmail === "tech@skillizee.io" || userEmail === "pa1@skillizee.io" || (userEmail ? userEmail.includes("superadmin") : false);
-        const isTeacher = userEmail ? userEmail.includes("teacher") : false;
-        profile.role = isSuperAdmin ? "superadmin" : isTeacher ? "teacher" : "student";
-      }
-      try {
-        await setDocument(COLLECTIONS.USERS, profile.uid, {
-          role: profile.role,
-          lastLoginAt: Timestamp.now(),
-        });
-      } catch { }
+      return { user: profile, isNewUser: false };
     }
 
-    if (!profile || !profile.role) {
-      throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS, null, {
-        reason: "Could not initialize user role. Please try again.",
+    // 4. If user DOES NOT EXIST in Firestore -> DO NOT auto-create profile! Prompt Student Signup!
+    if (!profile) {
+      return {
+        user: null,
+        isNewUser: true,
+        googleEmail: userEmail,
+        googleName: displayName,
+      };
+    }
+
+    // 5. Check status for existing user
+    if (profile.status === "blocked") {
+      throw new AppError(ErrorCode.AUTH_FORBIDDEN, null, {
+        reason: "Account is blocked. Contact your administrator.",
+      });
+    }
+    if (profile.status === "inactive") {
+      throw new AppError(ErrorCode.AUTH_FORBIDDEN, null, {
+        reason: "Account is inactive. Contact your administrator.",
       });
     }
 
-    return profile;
+    // Update last login
+    try {
+      await setDocument(COLLECTIONS.USERS, profile.uid, {
+        lastLoginAt: Timestamp.now(),
+      });
+    } catch { }
+
+    return { user: profile, isNewUser: false };
   }, { action: "signInWithGoogle" });
 }
 
@@ -351,6 +341,51 @@ export async function signUpStudent(
 
     return newUser;
   }, { action: "signUpStudent", email });
+}
+
+export async function signUpStudentGoogle(
+  userData: {
+    name: string;
+    phone: string;
+    schoolName: string;
+    grade: string;
+    stream?: string;
+    avatarUrl?: string;
+  }
+): Promise<User> {
+  return safeAsync(async () => {
+    const currentUser = auth.currentUser;
+    if (!currentUser || !currentUser.email) {
+      throw new AppError(ErrorCode.AUTH_UNAUTHORIZED, null, {
+        reason: "No authenticated Google session found. Please sign in with Google first.",
+      });
+    }
+
+    const uid = currentUser.uid;
+    const email = currentUser.email.toLowerCase().trim();
+
+    const newUser: User = {
+      uid,
+      name: userData.name || currentUser.displayName || email.split("@")[0],
+      email,
+      role: "student",
+      status: "active",
+      classIds: [`class-${userData.grade}`],
+      grade: userData.grade,
+      stream: userData.stream,
+      schoolName: userData.schoolName,
+      phone: userData.phone,
+      avatarUrl: userData.avatarUrl || currentUser.photoURL || "",
+      createdAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
+      createdBy: "self_google",
+    };
+
+    // Save to Firestore with strict student role
+    await setDocument(COLLECTIONS.USERS, uid, newUser);
+
+    return newUser;
+  }, { action: "signUpStudentGoogle" });
 }
 
 // ─── Password Reset ──────────────────────────────────────────────────

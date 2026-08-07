@@ -4,13 +4,15 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Timestamp } from "firebase/firestore";
 import { useAuthStore } from "@/stores/auth-store";
 import { onAuthChange, getUserProfile } from "@/lib/auth";
+import { setDocument, COLLECTIONS } from "@/lib/firestore";
 import { logError } from "@/lib/errors";
 import { ZeePrepLogo } from "@/components/shared/zeeprep-logo";
 import { Loader2 } from "lucide-react";
 
 /**
  * AuthProvider — Listens to Firebase Auth state changes and syncs
- * the user profile (including role) into Zustand + cookies across refreshes.
+ * the authoritative user profile (including role) from Firestore into Zustand + cookies.
+ * NO automatic role creation for unregistered Google accounts.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { setUser, setFirebaseUid, setLoading, logout } = useAuthStore();
@@ -23,45 +25,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         if (firebaseUser) {
           setFirebaseUid(firebaseUser.uid);
+          const userEmail = (firebaseUser.email || "").toLowerCase().trim();
 
-          // Fetch the user profile from Firestore to get role + metadata
+          // Fetch the authoritative user profile from Firestore
           let profile = await getUserProfile(firebaseUser.uid);
 
-          if (!profile) {
-            const userEmail = (firebaseUser.email || "").toLowerCase().trim();
-            const isSuperAdmin =
-              userEmail === "tech@skillizee.io" ||
-              userEmail === "pa1@skillizee.io" ||
-              userEmail.includes("superadmin") ||
-              userEmail.includes("admin");
-            const isTeacher = userEmail.includes("teacher");
-            const role = isSuperAdmin ? "superadmin" : isTeacher ? "teacher" : "student";
-
+          // Exception ONLY for seed SuperAdmins if doc not found
+          if (!profile && (userEmail === "tech@skillizee.io" || userEmail === "pa1@skillizee.io")) {
             profile = {
               uid: firebaseUser.uid,
-              name: firebaseUser.displayName || (userEmail ? userEmail.split("@")[0].toUpperCase() : "User"),
+              name: userEmail === "tech@skillizee.io" ? "Tech SuperAdmin" : "SuperAdmin PA1",
               email: userEmail,
-              role: role,
+              role: "superadmin",
               status: "active",
-              grade: "10",
-              classIds: ["10", "class-10"],
-              subjectIds: ["Science", "Physics", "Chemistry", "Mathematics"],
+              grade: "12",
+              classIds: ["12"],
               createdAt: Timestamp.now(),
               updatedAt: Timestamp.now(),
             } as any;
+            if (profile) {
+              await setDocument(COLLECTIONS.USERS, firebaseUser.uid, profile);
+            }
           }
 
-          if (profile) {
+          // If valid active user profile exists in Firestore, set user state
+          if (profile && profile.role && profile.status === "active") {
             setUser(profile);
             const maxAge30Days = 60 * 60 * 24 * 30; // 30 Days Persistent Session
             document.cookie = `user_role=${profile.role}; path=/; max-age=${maxAge30Days}; SameSite=Strict`;
             document.cookie = `user_authenticated=true; path=/; max-age=${maxAge30Days}; SameSite=Strict`;
+          } else {
+            // Unregistered or blocked/inactive account — clear user state (do NOT auto-provision role)
+            handleLogout();
           }
         } else {
           handleLogout();
         }
       } catch (error) {
         logError(error, "AuthProvider:onAuthChange");
+        handleLogout();
       } finally {
         setLoading(false);
         setIsInitializing(false);
@@ -70,15 +72,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     function handleLogout() {
       logout();
-      // Clear auth cookies
-      document.cookie = "user_role=; path=/; max-age=0";
-      document.cookie = "user_authenticated=; path=/; max-age=0";
+      if (typeof document !== "undefined") {
+        document.cookie = "user_role=; path=/; max-age=0";
+        document.cookie = "user_authenticated=; path=/; max-age=0";
+      }
     }
 
     return () => unsubscribe();
   }, [setUser, setFirebaseUid, setLoading, logout]);
 
-  // Restoring Session Splash Screen (Prevents Login Page Flicker)
+  // Restoring Session Splash Screen
   if (isInitializing) {
     return (
       <div className="fixed inset-0 z-50 bg-white flex flex-col items-center justify-center space-y-4">
