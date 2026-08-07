@@ -69,6 +69,8 @@ export default function SuperAdminUsersPage() {
     role: string;
     token: string;
     url: string;
+    initialUserId?: string;
+    initialPassword?: string;
   } | null>(null);
 
   const showToast = (text: string, type: "success" | "info" | "error" = "success") => {
@@ -146,6 +148,8 @@ export default function SuperAdminUsersPage() {
         role: inviteRole,
         token: invResult.token,
         url: inviteUrl,
+        initialUserId: invResult.initialUserId,
+        initialPassword: invResult.initialPassword,
       });
 
       showToast(`Invitation created & email dispatched to ${invEmail}!`, "success");
@@ -601,6 +605,36 @@ export default function SuperAdminUsersPage() {
                 </Badge>
               </div>
             </div>
+
+            {createdInviteResult.initialUserId && (
+              <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-black uppercase text-emerald-800 tracking-wider">🔑 Unique Initial Credentials</span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => {
+                      const text = `ZeePrep LMS Initial Credentials:\nUser ID: ${createdInviteResult.initialUserId}\nEmail: ${createdInviteResult.email}\nInitial Password: ${createdInviteResult.initialPassword}\nPortal Link: ${createdInviteResult.url}`;
+                      navigator.clipboard.writeText(text);
+                      showToast("Credentials copied to clipboard!", "success");
+                    }}
+                    className="h-6 px-2 text-[10px] font-bold text-emerald-700 hover:bg-emerald-100 rounded-lg gap-1"
+                  >
+                    <Copy className="h-3 w-3" /> Copy Credentials
+                  </Button>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="bg-white p-2.5 rounded-xl border border-emerald-100">
+                    <span className="text-[10px] text-slate-500 font-bold block uppercase">Initial User ID</span>
+                    <span className="font-mono font-extrabold text-indigo-600 text-sm">{createdInviteResult.initialUserId}</span>
+                  </div>
+                  <div className="bg-white p-2.5 rounded-xl border border-emerald-100">
+                    <span className="text-[10px] text-slate-500 font-bold block uppercase">Initial Password</span>
+                    <span className="font-mono font-extrabold text-emerald-600 text-sm">{createdInviteResult.initialPassword}</span>
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="space-y-1.5">
               <label className="text-[11px] font-black text-slate-700 uppercase">Direct Registration Link</label>

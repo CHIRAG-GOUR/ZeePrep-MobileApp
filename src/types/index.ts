@@ -30,7 +30,9 @@ export interface Invitation {
   section?: string;
   stream?: string;
   parentEmail?: string;
-  // Metadata
+  // Credentials
+  initialUserId?: string;
+  initialPassword?: string;
   expiresAt: Timestamp;
   createdAt: Timestamp;
   createdBy: string; // Super Admin UID
