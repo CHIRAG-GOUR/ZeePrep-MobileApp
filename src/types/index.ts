@@ -2,8 +2,85 @@ import { Timestamp } from "firebase/firestore";
 
 // ─── User Roles ──────────────────────────────────────────────────────
 export type UserRole = "student" | "teacher" | "admin" | "superadmin";
-export type UserStatus = "active" | "inactive" | "blocked";
-export type InvitationStatus = "pending" | "accepted" | "expired" | "cancelled";
+export type UserStatus = "active" | "inactive" | "blocked" | "disabled" | "pending" | "rejected";
+export type InvitationStatus = "pending" | "accepted" | "expired" | "cancelled" | "email_failed";
+
+export interface User {
+  uid: string;
+  loginId?: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  status: UserStatus;
+  approvalStatus?: "pending" | "approved" | "rejected";
+  approvedAt?: Timestamp;
+  approvedBy?: string;
+  emailVerified?: boolean;
+  accountType?: "trusted" | "exception";
+  profileImageUrl?: string;
+  avatarUrl?: string;
+  phone?: string;
+  classIds: string[];
+  subjectIds?: string[];
+  assignedSections?: string[];
+  board?: string;
+  subject?: string;
+  employeeId?: string;
+  grade?: string;
+  section?: string;
+  stream?: string;
+  schoolName?: string;
+  // Requested Academic Fields (for Teacher Approval Workflow)
+  requestedSubject?: string;
+  requestedGrade?: string;
+  requestedSection?: string;
+  requestedStream?: string;
+  // Presence tracking
+  isOnline?: boolean;
+  lastSeenAt?: Timestamp;
+  lastLogoutAt?: Timestamp;
+  // Auth metadata
+  registrationToken?: string;
+  invitedBy?: string;
+  invitedAt?: Timestamp;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+  lastLoginAt?: Timestamp;
+  createdBy?: string; // UID of admin/superadmin who created this user
+  googleUid?: string;
+}
+
+// ─── Teacher Approval Request Notification ─────────────────────────
+export interface TeacherApprovalNotification {
+  id: string;
+  type: "TEACHER_APPROVAL_REQUEST";
+  teacherUid: string;
+  teacherName: string;
+  teacherEmail: string;
+  subject: string;
+  requestedClass: string;
+  requestedSection: string;
+  requestedStream?: string;
+  createdAt: Timestamp;
+  notifiedAt?: Timestamp;
+  seenAt?: Timestamp;
+  acknowledgedAt?: Timestamp;
+  recipientSuperAdminIds?: string[];
+  status: "unseen" | "seen" | "acknowledged";
+}
+
+// ─── Teacher Registration Link (teacherRegistrationLinks/{tokenId}) ──
+export interface TeacherRegistrationLink {
+  id: string;
+  token: string;
+  createdBy: string; // Super Admin UID
+  email?: string; // Optional target email if generated for specific teacher
+  expiresAt: Timestamp;
+  createdAt: Timestamp;
+  used: boolean;
+  usedBy?: string; // UID of teacher who registered with this link
+  usedAt?: Timestamp;
+}
 
 export interface Invitation {
   id: string; // Token ID
@@ -126,6 +203,7 @@ export type QuestionPaletteState =
 
 export interface User {
   uid: string;
+  loginId?: string;
   name: string;
   email: string;
   role: UserRole;
@@ -139,10 +217,53 @@ export interface User {
   grade?: string;
   stream?: string;
   schoolName?: string;
+  // Presence tracking
+  isOnline?: boolean;
+  lastSeenAt?: Timestamp;
+  lastLogoutAt?: Timestamp;
+  // Auth metadata
+  mustChangePassword?: boolean;
+  invitedBy?: string;
+  invitedAt?: Timestamp;
   createdAt: Timestamp;
   updatedAt: Timestamp;
   lastLoginAt?: Timestamp;
   createdBy?: string; // UID of admin/superadmin who created this user
+  googleUid?: string;
+}
+
+// ─── Login ID Index (loginIds/{loginId}) ─────────────────────────────
+export interface LoginIdMapping {
+  uid: string;
+  email: string;
+  role: UserRole;
+  createdAt: Timestamp;
+}
+
+// ─── Login Audit Log ─────────────────────────────────────────────────
+export type LoginAuditEvent =
+  | "LOGIN_SUCCESS"
+  | "LOGIN_FAILED"
+  | "LOGOUT"
+  | "PASSWORD_CHANGED"
+  | "INVITATION_CREATED"
+  | "INVITATION_SENT"
+  | "INVITATION_RESENT"
+  | "ACCOUNT_PROVISIONED"
+  | "ACCOUNT_DISABLED"
+  | "ACCOUNT_ENABLED"
+  | "PASSWORD_RESET_BY_ADMIN";
+
+export interface LoginAuditEntry {
+  id: string;
+  event: LoginAuditEvent;
+  uid?: string;
+  loginId?: string;
+  email?: string;
+  role?: UserRole;
+  performedBy: string;
+  details?: string;
+  timestamp: Timestamp;
 }
 
 export interface UserProfile extends User {

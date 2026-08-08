@@ -10,19 +10,21 @@ import { getUserMessage } from "@/lib/errors";
 export function useLogin() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mustChangePassword, setMustChangePassword] = useState(false);
   const router = useRouter();
   const { setUser, setFirebaseUid } = useAuthStore();
 
   const login = async (email: string, password: string, rememberMe: boolean = true) => {
     setIsLoading(true);
     setError(null);
+    setMustChangePassword(false);
 
     try {
       // 1. Configure Firebase Auth Persistence based on Remember Me choice
       await configureAuthPersistence(rememberMe);
 
-      const cleanEmail = email.trim().toLowerCase();
-      const userProfile = await signIn(cleanEmail, password);
+      // signIn now handles Login ID resolution internally
+      const userProfile = await signIn(email.trim(), password);
 
       setFirebaseUid(userProfile.uid);
       setUser(userProfile);
@@ -31,6 +33,15 @@ export function useLogin() {
       const maxAgeSeconds = rememberMe ? 60 * 60 * 24 * 30 : 60 * 60 * 24;
       document.cookie = `user_role=${userProfile.role}; path=/; max-age=${maxAgeSeconds}; SameSite=Strict`;
       document.cookie = `user_authenticated=true; path=/; max-age=${maxAgeSeconds}; SameSite=Strict`;
+
+      // Check if user must change password on first login
+      if (userProfile.mustChangePassword) {
+        setMustChangePassword(true);
+        setIsLoading(false);
+        // Redirect to change password page
+        router.push("/change-password");
+        return;
+      }
 
       const redirectPath = ROLE_DASHBOARD[userProfile.role] || "/admin";
       setIsLoading(false);
@@ -41,7 +52,7 @@ export function useLogin() {
     }
   };
 
-  return { login, isLoading, error, setError };
+  return { login, isLoading, error, setError, mustChangePassword };
 }
 
 export function useSignup() {

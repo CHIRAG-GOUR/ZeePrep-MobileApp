@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Timestamp } from "firebase/firestore";
 import { useAuthStore } from "@/stores/auth-store";
-import { onAuthChange, getUserProfile } from "@/lib/auth";
+import { onAuthChange, getUserProfile, startPresenceHeartbeat, stopPresenceHeartbeat, updatePresence } from "@/lib/auth";
 import { setDocument, COLLECTIONS } from "@/lib/firestore";
 import { logError } from "@/lib/errors";
 import { ZeePrepLogo } from "@/components/shared/zeeprep-logo";
@@ -13,6 +13,7 @@ import { Loader2 } from "lucide-react";
  * AuthProvider — Listens to Firebase Auth state changes and syncs
  * the authoritative user profile (including role) from Firestore into Zustand + cookies.
  * NO automatic role creation for unregistered Google accounts.
+ * Manages presence heartbeat for online/offline tracking.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { setUser, setFirebaseUid, setLoading, logout } = useAuthStore();
@@ -54,6 +55,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const maxAge30Days = 60 * 60 * 24 * 30; // 30 Days Persistent Session
             document.cookie = `user_role=${profile.role}; path=/; max-age=${maxAge30Days}; SameSite=Strict`;
             document.cookie = `user_authenticated=true; path=/; max-age=${maxAge30Days}; SameSite=Strict`;
+
+            // Start presence heartbeat for online tracking
+            startPresenceHeartbeat(firebaseUser.uid);
           } else {
             // Unregistered or blocked/inactive account — clear user state (do NOT auto-provision role)
             handleLogout();
@@ -71,6 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     function handleLogout() {
+      stopPresenceHeartbeat();
       logout();
       if (typeof document !== "undefined") {
         document.cookie = "user_role=; path=/; max-age=0";
@@ -78,7 +83,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    return () => unsubscribe();
+    // Handle browser close / tab close — mark user offline
+    const handleBeforeUnload = () => {
+      const uid = useAuthStore.getState().firebaseUid;
+      if (uid) {
+        // Use sendBeacon for reliable delivery on page unload
+        const data = JSON.stringify({ uid, isOnline: false });
+        if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+          // Cannot use sendBeacon with Firestore directly, so just stop heartbeat
+          // The heartbeat timeout will mark the user offline within 2 minutes
+          stopPresenceHeartbeat();
+        }
+      }
+    };
+
+    if (typeof window !== "undefined") {
+      window.addEventListener("beforeunload", handleBeforeUnload);
+    }
+
+    return () => {
+      unsubscribe();
+      stopPresenceHeartbeat();
+      if (typeof window !== "undefined") {
+        window.removeEventListener("beforeunload", handleBeforeUnload);
+      }
+    };
   }, [setUser, setFirebaseUid, setLoading, logout]);
 
   // Restoring Session Splash Screen

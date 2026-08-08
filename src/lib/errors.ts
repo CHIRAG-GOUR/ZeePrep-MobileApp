@@ -51,8 +51,8 @@ export enum ErrorCode {
  * User-friendly error messages. NEVER show raw Firebase errors.
  */
 const USER_MESSAGES: Record<ErrorCode, string> = {
-  [ErrorCode.AUTH_INVALID_CREDENTIALS]: "Invalid email or password. Please try again.",
-  [ErrorCode.AUTH_USER_NOT_FOUND]: "No account found with this email address.",
+  [ErrorCode.AUTH_INVALID_CREDENTIALS]: "Incorrect Login ID or Password. Please check the initial password from your invitation email, or click 'Forgot Password?' below.",
+  [ErrorCode.AUTH_USER_NOT_FOUND]: "No account found with this Login ID or email. Please check your credentials or contact your administrator.",
   [ErrorCode.AUTH_EMAIL_IN_USE]: "An account with this email already exists.",
   [ErrorCode.AUTH_WEAK_PASSWORD]: "Password must be at least 6 characters.",
   [ErrorCode.AUTH_SESSION_EXPIRED]: "Your session has expired. Please log in again.",

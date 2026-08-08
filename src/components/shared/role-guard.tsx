@@ -1,7 +1,7 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
-import { useAuthStore } from "@/stores/auth-store";
+import { usePathname } from "next/navigation";
+import { useAuthStore, isRealSuperAdminUser } from "@/stores/auth-store";
 import { ShieldAlert, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -10,39 +10,49 @@ interface RoleGuardProps {
   children: React.ReactNode;
 }
 
-const ROLE_PERMISSIONS: Record<string, string[]> = {
-  superadmin: ["/admin", "/teacher", "/student", "/exam"],
-  admin: ["/admin", "/teacher", "/student", "/exam"],
-  teacher: ["/teacher", "/admin/reports", "/student", "/exam"],
-  student: ["/student", "/exam"],
-};
-
 export function RoleGuard({ children }: RoleGuardProps) {
   const pathname = usePathname();
-  const { user, role, isLoading } = useAuthStore();
+  const { user, realRole, isLoading } = useAuthStore();
 
   if (isLoading) return <>{children}</>;
 
-  const userRole = role || user?.role || "student";
-  const allowedPrefixes = ROLE_PERMISSIONS[userRole] || ["/student", "/exam"];
+  // Real authenticated user role from Firestore profile
+  const actualRole = realRole || user?.role || "student";
+  const userStatus = user?.status || "active";
+  const isSuperAdmin = isRealSuperAdminUser(user) || actualRole === "superadmin";
 
-  // Special restrictions
-  if (userRole === "admin" && pathname === "/admin/settings") {
-    return <UnauthorizedState role={userRole} path={pathname} message="Super Admin configuration settings are restricted to Super Admin accounts." />;
+  // Account status restrictions
+  if (userStatus === "pending") {
+    return <UnauthorizedState role={actualRole} path={pathname} message="Your teacher registration request is pending Super Admin approval. Access will be granted once approved." />;
   }
 
-  if (userRole === "teacher" && pathname.startsWith("/admin") && !pathname.startsWith("/admin/reports")) {
-    return <UnauthorizedState role={userRole} path={pathname} message="Administrative control panels are restricted to School Administrators." />;
+  if (userStatus === "rejected") {
+    return <UnauthorizedState role={actualRole} path={pathname} message="Your teacher registration request was rejected by Super Admin. Access denied." />;
   }
 
-  if (userRole === "student" && (pathname.startsWith("/admin") || pathname.startsWith("/teacher"))) {
-    return <UnauthorizedState role={userRole} path={pathname} message="Teacher & Administrative control panels are restricted." />;
+  if (userStatus === "disabled" || userStatus === "blocked") {
+    return <UnauthorizedState role={actualRole} path={pathname} message="Your account has been disabled. Please contact your Administrator." />;
   }
 
-  const isAllowed = allowedPrefixes.some((prefix) => pathname.startsWith(prefix)) || pathname === "/";
+  // ─── STRICT REAL ROLE-BASED AUTHORIZATION ────────────────────────────
+  // 1. Admin & Super Admin routes (/admin/*)
+  if (pathname.startsWith("/admin")) {
+    if (!isSuperAdmin && actualRole !== "admin") {
+      // Teachers and Students are strictly blocked from /admin routes
+      return <UnauthorizedState role={actualRole} path={pathname} message="Administrative control panels are restricted to authorized Administrators." />;
+    }
 
-  if (!isAllowed) {
-    return <UnauthorizedState role={userRole} path={pathname} message="You do not have permission to access this portal page." />;
+    if (!isSuperAdmin && pathname === "/admin/settings") {
+      return <UnauthorizedState role={actualRole} path={pathname} message="Super Admin configuration settings are restricted to Super Admin accounts." />;
+    }
+  }
+
+  // 2. Teacher routes (/teacher/*)
+  if (pathname.startsWith("/teacher")) {
+    if (!isSuperAdmin && actualRole !== "admin" && actualRole !== "teacher") {
+      // Students are strictly blocked from /teacher routes
+      return <UnauthorizedState role={actualRole} path={pathname} message="Teacher control panels are restricted to authorized Faculty." />;
+    }
   }
 
   return <>{children}</>;
@@ -62,7 +72,7 @@ function UnauthorizedState({ role, path, message }: { role: string; path: string
           <p className="text-xs text-slate-500 font-medium leading-relaxed">{message}</p>
         </div>
         <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 text-[11px] font-mono text-slate-600">
-          Role: <strong className="uppercase text-indigo-600">{role}</strong> | Route: {path}
+          Authenticated Role: <strong className="uppercase text-indigo-600">{role}</strong> | Route: {path}
         </div>
         <Link href={defaultDashboard}>
           <Button className="w-full h-11 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs shadow-md gap-2">

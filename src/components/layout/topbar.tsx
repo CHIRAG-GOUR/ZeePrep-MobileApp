@@ -6,11 +6,15 @@ import { LogOut, Menu, Search, Bot, Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { useAuthStore } from "@/stores/auth-store";
+import { useAuthStore, isRealSuperAdminUser } from "@/stores/auth-store";
 import { useUIStore } from "@/stores/ui-store";
 import { signOut } from "@/lib/auth";
 import { ZeePrepLogo } from "@/components/shared/zeeprep-logo";
 import { AICopilotModal } from "@/components/shared/ai-copilot-modal";
+import { useQuery } from "@tanstack/react-query";
+import { queryDocuments, COLLECTIONS, where } from "@/lib/firestore";
+import type { TeacherApprovalNotification } from "@/types";
+import { UserCheck } from "lucide-react";
 
 export function Topbar() {
   const router = useRouter();
@@ -70,67 +74,22 @@ export function Topbar() {
           </Button>
 
           {/* Notifications Bell */}
-          <div className="relative">
-            <button
-              onClick={() => setShowNotifications(!showNotifications)}
-              className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 relative"
-              title="Notifications"
-            >
-              <Bell className="h-4 w-4" />
-              <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-indigo-600 animate-ping"></span>
-              <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-indigo-600"></span>
-            </button>
+          <TopbarNotifications isSuperAdmin={isRealSuperAdminUser(user)} />
 
-            {showNotifications && (
-              <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl border border-slate-200 shadow-2xl p-4 space-y-3 z-50">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                  <h4 className="font-bold text-xs text-slate-900 flex items-center gap-1.5">
-                    <Bell className="h-3.5 w-3.5 text-indigo-600" />
-                    <span>Smart Notifications</span>
-                  </h4>
-                  <span className="text-[10px] text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded-full">
-                    3 New
-                  </span>
-                </div>
-                <div className="space-y-2 text-xs">
-                  <div className="p-2 bg-slate-50 rounded-xl border border-slate-100">
-                    <p className="font-bold text-slate-800">Exam Assigned</p>
-                    <p className="text-[11px] text-slate-500">Unit Test 1 (Physics) assigned to Class 10 Section A.</p>
-                  </div>
-                  <div className="p-2 bg-slate-50 rounded-xl border border-slate-100">
-                    <p className="font-bold text-slate-800">Report Ready</p>
-                    <p className="text-[11px] text-slate-500">Scorecard available for Science Diagnostic Test.</p>
-                  </div>
-                  <div className="p-2 bg-slate-50 rounded-xl border border-slate-100">
-                    <p className="font-bold text-slate-800">New Resource</p>
-                    <p className="text-[11px] text-slate-500">Electrostatics Formula Notes uploaded by Teacher.</p>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Super Admin Role Switcher */}
-          {(user?.role === "superadmin" ||
-            user?.email === "pa1@skillizee.io" ||
-            user?.email?.toLowerCase().includes("superadmin") ||
-            role === "superadmin" ||
-            (typeof window !== "undefined" && document.cookie.includes("user_role="))) && (
+          {/* Super Admin Role Switcher / View Mode (Super Admin ONLY) */}
+          {isRealSuperAdminUser(user) && (
             <div className="flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 p-1 rounded-xl">
               <span className="text-[10px] font-black text-indigo-700 uppercase px-1.5 hidden lg:inline">
-                View Mode:
+                VIEW MODE:
               </span>
               <select
-                value={role || "superadmin"}
+                value={useAuthStore.getState().viewMode || "superadmin"}
                 onChange={(e) => {
-                  const newRole = e.target.value as "superadmin" | "teacher" | "student";
-                  if (user) {
-                    useAuthStore.getState().setUser({ ...user, role: newRole });
-                    document.cookie = `user_role=${newRole}; path=/; max-age=${60 * 60 * 24 * 30}; SameSite=Strict`;
-                    if (newRole === "superadmin") router.push("/admin");
-                    else if (newRole === "teacher") router.push("/teacher");
-                    else router.push("/student");
-                  }
+                  const newMode = e.target.value as "superadmin" | "teacher" | "student";
+                  useAuthStore.getState().setViewMode(newMode);
+                  if (newMode === "superadmin") router.push("/admin");
+                  else if (newMode === "teacher") router.push("/teacher");
+                  else router.push("/student");
                 }}
                 className="bg-white text-indigo-900 border border-indigo-300 font-extrabold text-xs rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer shadow-xs"
               >
@@ -160,5 +119,92 @@ export function Topbar() {
       {/* AI Copilot Modal */}
       <AICopilotModal isOpen={copilotOpen} onClose={() => setCopilotOpen(false)} />
     </>
+  );
+}
+
+function TopbarNotifications({ isSuperAdmin }: { isSuperAdmin: boolean }) {
+  const router = useRouter();
+  const [showNotifications, setShowNotifications] = useState(false);
+
+  const { data: notifications = [] } = useQuery<TeacherApprovalNotification[]>({
+    queryKey: ["superadmin-notifications"],
+    queryFn: async () => {
+      if (!isSuperAdmin) return [];
+      return queryDocuments<TeacherApprovalNotification>(COLLECTIONS.NOTIFICATIONS, [
+        where("type", "==", "TEACHER_APPROVAL_REQUEST"),
+      ]);
+    },
+    enabled: isSuperAdmin,
+    refetchInterval: 15000,
+  });
+
+  const pendingNotifs = notifications.filter((n) => n.status !== "acknowledged");
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setShowNotifications(!showNotifications)}
+        className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 relative"
+        title="Notifications"
+      >
+        <Bell className="h-4 w-4" />
+        {isSuperAdmin && pendingNotifs.length > 0 && (
+          <>
+            <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-amber-500 animate-ping"></span>
+            <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-amber-500"></span>
+          </>
+        )}
+      </button>
+
+      {showNotifications && (
+        <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl border border-slate-200 shadow-2xl p-4 space-y-3 z-50">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+            <h4 className="font-bold text-xs text-slate-900 flex items-center gap-1.5">
+              <Bell className="h-3.5 w-3.5 text-indigo-600" />
+              <span>{isSuperAdmin ? "Super Admin Notifications" : "Notifications"}</span>
+            </h4>
+            {isSuperAdmin && pendingNotifs.length > 0 && (
+              <span className="text-[10px] text-amber-800 font-extrabold bg-amber-100 px-2 py-0.5 rounded-full border border-amber-200">
+                {pendingNotifs.length} New Request{pendingNotifs.length > 1 ? "s" : ""}
+              </span>
+            )}
+          </div>
+
+          <div className="space-y-2 text-xs max-h-72 overflow-y-auto">
+            {isSuperAdmin && pendingNotifs.length > 0 ? (
+              pendingNotifs.map((n) => (
+                <div key={n.id} className="p-3 bg-amber-50/70 rounded-xl border border-amber-200 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <p className="font-extrabold text-amber-950 flex items-center gap-1">
+                      <UserCheck className="h-3.5 w-3.5 text-amber-600" /> New Teacher Request
+                    </p>
+                    <span className="text-[9px] text-amber-700 font-mono">
+                      {n.createdAt ? new Date(n.createdAt.toMillis()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "Just now"}
+                    </span>
+                  </div>
+                  <p className="text-[11px] font-bold text-slate-800">{n.teacherName} ({n.teacherEmail})</p>
+                  <p className="text-[10px] text-slate-600">
+                    Subject: {n.subject} | Class {n.requestedClass} ({n.requestedSection}) {n.requestedStream ? `— ${n.requestedStream}` : ""}
+                  </p>
+                  <Button
+                    onClick={() => {
+                      setShowNotifications(false);
+                      router.push("/admin/users?tab=approvals");
+                    }}
+                    className="w-full h-7 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-[10px] rounded-lg mt-1"
+                  >
+                    Open ZeePrep Approval Requests →
+                  </Button>
+                </div>
+              ))
+            ) : (
+              <div className="p-3 text-center text-slate-500 text-xs font-medium">
+                No new unread notifications.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

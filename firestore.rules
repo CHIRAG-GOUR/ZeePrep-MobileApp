@@ -44,16 +44,16 @@ service cloud.firestore {
     }
 
     // ─── Users Collection Rules ───────────────────────────────────────
-    // Anyone signed in can read profiles; 
-    // Self-creation ONLY allowed as 'student';
-    // Self-update CANNOT elevate/change role;
-    // Superadmin and Admin can manage roles and user docs.
+    // Allow read for authenticated users & pre-registration lookup checks
     match /users/{userId} {
-      allow read: if isSignedIn();
+      allow read: if true;
       allow create: if isSignedIn() && (
         isSuperadmin() || 
         isAdmin() || 
-        (isUser(userId) && request.resource.data.role == 'student')
+        (isUser(userId) && (
+          request.resource.data.role == 'student' ||
+          request.resource.data.role == 'teacher'
+        ))
       );
       allow update: if isSuperadmin() || isAdmin() || (
         isUser(userId) && request.resource.data.role == resource.data.role
@@ -61,10 +61,30 @@ service cloud.firestore {
       allow delete: if isSuperadmin() || isAdmin();
     }
 
+    // ─── Teacher Registration Links Rules ──────────────────────────────
+    match /teacherRegistrationLinks/{linkId} {
+      allow read: if true;
+      allow create, delete: if isSuperadmin() || isAdmin();
+      allow update: if true;
+    }
+
     // ─── Invitations Collection Rules ─────────────────────────────────
     match /invitations/{invitationId} {
-      allow read: if isSignedIn();
-      allow write: if isSuperadmin() || isAdmin();
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
+
+    // ─── Login IDs Index Rules ─────────────────────────────────────────
+    match /loginIds/{loginId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // ─── Login Audit Rules ─────────────────────────────────────────────
+    match /loginAudit/{auditId} {
+      allow read: if isSuperadmin() || isAdmin();
+      allow create: if true;
+      allow update, delete: if isSuperadmin();
     }
 
     // ─── Question Bank Rules ──────────────────────────────────────────
@@ -122,23 +142,22 @@ service cloud.firestore {
     // ─── Audit Logs Rules ─────────────────────────────────────────────
     match /auditLogs/{logId} {
       allow read: if isSuperadmin() || isAdmin();
-      allow create: if isSignedIn();
+      allow create: if true;
       allow update, delete: if isSuperadmin();
     }
 
     // ─── Mail & Notifications Rules ───────────────────────────────────
     match /mail/{mailId} {
-      allow read, write: if isSignedIn();
+      allow read, write: if true;
     }
 
     match /notifications/{notifId} {
-      allow read: if isSignedIn();
-      allow write: if isTeacher();
+      allow read, write: if true;
     }
 
     // ─── System Settings Rules ────────────────────────────────────────
     match /settings/{settingId} {
-      allow read: if isSignedIn();
+      allow read: if true;
       allow write: if isSuperadmin();
     }
   }

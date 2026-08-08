@@ -55,6 +55,8 @@ export const COLLECTIONS = {
   ACADEMIC_SESSIONS: "academicSessions",
   OVERALL_REPORTS: "overall_reports",
   INVITATIONS: "invitations",
+  LOGIN_IDS: "loginIds",
+  LOGIN_AUDIT: "loginAudit",
 } as const;
 
 // ─── CRUD Operations with Error Handling ─────────────────────────────

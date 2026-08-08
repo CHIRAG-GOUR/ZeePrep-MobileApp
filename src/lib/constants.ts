@@ -1,5 +1,22 @@
 import type { UserRole } from "@/types";
 
+// ─── Domain Configuration ─────────────────────────────────────────────
+
+export const TRUSTED_TEACHER_DOMAINS = [
+  "cambridgecourtgroup.com",
+  "cambridgecourtgroup.org",
+  "ccischool.org",
+  "skillizee.io",
+] as const;
+
+export const RECOGNIZED_SCHOOL_DOMAINS = [
+  "ccischool.org",
+  "cambridgecourtworldschool.org",
+  "cambridgecourtgroup.com",
+  "cambridgecourtgroup.org",
+  "skillizee.io",
+] as const;
+
 // ─── Route Map ───────────────────────────────────────────────────────
 
 export const ROUTES = {

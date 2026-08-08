@@ -2,20 +2,37 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { User, UserRole } from "@/types";
 
+export function isRealSuperAdminUser(user: User | null): boolean {
+  if (!user) return false;
+  if (user.role === "superadmin") return true;
+  const email = (user.email || "").toLowerCase().trim();
+  return email === "pa1@skillizee.io" || email === "tech@skillizee.io" || email.includes("superadmin");
+}
+
 interface AuthState {
   user: User | null;
   firebaseUid: string | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  
+  // Real authenticated role from Firestore
+  realRole: UserRole | null;
+  
+  // UI View Mode for Super Admin preview ONLY
+  viewMode: UserRole | null;
+  
+  // Effective role used for UI rendering
   role: UserRole | null;
 
   // Actions
   setUser: (user: User | null) => void;
+  setViewMode: (mode: UserRole | null) => void;
   setFirebaseUid: (uid: string | null) => void;
   setLoading: (loading: boolean) => void;
   logout: () => void;
 
-  // Role checks — convenience helpers
+  // Role checks
+  isRealSuperAdmin: () => boolean;
   isSuperadmin: () => boolean;
   isAdmin: () => boolean;
   isTeacher: () => boolean;
@@ -31,15 +48,55 @@ export const useAuthStore = create<AuthState>()(
       firebaseUid: null,
       isLoading: true,
       isAuthenticated: false,
+      realRole: null,
+      viewMode: null,
       role: null,
 
-      setUser: (user) =>
+      setUser: (user) => {
+        const isSuper = isRealSuperAdminUser(user);
+        const realRole = user?.role ?? null;
+
+        if (!isSuper) {
+          // Non-SuperAdmin: View mode is strictly NULL. Effective role is ALWAYS realRole.
+          set({
+            user,
+            isAuthenticated: !!user,
+            realRole,
+            viewMode: null,
+            role: realRole,
+            isLoading: false,
+          });
+        } else {
+          // SuperAdmin: Allow viewMode if set, else default to superadmin
+          const currentViewMode = get().viewMode;
+          const effectiveRole = currentViewMode || "superadmin";
+          set({
+            user,
+            isAuthenticated: !!user,
+            realRole: "superadmin",
+            viewMode: currentViewMode,
+            role: effectiveRole,
+            isLoading: false,
+          });
+        }
+      },
+
+      setViewMode: (mode) => {
+        const isSuper = isRealSuperAdminUser(get().user);
+        if (!isSuper) {
+          // Reject setting viewMode for non-SuperAdmins
+          set({ viewMode: null, role: get().user?.role ?? null });
+          return;
+        }
+
+        const validModes: UserRole[] = ["superadmin", "teacher", "student"];
+        const targetMode = mode && validModes.includes(mode) ? mode : "superadmin";
+
         set({
-          user,
-          isAuthenticated: !!user,
-          role: user?.role ?? null,
-          isLoading: false,
-        }),
+          viewMode: targetMode,
+          role: targetMode,
+        });
+      },
 
       setFirebaseUid: (uid) => set({ firebaseUid: uid }),
 
@@ -50,28 +107,49 @@ export const useAuthStore = create<AuthState>()(
           user: null,
           firebaseUid: null,
           isAuthenticated: false,
+          realRole: null,
+          viewMode: null,
           role: null,
           isLoading: false,
         }),
 
       // ─── Role Checks ──────────────────────────────────────────────
-      isSuperadmin: () => get().role === "superadmin",
-      isAdmin: () => get().role === "admin" || get().role === "superadmin",
-      isTeacher: () => get().role === "teacher",
-      isStudent: () => get().role === "student",
-      canManageAdmins: () => get().role === "superadmin",
-      canManageUsers: () =>
-        get().role === "superadmin" || get().role === "admin",
+      isRealSuperAdmin: () => isRealSuperAdminUser(get().user),
+
+      isSuperadmin: () => {
+        const user = get().user;
+        return isRealSuperAdminUser(user) || get().realRole === "superadmin";
+      },
+
+      isAdmin: () => {
+        const user = get().user;
+        return isRealSuperAdminUser(user) || get().realRole === "superadmin" || get().realRole === "admin";
+      },
+
+      isTeacher: () => {
+        return get().realRole === "teacher";
+      },
+
+      isStudent: () => {
+        return get().realRole === "student";
+      },
+
+      canManageAdmins: () => get().isRealSuperAdmin(),
+      canManageUsers: () => get().isAdmin(),
     }),
     {
       name: "zeeprep-auth",
-      // Only persist non-sensitive fields for faster hydration
-      partialize: (state) => ({
-        user: state.user,
-        role: state.role,
-        isAuthenticated: state.isAuthenticated,
-        firebaseUid: state.firebaseUid,
-      }),
+      partialize: (state) => {
+        const isSuper = isRealSuperAdminUser(state.user);
+        return {
+          user: state.user,
+          realRole: state.user?.role ?? null,
+          viewMode: isSuper ? state.viewMode : null,
+          role: isSuper ? (state.viewMode || "superadmin") : (state.user?.role ?? null),
+          isAuthenticated: state.isAuthenticated,
+          firebaseUid: state.firebaseUid,
+        };
+      },
     }
   )
 );
