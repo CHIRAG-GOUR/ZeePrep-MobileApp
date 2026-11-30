@@ -67,7 +67,8 @@
     "test": "vitest run",
     "test:unit": "vitest run",
     "test:emulator": "firebase emulators:exec --only firestore --project demo-zeeprep \"vitest run --config vitest.emulator.config.mts\"",
-    "build:functions": "node functions/scripts/build-shared.mjs"
+    "build:functions": "node functions/scripts/build-shared.mjs",
+    "test:load": "firebase emulators:exec --only firestore --project demo-zeeprep \"node tests/load/exam-load.mjs\""
   },
   "private": true
 }

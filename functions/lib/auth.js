@@ -105,9 +105,13 @@ function applyCors(req, res) {
  * Fixed-window rate limiter backed by Firestore (collection: rateLimits, server-only).
  * Returns true when the call is allowed.
  */
-async function consumeRateLimit(key, maxPerWindow, windowSeconds) {
+async function consumeRateLimit(key, maxPerWindow, windowSeconds, shards = 1) {
   const windowId = Math.floor(Date.now() / 1000 / windowSeconds);
-  const ref = db().collection("rateLimits").doc(`${key}_${windowId}`.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 400));
+  // Sharding spreads a busy key (e.g. one school's shared IP) over several documents, so the
+  // counter never becomes a hot document; each shard enforces its share of the limit.
+  const shard = shards > 1 ? `_s${Math.floor(Math.random() * shards)}` : "";
+  maxPerWindow = shards > 1 ? Math.ceil(maxPerWindow / shards) : maxPerWindow;
+  const ref = db().collection("rateLimits").doc(`${key}${shard}_${windowId}`.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 400));
   return db().runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const count = snap.exists ? Number(snap.get("count") || 0) : 0;

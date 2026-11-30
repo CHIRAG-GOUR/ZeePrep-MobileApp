@@ -311,3 +311,16 @@ describe("activateVerifiedTeacher", () => {
     await expect(activateVerifiedTeacher(ctx("t4", "t4@ccischool.org", true))).rejects.toMatchObject({ code: "failed-precondition" });
   });
 });
+
+describe("consumeRateLimit", () => {
+  const { consumeRateLimit } = require("../../functions/lib/auth.js");
+  it("enforces a per-key limit", async () => {
+    const results = [];
+    for (let i = 0; i < 12; i++) results.push(await consumeRateLimit("login_id_ZP-STU-TEST01", 10, 60));
+    expect(results.filter(Boolean)).toHaveLength(10);
+  });
+  it("lets a school's shared IP sign in hundreds of students at once", async () => {
+    const results = await Promise.all(Array.from({ length: 300 }, () => consumeRateLimit("login_ip_203.0.113.7", 3000, 60, 20)));
+    expect(results.every(Boolean)).toBe(true);
+  });
+});

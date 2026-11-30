@@ -312,7 +312,14 @@ exports.resolveLoginId = functions.region(REGION).https.onCall(async (data, cont
   const ip = String((context.rawRequest && (context.rawRequest.ip || context.rawRequest.headers["x-forwarded-for"])) || "unknown")
     .split(",")[0]
     .trim();
-  if (!(await consumeRateLimit(`login_${ip}`, 30, 60))) {
+  // A whole school can share one public IP, so the per-IP ceiling is generous and sharded;
+  // guessing is limited per Login ID instead.
+  const loginKey = String((data && data.loginId) || "").trim().toUpperCase().slice(0, 64);
+  const [ipOk, idOk] = await Promise.all([
+    consumeRateLimit(`login_ip_${ip}`, 3000, 60, 20),
+    consumeRateLimit(`login_id_${loginKey}`, 10, 60),
+  ]);
+  if (!ipOk || !idOk) {
     throw new functions.https.HttpsError("resource-exhausted", "Too many sign-in attempts. Try again in a minute.");
   }
   return resolveLoginIdentifier(data);
