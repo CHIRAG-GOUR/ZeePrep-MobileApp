@@ -1,8 +1,15 @@
 # ZeePrep backend: exams, reports, security, deployment
 
-This repository owns the Firebase backend for project `zeeprep01` (Firestore rules and
-indexes, Storage rules, Cloud Functions). The website (`E:\1. Skillizee\Zee Prep`) deploys
-hosting only and uses the same functions.
+One repository, one branch (`master`), one Firebase project (`zeeprep01`), one live link:
+
+| Part | Folder | Build / deploy |
+|---|---|---|
+| Mobile app (Expo) | repository root (`src/`, `android/`) | `npm run build:apk:local` / Play Console workflow |
+| Website (Next.js, static export) | `web/` | `npm run deploy:web` -> https://zeeprep01.web.app |
+| Cloud Functions | `functions/` | `firebase deploy --only functions` |
+| Firestore / Storage rules, indexes | root | `firebase deploy --only firestore,storage` |
+
+Functions configuration lives in `functions/.env.zeeprep01` (git-ignored).
 
 ## Exam and report flow
 

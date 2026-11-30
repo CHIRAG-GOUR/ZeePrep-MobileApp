@@ -6,7 +6,7 @@
 // (server scoring) -> sees the report. A teacher then signs in and loads the monitor.
 // Asserts both what the browser shows and what Firestore stored.
 //
-// Needs: Google Chrome installed, the website at ../Zee Prep (or WEBSITE_DIR), Java 21+.
+// Needs: Google Chrome installed, website dependencies (npm --prefix web ci), Java 21+.
 import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { mkdirSync, createWriteStream } from "node:fs";
@@ -19,7 +19,7 @@ const { chromium } = require("playwright-core");
 const admin = require("../../functions/node_modules/firebase-admin");
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const WEBSITE_DIR = process.env.WEBSITE_DIR || path.resolve(here, "..", "..", "..", "Zee Prep");
+const WEBSITE_DIR = path.resolve(here, "..", "..", "web");
 const PORT = Number(process.env.E2E_PORT || 3123);
 const BASE = `http://localhost:${PORT}`;
 const PROJECT_ID = process.env.GCLOUD_PROJECT || "demo-zeeprep";

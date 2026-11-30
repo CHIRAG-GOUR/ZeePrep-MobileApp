@@ -3,7 +3,7 @@
 //   node scripts/go-live.mjs
 //
 // Needs: `firebase login` (Firebase CLI), secrets-accounts.json (git-ignored account list
-// with passwords), and the website repository at ../Zee Prep (or WEBSITE_DIR).
+// with passwords), and the website dependencies installed (npm --prefix web ci).
 // Every step stops the script on failure; re-running is safe (all steps are idempotent).
 import { execSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -14,7 +14,6 @@ import path from "node:path";
 const PROJECT = "zeeprep01";
 const REGION_URL = `https://us-central1-${PROJECT}.cloudfunctions.net`;
 const API_KEY = "AIzaSyCe8dpGyUuOsTGiNmPbDoCTC04N8yVl914"; // public web config key
-const WEBSITE_DIR = process.env.WEBSITE_DIR || path.resolve("..", "Zee Prep");
 
 
 function run(cmd, opts = {}) {
@@ -88,9 +87,8 @@ for (const collection of ["reports", "examAttempts"]) {
 const lb = await callBackfill({ mode: "leaderboard" });
 console.log(`leaderboard rebuilt: ${lb.result.students} students from ${lb.result.reports} reports`);
 
-// 5. Website (hosting only; its build talks to production Firebase).
-run("npm run build", { cwd: WEBSITE_DIR, env: { ...process.env, NEXT_PUBLIC_USE_FIREBASE_EMULATORS: "false" } });
-run(`firebase deploy --only hosting --project ${PROJECT}`, { cwd: WEBSITE_DIR });
+// 5. Website (firebase.json hosting predeploy builds web/ against production Firebase).
+run(`firebase deploy --only hosting --project ${PROJECT}`);
 
 // 6. Security rules last: closes public access now that functions, data and website are ready.
 run(`firebase deploy --only firestore:rules,storage --project ${PROJECT}`);

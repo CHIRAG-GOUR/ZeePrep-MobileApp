@@ -25,3 +25,6 @@ Thumbs.db
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
+
+# TypeScript build cache
+tsconfig.tsbuildinfo
