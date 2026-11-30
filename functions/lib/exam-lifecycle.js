@@ -15,6 +15,7 @@
  */
 
 const admin = require("firebase-admin");
+const { Timestamp, FieldValue } = require("firebase-admin/firestore");
 const { HttpsError } = require("firebase-functions/v1").https;
 const { calculateExamReport, buildAttemptId, normalizeGrade, stripUndefined } = require("../shared/report-engine");
 
@@ -303,10 +304,10 @@ async function startExamAttempt(data, caller, nowMs = Date.now()) {
       timeSpentPerQuestion: {},
       startedAt,
       deadlineAt,
-      deadlineTs: admin.firestore.Timestamp.fromMillis(deadlineMs + SUBMIT_GRACE_MS),
+      deadlineTs: Timestamp.fromMillis(deadlineMs + SUBMIT_GRACE_MS),
       examSettings: scoring,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      lastSavedAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
+      lastSavedAt: FieldValue.serverTimestamp(),
     };
 
     tx.set(attemptRef, attempt);
@@ -323,7 +324,7 @@ async function startExamAttempt(data, caller, nowMs = Date.now()) {
         activeAttemptId: attemptId,
         lastAttemptNumber: nextNumber,
         submittedCount,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       },
       { merge: true }
     );
@@ -391,7 +392,7 @@ function leaderboardUpdate(prev, report, profile) {
     latestExamTitle: report.examTitle,
     subject: report.subject || "",
     lastActiveDate: report.submittedAt,
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   };
 }
 
@@ -494,7 +495,7 @@ async function submitExamAttempt(data, caller, nowMs = Date.now(), options = {})
     report.receivedAt = new Date(nowMs).toISOString();
     report.submittedAt = new Date(effectiveSubmitMs).toISOString();
     report.createdAt = report.submittedAt; // ISO string, matching legacy documents
-    report.serverCreatedAt = admin.firestore.FieldValue.serverTimestamp();
+    report.serverCreatedAt = FieldValue.serverTimestamp();
     report.engineVersion = 2;
 
     const summary = {
@@ -520,7 +521,7 @@ async function submitExamAttempt(data, caller, nowMs = Date.now(), options = {})
       totalTimeSpentSeconds: report.timeSpentSeconds,
       disqualified,
       reportId: attemptId,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     };
 
     tx.set(reportRef, stripUndefined(report));
@@ -534,7 +535,7 @@ async function submitExamAttempt(data, caller, nowMs = Date.now(), options = {})
         activeAttemptId: null,
         submittedCount: prevSubmitted + 1,
         lastAttemptNumber: Math.max(Number(counterSnap.exists ? counterSnap.get("lastAttemptNumber") || 0 : 0), Number(attempt.attemptNumber || 1)),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       },
       { merge: true }
     );

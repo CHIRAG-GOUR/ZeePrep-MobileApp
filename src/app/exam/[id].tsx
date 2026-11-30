@@ -15,6 +15,7 @@ import {
   BackHandler,
   AppState,
   AppStateStatus,
+  TextInput,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAuthStore } from "../../stores/auth-store";
@@ -40,6 +41,13 @@ import type { Exam, Question } from "../../types";
 type SaveStatus = "idle" | "saving" | "saved" | "offline";
 const SERVER_AUTOSAVE_DEBOUNCE_MS = 2500;
 const SERVER_AUTOSAVE_HEARTBEAT_MS = 30000;
+const PALETTE_STATUS_LABEL: Record<string, string> = {
+  answered: "answered",
+  not_answered: "not answered",
+  marked_review: "marked for review",
+  answered_marked: "answered and marked for review",
+  not_visited: "not visited",
+};
 import {
   Clock,
   ChevronLeft,
@@ -616,7 +624,13 @@ export default function ExamEngineScreen() {
           )}
 
           {isDesktopWeb && (
-            <TouchableOpacity style={styles.fullscreenBtn} onPress={toggleFullscreen} activeOpacity={0.8}>
+            <TouchableOpacity
+              style={styles.fullscreenBtn}
+              onPress={toggleFullscreen}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={isFullscreen ? "Exit full screen" : "Enter full screen"}
+            >
               {isFullscreen ? <Minimize size={15} color="#475569" /> : <Maximize size={15} color="#475569" />}
             </TouchableOpacity>
           )}
@@ -640,11 +654,12 @@ export default function ExamEngineScreen() {
 
                 <View style={styles.marksBadgeRow}>
                   <View style={styles.positiveMarksBadge}>
-                    <Text style={styles.positiveMarksText}>+{currentQ.marks || 4} Marks</Text>
+                    <Text style={styles.positiveMarksText}>+{currentQ.marks ?? 1} Marks</Text>
                   </View>
-                  {currentQ.negativeMarks ? (
+                  {/* Same rule as the report engine: deductions apply only when the exam enables them. */}
+                  {currentExam.negativeMarkingEnabled && (currentQ.negativeMarks ?? currentExam.negativeMarksPerQuestion) ? (
                     <View style={styles.negativeMarksBadge}>
-                      <Text style={styles.negativeMarksText}>-{currentQ.negativeMarks} Mark</Text>
+                      <Text style={styles.negativeMarksText}>-{currentQ.negativeMarks ?? currentExam.negativeMarksPerQuestion} Mark</Text>
                     </View>
                   ) : null}
                 </View>
@@ -659,7 +674,7 @@ export default function ExamEngineScreen() {
               </View>
 
               {/* Options List (1), (2), (3), (4) */}
-              <View style={styles.optionsWrapper}>
+              <View style={styles.optionsWrapper} accessibilityRole="radiogroup">
                 {currentQ.options && currentQ.options.length > 0 ? (
                   currentQ.options.map((rawOpt, optIdx) => {
                     const optObj = normalizeQuestionOption(rawOpt, optIdx);
@@ -672,6 +687,9 @@ export default function ExamEngineScreen() {
                         style={[styles.optionRow, isSelected && styles.optionRowSelected]}
                         onPress={() => setSelectedTempAnswer(optObj.text)}
                         scaleTo={0.98}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: isSelected }}
+                        accessibilityLabel={`Option ${optIdx + 1}: ${optObj.text}`}
                       >
                         <Text style={[styles.optionIndexNumber, isSelected && styles.optionIndexNumberSelected]}>
                           {optionNumber}
@@ -683,7 +701,19 @@ export default function ExamEngineScreen() {
                     );
                   })
                 ) : (
-                  <Text style={styles.numericalPrompt}>Enter numerical response:</Text>
+                  <View>
+                    <Text style={styles.numericalPrompt}>Enter numerical response:</Text>
+                    <TextInput
+                      style={styles.numericalInput}
+                      value={selectedTempAnswer === undefined ? "" : String(selectedTempAnswer)}
+                      onChangeText={(t) => setSelectedTempAnswer(t.replace(/[^0-9.\-eE]/g, ""))}
+                      keyboardType="decimal-pad"
+                      placeholder="Your answer"
+                      placeholderTextColor="#94A3B8"
+                      accessibilityLabel={`Numerical answer for question ${currentQuestionIndex + 1}`}
+                      maxLength={32}
+                    />
+                  </View>
                 )}
               </View>
             </ScrollView>
@@ -693,7 +723,12 @@ export default function ExamEngineScreen() {
           <View style={styles.ntaActionBarContainer}>
             {/* Bottom Timer Bar (Displays clearly near action buttons) */}
             <View style={styles.ntaTimerBar}>
-              <View style={[styles.bottomTimerPill, remainingSeconds < 300 && styles.timerPillWarning]}>
+              <View
+                style={[styles.bottomTimerPill, remainingSeconds < 300 && styles.timerPillWarning]}
+                accessible
+                accessibilityRole="timer"
+                accessibilityLabel={`Time left ${Math.floor(remainingSeconds / 60)} minutes ${remainingSeconds % 60} seconds`}
+              >
                 <Clock size={14} color={remainingSeconds < 300 ? "#EF4444" : "#16A34A"} />
                 <Text style={styles.bottomTimerLabel}>TIME LEFT:</Text>
                 <Text style={[styles.bottomTimerValue, remainingSeconds < 300 && styles.timerValueWarning]}>
@@ -888,6 +923,8 @@ export default function ExamEngineScreen() {
                       ]}
                       onPress={() => goToQuestion(idx)}
                       activeOpacity={0.8}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Question ${idx + 1}, ${PALETTE_STATUS_LABEL[status]}${isCurrent ? ", current" : ""}`}
                     >
                       <Text
                         style={[
@@ -995,7 +1032,7 @@ export default function ExamEngineScreen() {
                 <Grid size={18} color="#4F46E5" />
                 <Text style={{ fontSize: 15, fontWeight: "800", color: "#0F172A" }}>Question Palette ({questions.length} Qs)</Text>
               </View>
-              <TouchableOpacity onPress={() => setMobilePaletteVisible(false)} activeOpacity={0.7} style={{ padding: 4 }}>
+              <TouchableOpacity onPress={() => setMobilePaletteVisible(false)} activeOpacity={0.7} style={{ padding: 10 }} accessibilityRole="button" accessibilityLabel="Close question palette">
                 <X size={20} color="#64748B" />
               </TouchableOpacity>
             </View>
@@ -1053,6 +1090,8 @@ export default function ExamEngineScreen() {
                       setMobilePaletteVisible(false);
                     }}
                     activeOpacity={0.8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Question ${idx + 1}, ${PALETTE_STATUS_LABEL[status]}${isCurrent ? ", current" : ""}`}
                   >
                     <Text
                       style={[
@@ -1083,6 +1122,18 @@ export default function ExamEngineScreen() {
 }
 
 const styles = StyleSheet.create({
+  numericalInput: {
+    marginTop: 10,
+    minHeight: 48,
+    borderWidth: 1.5,
+    borderColor: "#C7D2FE",
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    fontSize: 18,
+    fontWeight: "600",
+    color: "#0F172A",
+    backgroundColor: "#FFFFFF",
+  },
   saveStatusText: {
     fontSize: 11,
     fontWeight: "600",

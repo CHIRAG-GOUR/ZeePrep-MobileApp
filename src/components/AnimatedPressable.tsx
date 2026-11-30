@@ -7,6 +7,7 @@ import {
   type ViewStyle,
   Platform,
 } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 
 interface AnimatedPressableProps extends PressableProps {
   children: React.ReactNode;
@@ -30,9 +31,10 @@ export const AnimatedPressable: React.FC<AnimatedPressableProps> = ({
 }) => {
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const opacityAnim = useRef(new Animated.Value(1)).current;
+  const reduceMotion = useReducedMotion();
 
   const handlePressIn = () => {
-    if (disabled) return;
+    if (disabled || reduceMotion) return;
     Animated.parallel([
       Animated.spring(scaleAnim, {
         toValue: scaleTo,
@@ -49,6 +51,7 @@ export const AnimatedPressable: React.FC<AnimatedPressableProps> = ({
   };
 
   const handlePressOut = () => {
+    if (reduceMotion) return;
     Animated.parallel([
       Animated.spring(scaleAnim, {
         toValue: 1,
@@ -70,6 +73,8 @@ export const AnimatedPressable: React.FC<AnimatedPressableProps> = ({
       onPressOut={handlePressOut}
       onPress={onPress}
       disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
       {...rest}
     >
       <Animated.View

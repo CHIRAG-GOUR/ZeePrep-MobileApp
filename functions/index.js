@@ -14,6 +14,7 @@
 
 const functions = require("firebase-functions/v1");
 const admin = require("firebase-admin");
+const { FieldValue } = require("firebase-admin/firestore");
 const nodemailer = require("nodemailer");
 
 if (!admin.apps.length) {
@@ -124,7 +125,7 @@ exports.onMailCreated = functions
     const claimed = await db.runTransaction(async (tx) => {
       const fresh = await tx.get(snap.ref);
       if (fresh.get("delivery.state")) return false;
-      tx.update(snap.ref, { "delivery.state": "PROCESSING", "delivery.startedAt": admin.firestore.FieldValue.serverTimestamp() });
+      tx.update(snap.ref, { "delivery.state": "PROCESSING", "delivery.startedAt": FieldValue.serverTimestamp() });
       return true;
     });
     if (!claimed) return;
@@ -142,7 +143,7 @@ exports.onMailCreated = functions
       await snap.ref.update({
         "delivery.state": "SUCCESS",
         "delivery.messageId": info.messageId,
-        "delivery.endedAt": admin.firestore.FieldValue.serverTimestamp(),
+        "delivery.endedAt": FieldValue.serverTimestamp(),
       });
     } catch (err) {
       console.error("[onMailCreated] SMTP error:", err);

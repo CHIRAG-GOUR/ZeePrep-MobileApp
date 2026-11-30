@@ -1,6 +1,7 @@
 "use strict";
 
 const admin = require("firebase-admin");
+const { FieldValue } = require("firebase-admin/firestore");
 const { HttpsError } = require("firebase-functions/v1").https;
 
 /** Schools whose staff are activated without manual approval once their email is verified. */
@@ -44,8 +45,8 @@ async function activateVerifiedTeacher(context) {
       approvalStatus: "approved",
       emailVerified: true,
       approvedBy: "auto_trusted_domain_verified",
-      approvedAt: admin.firestore.FieldValue.serverTimestamp(),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      approvedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     });
     return { activated: true, status: "active" };
   });

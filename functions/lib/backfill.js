@@ -12,6 +12,7 @@
  */
 
 const admin = require("firebase-admin");
+const { FieldValue, FieldPath } = require("firebase-admin/firestore");
 const { HttpsError } = require("firebase-functions/v1").https;
 const { normalizeGrade } = require("../shared/report-engine");
 
@@ -33,7 +34,7 @@ async function loadMany(collection, ids) {
 }
 
 async function backfillScopes(collection, cursor, pageSize) {
-  let q = db().collection(collection).orderBy(admin.firestore.FieldPath.documentId()).limit(pageSize);
+  let q = db().collection(collection).orderBy(FieldPath.documentId()).limit(pageSize);
   if (cursor) q = q.startAfter(cursor);
   const snap = await q.select("studentId", "examId", "grade", "teacherId").get();
   const docs = snap.docs;
@@ -134,7 +135,7 @@ async function rebuildLeaderboard() {
       latestExamTitle: a.latestExamTitle,
       subject: a.subject,
       lastActiveDate: a.latestAt,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     });
   });
   await writer.close();

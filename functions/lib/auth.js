@@ -7,6 +7,7 @@
 
 const functions = require("firebase-functions/v1");
 const admin = require("firebase-admin");
+const { Timestamp } = require("firebase-admin/firestore");
 
 const SUPERADMIN_EMAILS = new Set(["pa1@skillizee.io", "tech@skillizee.io"]);
 const STAFF_ROLES = new Set(["teacher", "admin", "superadmin"]);
@@ -120,7 +121,7 @@ async function consumeRateLimit(key, maxPerWindow, windowSeconds, shards = 1) {
       ref,
       {
         count: count + 1,
-        expiresAt: admin.firestore.Timestamp.fromMillis((windowId + 2) * windowSeconds * 1000),
+        expiresAt: Timestamp.fromMillis((windowId + 2) * windowSeconds * 1000),
       },
       { merge: true }
     );
