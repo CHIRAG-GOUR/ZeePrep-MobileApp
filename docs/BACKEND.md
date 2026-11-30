@@ -24,6 +24,33 @@ Report ids equal attempt ids: `${uid}_${examId}`, then `_att2`, `_att3`, ...
 * Clients can never create or rescore attempts or reports.
 * Login IDs are resolved by `resolveLoginId` (rate-limited per Login ID and per IP, sharded).
 
+## Roles and permissions (RBAC)
+
+A user's role is `users/{uid}.role`. No email address grants anything. The same matrix is
+enforced in `firestore.rules`, `storage.rules`, Cloud Functions, and the website `RoleGuard`.
+
+| Capability | student | teacher | admin | superadmin |
+|---|---|---|---|---|
+| Take exams, see own reports and leaderboard | yes | no | no | yes (exempt from proctoring) |
+| Create/edit exams, questions, resources | no | own exams | yes | yes |
+| See student attempts/reports | own only | own exams + assigned grades | all | all |
+| End a student's attempt (force submit) | no | own exams + grades | yes | yes |
+| Approve/disable students and teachers | no | no | yes | yes |
+| Approve/disable/delete admins and superadmins | no | no | no | yes |
+| Change roles (`setUserRole`) | no | no | student <-> teacher | any role, not own |
+| Invite users | no | no | student, teacher, admin | any role |
+| Platform settings, data migrations (`adminBackfill`) | no | no | no | yes |
+
+* Role changes go only through the `setUserRole` function (audited in `auditLogs`); the rules
+  reject any client write to `role` on an existing profile.
+* Invitations are accepted by `acceptInvitation`, which creates the profile with exactly the
+  invited role. Admin and superadmin invitations are honoured only if a superadmin issued them
+  (admins may issue admin invitations).
+* Students and pending teachers create their own profiles at sign-up (role `student`, or
+  `teacher` with status `pending` until approved).
+* The website's `user_role` cookie only routes the UI; data access is decided by the rules.
+* Accounts can be (re)created with `provisionAccounts` (see `scripts/go-live.mjs`).
+
 ## Deploy order (production)
 
 1. Rotate leaked credentials (see "Credentials" below), then set secrets:

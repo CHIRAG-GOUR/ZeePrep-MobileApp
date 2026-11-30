@@ -96,10 +96,13 @@ service cloud.firestore {
       allow update: if (signedIn() && userId == myUid() && validSelfProfileUpdate())
         // Linking a pre-provisioned profile (same email) on first Google sign-in.
         || (signedIn() && resource.data.email == myEmail() && changed().hasOnly(['googleUid', 'lastLoginAt', 'isOnline', 'lastSeenAt', 'emailVerified']))
+        // Admins manage students and teachers; superadmins manage everyone. Nobody changes a
+        // role from a client: role changes go through the setUserRole Cloud Function (audited).
         || (isAdmin()
-            && (resource.data.get('role', 'student') != 'superadmin' || isSuperadmin())
-            && (request.resource.data.get('role', 'student') != 'superadmin' || isSuperadmin()));
-      allow delete: if isAdmin() && (resource.data.get('role', 'student') != 'superadmin' || isSuperadmin());
+            && !changed().hasAny(['role'])
+            && (isSuperadmin() || resource.data.get('role', 'student') in ['student', 'teacher']));
+      allow delete: if isSuperadmin()
+        || (isAdmin() && resource.data.get('role', 'student') in ['student', 'teacher']);
     }
 
     // Login ID -> email index. Read only through the resolveLoginId Cloud Function.

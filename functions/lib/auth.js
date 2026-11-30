@@ -7,7 +7,7 @@
 
 const functions = require("firebase-functions/v1");
 const admin = require("firebase-admin");
-const { Timestamp } = require("firebase-admin/firestore");
+const { Timestamp, FieldValue } = require("firebase-admin/firestore");
 
 const STAFF_ROLES = new Set(["teacher", "admin", "superadmin"]);
 const ADMIN_ROLES = new Set(["admin", "superadmin"]);
@@ -111,20 +111,14 @@ async function consumeRateLimit(key, maxPerWindow, windowSeconds, shards = 1) {
   const shard = shards > 1 ? `_s${Math.floor(Math.random() * shards)}` : "";
   maxPerWindow = shards > 1 ? Math.ceil(maxPerWindow / shards) : maxPerWindow;
   const ref = db().collection("rateLimits").doc(`${key}${shard}_${windowId}`.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 400));
-  return db().runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
-    const count = snap.exists ? Number(snap.get("count") || 0) : 0;
-    if (count >= maxPerWindow) return false;
-    tx.set(
-      ref,
-      {
-        count: count + 1,
-        expiresAt: Timestamp.fromMillis((windowId + 2) * windowSeconds * 1000),
-      },
-      { merge: true }
-    );
-    return true;
-  });
+  // Atomic increment, no transaction: a burst of logins from one school must not queue on
+  // document locks. Counting stays exact; concurrent callers may see the limit a moment late.
+  await ref.set(
+    { count: FieldValue.increment(1), expiresAt: Timestamp.fromMillis((windowId + 2) * windowSeconds * 1000) },
+    { merge: true }
+  );
+  const count = Number((await ref.get()).get("count") || 0);
+  return count <= maxPerWindow;
 }
 
 module.exports = {

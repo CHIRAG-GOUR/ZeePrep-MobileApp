@@ -7,24 +7,26 @@
 // Every step stops the script on failure; re-running is safe (all steps are idempotent).
 import { execSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
-import os from "node:os";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+
 import path from "node:path";
 
 const PROJECT = "zeeprep01";
 const REGION_URL = `https://us-central1-${PROJECT}.cloudfunctions.net`;
 const API_KEY = "AIzaSyCe8dpGyUuOsTGiNmPbDoCTC04N8yVl914"; // public web config key
 const WEBSITE_DIR = process.env.WEBSITE_DIR || path.resolve("..", "Zee Prep");
-const tmp = mkdtempSync(path.join(os.tmpdir(), "zp-golive-"));
+
 
 function run(cmd, opts = {}) {
   console.log(`\n$ ${cmd}`);
   execSync(cmd, { stdio: "inherit", ...opts });
 }
-function setSecret(name, value) {
-  const file = path.join(tmp, name);
-  writeFileSync(file, value);
-  run(`firebase functions:secrets:set ${name} --data-file "${file}" --project ${PROJECT} --non-interactive --force`);
+// Functions configuration as environment variables (functions/.env.<project>, git-ignored).
+// Secret Manager would need the secretmanager.secrets.setIamPolicy permission on the project.
+const ENV_FILE = path.join("functions", `.env.${PROJECT}`);
+function writeFunctionsEnv(values) {
+  const lines = Object.entries(values).map(([k, v]) => `${k}=${String(v).replace(/[\r\n]/g, "")}`);
+  writeFileSync(ENV_FILE, lines.join("\n") + "\n");
 }
 function envValue(file, key) {
   if (!existsSync(file)) return "";
@@ -32,21 +34,32 @@ function envValue(file, key) {
   return line ? line.slice(key.length + 1).trim() : "";
 }
 async function postJson(url, body, headers = {}) {
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(`${url} -> ${res.status} ${JSON.stringify(json)}`);
-  return json;
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
+    const json = await res.json().catch(() => null);
+    if (res.ok) return json;
+    // A just-created function can answer 401/403 (non-JSON) until its public invoker binding propagates.
+    if (json === null && (res.status === 401 || res.status === 403) && attempt < 12) {
+      console.log(`  ${url} not reachable yet (${res.status}); retrying in 10s`);
+      await new Promise((r) => setTimeout(r, 10000));
+      continue;
+    }
+    throw new Error(`${url} -> ${res.status} ${JSON.stringify(json)}`);
+  }
 }
 
 const accounts = JSON.parse(readFileSync("secrets-accounts.json", "utf8")).accounts;
 
-// 1. Secrets. SMTP stays a placeholder until real Gmail credentials are set
-//    (firebase functions:secrets:set SMTP_USER / SMTP_PASSWORD, then redeploy functions).
+// 1. Functions configuration. SMTP stays a placeholder until real Gmail credentials are put in
+//    functions/.env.zeeprep01 (then: firebase deploy --only functions).
 const provisionToken = randomBytes(32).toString("hex");
-setSecret("SMTP_USER", process.env.SMTP_USER || "not-configured@invalid.example");
-setSecret("SMTP_PASSWORD", process.env.SMTP_PASSWORD || "not-configured");
-setSecret("GEMINI_API_KEY", process.env.GEMINI_API_KEY || envValue(".env", "EXPO_PUBLIC_GEMINI_API_KEY") || "not-configured");
-setSecret("PROVISION_TOKEN", provisionToken);
+const functionsEnv = {
+  SMTP_USER: process.env.SMTP_USER || envValue(ENV_FILE, "SMTP_USER") || "not-configured@invalid.example",
+  SMTP_PASSWORD: process.env.SMTP_PASSWORD || envValue(ENV_FILE, "SMTP_PASSWORD") || "not-configured",
+  GEMINI_API_KEY: process.env.GEMINI_API_KEY || envValue(".env", "EXPO_PUBLIC_GEMINI_API_KEY") || "not-configured",
+  PROVISION_TOKEN: provisionToken,
+};
+writeFunctionsEnv(functionsEnv);
 
 // 2. Functions + indexes (rules are deployed last, after data and clients are ready).
 run("npm run build:functions");
@@ -83,7 +96,7 @@ run(`firebase deploy --only hosting --project ${PROJECT}`, { cwd: WEBSITE_DIR })
 run(`firebase deploy --only firestore:rules,storage --project ${PROJECT}`);
 
 // 7. Retire the provisioning token.
-setSecret("PROVISION_TOKEN", randomBytes(32).toString("hex"));
+writeFunctionsEnv({ ...functionsEnv, PROVISION_TOKEN: randomBytes(32).toString("hex") });
 run(`firebase deploy --only functions:provisionAccounts --project ${PROJECT} --force`);
 
 console.log("\nLive: https://zeeprep01.web.app");

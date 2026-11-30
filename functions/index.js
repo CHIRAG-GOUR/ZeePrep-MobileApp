@@ -6,10 +6,8 @@
  * Do not deploy functions from the website repository: a deploy from a second codebase
  * with the same "default" id deletes every function that is not in its source.
  *
- * Secrets (set once, never commit):
- *   firebase functions:secrets:set SMTP_USER
- *   firebase functions:secrets:set SMTP_PASSWORD
- *   firebase functions:secrets:set GEMINI_API_KEY
+ * Configuration comes from environment variables in functions/.env.zeeprep01 (git-ignored,
+ * written by scripts/go-live.mjs): SMTP_USER, SMTP_PASSWORD, GEMINI_API_KEY, PROVISION_TOKEN.
  */
 
 const functions = require("firebase-functions/v1");
@@ -34,18 +32,17 @@ const { resolveLoginIdentifier } = require("./lib/login-id");
 const { runBackfill } = require("./lib/backfill");
 const { activateVerifiedTeacher } = require("./lib/teacher-activation");
 const { handleProvision } = require("./lib/provision");
+const { setUserRole, acceptInvitation } = require("./lib/rbac");
 
 const db = admin.firestore();
 const REGION = "us-central1";
-
-const SMTP_SECRETS = ["SMTP_USER", "SMTP_PASSWORD"];
 
 let cachedTransporter = null;
 function getTransporter() {
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASSWORD;
   if (!user || !pass) {
-    throw new Error("SMTP_USER / SMTP_PASSWORD secrets are not configured");
+    throw new Error("SMTP_USER / SMTP_PASSWORD are not configured (functions/.env.zeeprep01)");
   }
   if (!cachedTransporter) {
     cachedTransporter = nodemailer.createTransport({
@@ -71,7 +68,6 @@ function normalizeRecipients(to) {
 // ═══════════════════════════════════════════════════════════════════════
 exports.sendEmail = functions
   .region(REGION)
-  .runWith({ secrets: SMTP_SECRETS })
   .https.onRequest(async (req, res) => {
     if (applyCors(req, res)) return;
     const caller = await requireHttpAuth(req, res, ADMIN_ROLES);
@@ -112,7 +108,6 @@ exports.sendEmail = functions
 // ═══════════════════════════════════════════════════════════════════════
 exports.onMailCreated = functions
   .region(REGION)
-  .runWith({ secrets: SMTP_SECRETS })
   .firestore.document("mail/{mailId}")
   .onCreate(async (snap) => {
     const data = snap.data() || {};
@@ -204,11 +199,11 @@ exports.deleteUserAccount = functions.region(REGION).https.onRequest(async (req,
 });
 
 // ═══════════════════════════════════════════════════════════════════════
-// 4. apiGenerateGemini — signed-in users only, per-user rate limit, key from secret
+// 4. apiGenerateGemini — signed-in users only, per-user rate limit, key from GEMINI_API_KEY env var
 // ═══════════════════════════════════════════════════════════════════════
 exports.apiGenerateGemini = functions
   .region(REGION)
-  .runWith({ secrets: ["GEMINI_API_KEY"], timeoutSeconds: 120 })
+  .runWith({ timeoutSeconds: 120 })
   .https.onRequest(async (req, res) => {
     if (applyCors(req, res)) return;
     const caller = await requireHttpAuth(req, res, null);
@@ -319,10 +314,20 @@ exports.activateVerifiedTeacher = functions.region(REGION).https.onCall(async (d
   return activateVerifiedTeacher(context);
 });
 
-// Account provisioning (Admin SDK), guarded by the PROVISION_TOKEN secret.
+// Role-based access control: audited role changes and server-side invitation acceptance.
+exports.setUserRole = functions.region(REGION).https.onCall(async (data, context) => {
+  const caller = await requireCallableAuth(context, ADMIN_ROLES);
+  return setUserRole(data, caller);
+});
+
+exports.acceptInvitation = functions.region(REGION).https.onCall(async (data, context) => {
+  return acceptInvitation(data, context);
+});
+
+// Account provisioning (Admin SDK), guarded by the PROVISION_TOKEN env var.
 exports.provisionAccounts = functions
   .region(REGION)
-  .runWith({ secrets: ["PROVISION_TOKEN"], timeoutSeconds: 120 })
+  .runWith({ timeoutSeconds: 120 })
   .https.onRequest(handleProvision);
 
 // Superadmin migrations (see functions/lib/backfill.js and DEPLOYMENT.md).

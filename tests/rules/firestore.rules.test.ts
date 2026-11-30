@@ -19,6 +19,7 @@ import {
   query,
   setDoc,
   updateDoc,
+  deleteDoc,
   where,
   Timestamp,
 } from "firebase/firestore";
@@ -125,9 +126,15 @@ describe("users", () => {
     await assertFails(getDocs(query(collection(as(STUDENT), "users"), where("role", "==", "student"))));
   });
 
-  it("lets admins manage users", async () => {
+  it("lets admins manage students and teachers, but not roles or other admins", async () => {
     await assertSucceeds(updateDoc(doc(as(ADMIN), "users", "tch_pending"), { status: "active" }));
     await assertFails(updateDoc(doc(as(ADMIN), "users", STUDENT), { role: "superadmin" }));
+    await assertFails(updateDoc(doc(as(ADMIN), "users", STUDENT), { role: "teacher" })); // only via setUserRole
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "users", "adm_2"), { uid: "adm_2", role: "admin", status: "active" });
+    });
+    await assertFails(updateDoc(doc(as(ADMIN), "users", "adm_2"), { status: "disabled" }));
+    await assertFails(deleteDoc(doc(as(ADMIN), "users", "adm_2")));
   });
 });
 
@@ -235,6 +242,7 @@ describe("no email allowlists", () => {
       await setDoc(doc(ctx.firestore(), "users", "sa_1"), { uid: "sa_1", role: "superadmin", status: "active", email: "sa@school.test" });
     });
     await assertSucceeds(getDocs(collection(as("sa_1", "sa@school.test"), "reports")));
-    await assertSucceeds(updateDoc(doc(as("sa_1", "sa@school.test"), "users", STUDENT), { role: "admin" }));
+    await assertSucceeds(updateDoc(doc(as("sa_1", "sa@school.test"), "users", STUDENT), { status: "disabled" }));
+    await assertFails(updateDoc(doc(as("sa_1", "sa@school.test"), "users", STUDENT), { role: "admin" })); // only via setUserRole
   });
 });

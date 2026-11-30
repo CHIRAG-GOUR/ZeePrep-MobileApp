@@ -357,3 +357,56 @@ describe("provisionAccounts", () => {
     expect(r2.json.results[0]).toMatchObject({ action: "updated", uid });
   });
 });
+
+describe("RBAC: setUserRole and acceptInvitation", () => {
+  const rbac = require("../../functions/lib/rbac.js");
+  const actor = (uid: string, role: string) => ({ uid, role, status: "active", email: `${uid}@x.test`, profile: { uid, role, name: uid } });
+
+  it("encodes who may assign which role", () => {
+    expect(rbac.canAssignRole("superadmin", "student", "admin")).toBe(true);
+    expect(rbac.canAssignRole("admin", "student", "teacher")).toBe(true);
+    expect(rbac.canAssignRole("admin", "teacher", "admin")).toBe(false);
+    expect(rbac.canAssignRole("admin", "admin", "student")).toBe(false);
+    expect(rbac.canAssignRole("teacher", "student", "teacher")).toBe(false);
+    expect(rbac.canAssignRole("superadmin", "student", "owner")).toBe(false);
+  });
+
+  it("changes roles with an audit log and approves pending users", async () => {
+    await db.collection("users").doc("u1").set({ role: "teacher", status: "pending", email: "u1@x.test", loginId: "ZP-TCH-AAAAAA" });
+    const res = await rbac.setUserRole({ uid: "u1", role: "admin" }, actor("sa", "superadmin"));
+    expect(res).toMatchObject({ changed: true, previousRole: "teacher" });
+    const u = (await db.collection("users").doc("u1").get()).data();
+    expect(u.role).toBe("admin");
+    expect(u.status).toBe("active");
+    expect((await db.collection("loginIds").doc("ZP-TCH-AAAAAA").get()).get("role")).toBe("admin");
+    const logs = await db.collection("auditLogs").where("action", "==", "ROLE_CHANGE").get();
+    expect(logs.size).toBe(1);
+  });
+
+  it("refuses admins promoting to admin, and anyone changing their own role", async () => {
+    await db.collection("users").doc("u2").set({ role: "student", status: "active" });
+    await expect(rbac.setUserRole({ uid: "u2", role: "admin" }, actor("a1", "admin"))).rejects.toMatchObject({ code: "permission-denied" });
+    await expect(rbac.setUserRole({ uid: "sa", role: "student" }, actor("sa", "superadmin"))).rejects.toMatchObject({ code: "failed-precondition" });
+    await rbac.setUserRole({ uid: "u2", role: "teacher" }, actor("a1", "admin"));
+    expect((await db.collection("users").doc("u2").get()).get("role")).toBe("teacher");
+  });
+
+  it("accepts an invitation with exactly the invited role", async () => {
+    await db.collection("users").doc("issuer").set({ role: "superadmin", status: "active" });
+    await db.collection("invitations").doc("tok1").set({ email: "new@x.test", role: "teacher", grade: "Grade 9", name: "New T", status: "pending", createdBy: "issuer" });
+    const ctx = { auth: { uid: "newuid", token: { email: "new@x.test" } } };
+    const res = await rbac.acceptInvitation({ token: "tok1" }, ctx);
+    expect(res.role).toBe("teacher");
+    const u = (await db.collection("users").doc("newuid").get()).data();
+    expect(u).toMatchObject({ role: "teacher", status: "active", grade: "9" });
+    expect((await db.collection("invitations").doc("tok1").get()).get("status")).toBe("accepted");
+    await expect(rbac.acceptInvitation({ token: "tok1" }, { auth: { uid: "other", token: { email: "new@x.test" } } })).rejects.toMatchObject({ code: "failed-precondition" });
+  });
+
+  it("rejects invitations for another email or admin roles from non-admin issuers", async () => {
+    await db.collection("users").doc("tch").set({ role: "teacher", status: "active" });
+    await db.collection("invitations").doc("tok2").set({ email: "a@x.test", role: "admin", status: "pending", createdBy: "tch" });
+    await expect(rbac.acceptInvitation({ token: "tok2" }, { auth: { uid: "x", token: { email: "b@x.test" } } })).rejects.toMatchObject({ code: "permission-denied" });
+    await expect(rbac.acceptInvitation({ token: "tok2" }, { auth: { uid: "x", token: { email: "a@x.test" } } })).rejects.toMatchObject({ code: "permission-denied" });
+  });
+});
