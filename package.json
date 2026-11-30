@@ -11,9 +11,9 @@
     "start": "next start",
     "lint": "eslint",
     "deploy": "node scripts/deploy-with-progress.js",
-    "deploy:cli": "firebase deploy",
+    "deploy:cli": "firebase deploy --only hosting",
     "deploy:hosting": "firebase deploy --only hosting",
-    "deploy:firestore": "firebase deploy --only firestore:rules"
+    "deploy:firestore": "echo Firestore rules are deployed from the mobile repository (see DEPLOYMENT-BACKEND.md) && exit 1"
   },
   "dependencies": {
     "@radix-ui/react-avatar": "^1.1.12",

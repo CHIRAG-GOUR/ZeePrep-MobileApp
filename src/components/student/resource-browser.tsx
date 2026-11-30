@@ -47,10 +47,9 @@ export function ResourceBrowser() {
 
   const userRoleStr = String(user?.role || "");
   const isSuperAdmin =
+    userRoleStr === "superadmin" ||
     userRoleStr === "super_admin" ||
-    userRoleStr === "admin" ||
-    user?.email === "pa1@skillizee.io" ||
-    user?.email === "tech@skillizee.io";
+    userRoleStr === "admin";
 
   const [activeTab, setActiveTab] = useState<"materials" | "doubts">("materials");
   const [selectedTypeFilter, setSelectedTypeFilter] = useState<string>("all");
@@ -253,15 +252,18 @@ export function ResourceBrowser() {
                 All Formats ({resources.length})
               </button>
               {[
+                { type: "video", label: "Video Lectures" },
                 { type: "pdf", label: "PDFs" },
                 { type: "word", label: "Word Docs" },
-                { type: "video", label: "Video Lectures" },
-                { type: "image", label: "Images" },
+                { type: "excel", label: "Excel Worksheets" },
+                { type: "audio", label: "Audio Lectures" },
+                { type: "image", label: "Images & Diagrams" },
+                { type: "text", label: "Text & Notes" },
               ].map((t) => (
                 <button
                   key={t.type}
                   onClick={() => setSelectedTypeFilter(t.type)}
-                  className={`px-4 py-2 rounded-2xl text-xs font-extrabold transition-all ${
+                  className={`px-4 py-2 rounded-2xl text-xs font-extrabold transition-all cursor-pointer ${
                     selectedTypeFilter === t.type
                       ? "bg-indigo-600 text-white shadow-md shadow-indigo-100"
                       : "bg-slate-100 text-slate-600 hover:bg-slate-200"

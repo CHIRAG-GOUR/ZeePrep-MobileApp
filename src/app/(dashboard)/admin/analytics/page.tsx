@@ -65,36 +65,36 @@ export default function AdminAnalyticsPage() {
       </div>
 
       {/* Sub Tabs: Student Analytics | Class Report | Subject Analysis */}
-      <div className="flex items-center gap-3 border-b border-slate-200/80 pb-3">
+      <div className="flex items-center gap-2 bg-slate-100/80 p-1.5 rounded-2xl border border-slate-200/80 overflow-x-auto">
         <button
           onClick={() => setActiveTab("student")}
-          className={`px-5 py-2.5 rounded-2xl font-extrabold text-xs transition-all flex items-center gap-2 ${
+          className={`px-4 py-2 rounded-xl font-extrabold text-xs transition-all flex items-center gap-2 shrink-0 ${
             activeTab === "student"
-              ? "bg-indigo-600 text-white shadow-md shadow-indigo-200"
-              : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+              ? "bg-indigo-600 text-white shadow-xs"
+              : "bg-transparent text-slate-700 hover:bg-slate-200/60"
           }`}
         >
-          <UserIcon className="h-4 w-4" /> Student Analytics (Level 1, 2, 3 & Global)
+          <UserIcon className="h-4 w-4" /> Student Analytics
         </button>
         <button
           onClick={() => setActiveTab("class")}
-          className={`px-5 py-2.5 rounded-2xl font-extrabold text-xs transition-all flex items-center gap-2 ${
+          className={`px-4 py-2 rounded-xl font-extrabold text-xs transition-all flex items-center gap-2 shrink-0 ${
             activeTab === "class"
-              ? "bg-indigo-600 text-white shadow-md shadow-indigo-200"
-              : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+              ? "bg-indigo-600 text-white shadow-xs"
+              : "bg-transparent text-slate-700 hover:bg-slate-200/60"
           }`}
         >
-          <GraduationCap className="h-4 w-4" /> Class Cohort Report Analytics
+          <GraduationCap className="h-4 w-4" /> Class Cohort Analytics
         </button>
         <button
           onClick={() => setActiveTab("subject")}
-          className={`px-5 py-2.5 rounded-2xl font-extrabold text-xs transition-all flex items-center gap-2 ${
+          className={`px-4 py-2 rounded-xl font-extrabold text-xs transition-all flex items-center gap-2 shrink-0 ${
             activeTab === "subject"
-              ? "bg-indigo-600 text-white shadow-md shadow-indigo-200"
-              : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+              ? "bg-indigo-600 text-white shadow-xs"
+              : "bg-transparent text-slate-700 hover:bg-slate-200/60"
           }`}
         >
-          <BookOpen className="h-4 w-4" /> Subject-wise Analysis
+          <BookOpen className="h-4 w-4" /> Subject Analysis
         </button>
       </div>
 
@@ -158,11 +158,11 @@ export default function AdminAnalyticsPage() {
                 ) : (
                   <div className="space-y-3">
                     {studentAtts.map((att, idx) => (
-                      <div key={att.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                      <div key={att.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-3">
                         <div>
-                          <Badge className="bg-indigo-50 text-indigo-700 font-extrabold text-[10px] uppercase mb-1">
-                            EXAM LEVEL {idx + 1} DIAGNOSTIC
-                          </Badge>
+                          <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 block mb-0.5">
+                            Exam Level {idx + 1} Diagnostic
+                          </span>
                           <p className="text-sm font-extrabold text-slate-900">Exam Attempt #{idx + 1}</p>
                           <p className="text-xs text-slate-500 font-medium">Submitted: {att.submittedAt?.seconds ? new Date(att.submittedAt.seconds * 1000).toLocaleDateString() : "Recent"}</p>
                         </div>
@@ -273,9 +273,9 @@ export default function AdminAnalyticsPage() {
             {/* Header */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div>
-                <Badge className="bg-indigo-50 text-indigo-700 border border-indigo-200 font-extrabold text-[10px] uppercase mb-1">
-                  FULL ACADEMIC DIAGNOSTIC REPORT
-                </Badge>
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 block mb-0.5">
+                  Full Academic Diagnostic Report
+                </span>
                 <h2 className="text-xl font-black text-slate-900 font-display">{activeStudent.name}</h2>
                 <p className="text-xs text-slate-500 font-medium">{activeStudent.email} · Class {activeStudent.grade || "6"}</p>
               </div>

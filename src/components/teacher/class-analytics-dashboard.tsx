@@ -5,19 +5,24 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Users, BarChart3, AlertTriangle, Lightbulb } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { queryDocuments, COLLECTIONS } from "@/lib/firestore";
+import { useAuthStore } from "@/stores/auth-store";
+import { fetchScopedAttempts } from "@/lib/scoped-data";
 import type { ExamAttempt } from "@/types";
 
 export function ClassAnalyticsDashboard() {
+  const { user } = useAuthStore();
+  // Only submitted attempts the viewer may see (teacher: own exams and assigned grades).
   const { data: allAttempts = [] } = useQuery<ExamAttempt[]>({
-    queryKey: ["class-analytics-attempts"],
+    queryKey: ["class-analytics-attempts", user?.uid],
     queryFn: async () => {
       try {
-        return await queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS, []);
+        const rows = await fetchScopedAttempts<ExamAttempt>(user);
+        return rows.filter((a) => (a as unknown as { status?: string }).status !== "in_progress");
       } catch {
         return [];
       }
     },
+    enabled: !!user?.uid,
   });
 
   const scores = allAttempts.map((a) => a.accuracy || 0).sort((a, b) => a - b);

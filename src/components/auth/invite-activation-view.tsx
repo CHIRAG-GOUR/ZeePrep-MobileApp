@@ -2,13 +2,24 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { validateInvitationToken, acceptInvitation } from "@/lib/invitations";
-import type { Invitation } from "@/types";
+import { validateInvitationToken } from "@/lib/invitations";
+import type { Invitation, User as UserProfile } from "@/types";
 import { createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
-import { auth } from "@/lib/firebase";
-import { setDocument, COLLECTIONS } from "@/lib/firestore";
+import { httpsCallable } from "firebase/functions";
+import { auth, functions } from "@/lib/firebase";
+import { getDocument, COLLECTIONS } from "@/lib/firestore";
 import { useAuthStore } from "@/stores/auth-store";
-import { Timestamp } from "firebase/firestore";
+
+/**
+ * The server creates the profile with exactly the role the admin invited (RBAC: clients can
+ * never assign their own role) and marks the invitation accepted.
+ */
+async function acceptOnServer(token: string, uid: string): Promise<UserProfile> {
+  await httpsCallable(functions, "acceptInvitation")({ token });
+  const profile = await getDocument<UserProfile>(COLLECTIONS.USERS, uid);
+  if (!profile) throw new Error("Your account was created but the profile could not be loaded. Please sign in.");
+  return profile;
+}
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -71,30 +82,11 @@ export function InviteActivationView() {
       const credential = await createUserWithEmailAndPassword(auth, invitation.email, password);
       const uid = credential.user.uid;
 
-      // 2. Create User Profile in Firestore
-      const userProfile = {
-        uid,
-        name: invitation.name,
-        email: invitation.email,
-        role: invitation.role,
-        status: "active" as const,
-        schoolName: invitation.schoolName,
-        phone: invitation.phone || "",
-        grade: invitation.grade || "6",
-        classIds: invitation.assignedClasses || [`class-${invitation.grade || "6"}`],
-        stream: invitation.stream || "",
-        createdAt: Timestamp.now(),
-        updatedAt: Timestamp.now(),
-        lastLoginAt: Timestamp.now(),
-      };
+      // 2. Server creates the profile with the invited role and marks the invitation used
+      const userProfile = await acceptOnServer(token, uid);
 
-      await setDocument(COLLECTIONS.USERS, uid, userProfile);
-
-      // 3. Mark Invitation as Accepted & Used
-      await acceptInvitation(token, uid);
-
-      // 4. Update Auth Store & Set Role Cookie
-      setUser(userProfile as any);
+      // 3. Update Auth Store & Set Role Cookie
+      setUser(userProfile);
       if (typeof document !== "undefined") {
         document.cookie = `user_role=${invitation.role}; path=/; max-age=86400`;
         document.cookie = `user_authenticated=true; path=/; max-age=86400`;
@@ -134,26 +126,8 @@ export function InviteActivationView() {
         return;
       }
 
-      // Create / Update User Profile in Firestore
-      const userProfile = {
-        uid,
-        name: invitation.name || credential.user.displayName || "User",
-        email: invitation.email,
-        role: invitation.role,
-        status: "active" as const,
-        schoolName: invitation.schoolName,
-        phone: invitation.phone || "",
-        grade: invitation.grade || "6",
-        classIds: invitation.assignedClasses || [`class-${invitation.grade || "6"}`],
-        createdAt: Timestamp.now(),
-        updatedAt: Timestamp.now(),
-        lastLoginAt: Timestamp.now(),
-      };
-
-      await setDocument(COLLECTIONS.USERS, uid, userProfile);
-      await acceptInvitation(token, uid);
-
-      setUser(userProfile as any);
+      const userProfile = await acceptOnServer(token, uid);
+      setUser(userProfile);
       if (typeof document !== "undefined") {
         document.cookie = `user_role=${invitation.role}; path=/; max-age=86400`;
         document.cookie = `user_authenticated=true; path=/; max-age=86400`;

@@ -9,6 +9,3 @@ export const serverFirebaseConfig = {
   privateKey: process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(/\\n/g, "\n") || "",
 };
 
-export function isSuperadminEmail(email: string): boolean {
-  return email === "pa1@skillizee.io";
-}

@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { queryDocuments, COLLECTIONS, where } from "@/lib/firestore";
+import { fetchScopedAttempts } from "@/lib/scoped-data";
+import { useAuthStore } from "@/stores/auth-store";
 import type { User, ExamAttempt } from "@/types";
 import { Users, Search, GraduationCap, Award, Clock, FileText, ArrowRight, ExternalLink, X } from "lucide-react";
 import Link from "next/link";
@@ -29,12 +31,12 @@ export function StudentRosterTable() {
     },
   });
 
-  // 2. Fetch all student exam attempts
+  // 2. Attempts this teacher may see (own exams and assigned grades; rules-scoped)
+  const { user } = useAuthStore();
   const { data: allAttempts = [] } = useQuery<ExamAttempt[]>({
-    queryKey: ["teacher-roster-attempts"],
-    queryFn: async () => {
-      return queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS, []);
-    },
+    queryKey: ["teacher-roster-attempts", user?.uid],
+    queryFn: async () => fetchScopedAttempts<ExamAttempt>(user),
+    enabled: !!user?.uid,
   });
 
   const filteredStudents = students.filter((s) =>

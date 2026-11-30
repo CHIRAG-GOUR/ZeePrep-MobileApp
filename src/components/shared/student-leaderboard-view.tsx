@@ -7,12 +7,23 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useQuery } from "@tanstack/react-query";
-import { queryDocuments, COLLECTIONS } from "@/lib/firestore";
 import { useAuthStore } from "@/stores/auth-store";
 import {
   Trophy, Crown, Medal, Flame, Zap, Target, Clock, Sparkles, User, ThumbsUp, Loader2,
 } from "lucide-react";
-import type { ExamAttempt } from "@/types";
+import { fetchLeaderboard } from "@/lib/scoped-data";
+
+/** leaderboard/{studentId}, written by the submitExamAttempt Cloud Function. */
+interface LeaderboardDoc {
+  id: string;
+  studentId?: string;
+  studentName?: string;
+  totalAssessments?: number;
+  accuracy?: number;
+  totalTimeSeconds?: number;
+  totalMarksObtained?: number;
+  xpPoints?: number;
+}
 
 export type LeaderboardSortMode = "score" | "accuracy" | "speed" | "consistency";
 
@@ -25,64 +36,38 @@ export function StudentLeaderboardView() {
   const [highFiveCounts, setHighFiveCounts] = useState<Record<string, number>>({});
   const [celebratingId, setCelebratingId] = useState<string | null>(null);
 
-  // Fetch real exam attempts from Firestore
-  const { data: attempts = [], isLoading } = useQuery<ExamAttempt[]>({
-    queryKey: ["leaderboard-attempts"],
+  // Standings maintained by the server on every submission (students cannot read
+  // other students' attempts, and the aggregate is identical on web and mobile).
+  const gradeKey = String(selectedGrade || "").replace(/[^0-9]/g, "");
+  const { data: standings = [], isLoading } = useQuery<LeaderboardDoc[]>({
+    queryKey: ["leaderboard", gradeKey],
     queryFn: async () => {
       try {
-        return await queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS);
+        return await fetchLeaderboard<LeaderboardDoc>(gradeKey || undefined);
       } catch {
         return [];
       }
     },
   });
 
-  // Compute aggregated leaderboard entries per student
+  // Rank the standings by the selected criterion
   const leaderboardList = useMemo(() => {
-    if (attempts.length === 0) return [];
+    if (standings.length === 0) return [];
 
-    const studentMap: Record<string, {
-      studentId: string;
-      totalScore: number;
-      totalMaxScore: number;
-      sumAccuracy: number;
-      attemptCount: number;
-      totalTimeMs: number;
-    }> = {};
-
-    attempts.forEach(att => {
-      const id = att.studentId || "Student Candidate";
-      if (!studentMap[id]) {
-        studentMap[id] = {
-          studentId: id,
-          totalScore: 0,
-          totalMaxScore: 0,
-          sumAccuracy: 0,
-          attemptCount: 0,
-          totalTimeMs: 0,
-        };
-      }
-      studentMap[id].totalScore += att.score || 0;
-      studentMap[id].totalMaxScore += att.totalMarks || 100;
-      studentMap[id].sumAccuracy += att.accuracy || 0;
-      studentMap[id].attemptCount += 1;
-      studentMap[id].totalTimeMs += att.totalTimeMs || 60000;
-    });
-
-    const entries = Object.values(studentMap).map(s => {
-      const avgAccuracy = Math.round(s.sumAccuracy / s.attemptCount);
-      const avgTimeSecs = Math.round((s.totalTimeMs / s.attemptCount) / 1000);
-      const xp = s.totalScore * 10 + s.attemptCount * 50;
-      const consistency = Math.min(100, s.attemptCount * 25 + avgAccuracy / 2);
+    const entries = standings.map((s) => {
+      const attemptCount = Number(s.totalAssessments) || 0;
+      const avgAccuracy = Number(s.accuracy) || 0;
+      const avgTimeSecs = attemptCount > 0 ? Math.round((Number(s.totalTimeSeconds) || 0) / attemptCount) : 0;
+      const consistency = Math.min(100, attemptCount * 25 + avgAccuracy / 2);
 
       return {
-        studentId: s.studentId,
-        studentName: s.studentId,
-        totalScore: s.totalScore,
+        studentId: s.studentId || s.id,
+        studentName: s.studentName || "Student",
+        totalScore: Number(s.totalMarksObtained) || 0,
         accuracy: avgAccuracy,
         avgTimeSecs,
-        attemptCount: s.attemptCount,
-        xp,
+        attemptCount,
+        xp: Number(s.xpPoints) || 0,
         consistency,
       };
     });
@@ -100,7 +85,7 @@ export function StudentLeaderboardView() {
       ...entry,
       rank: index + 1,
     }));
-  }, [attempts, sortMode]);
+  }, [standings, sortMode]);
 
   const top1 = leaderboardList[0];
   const top2 = leaderboardList[1];

@@ -13,11 +13,11 @@ import {
 
 export default function AdminSettingsPage() {
   const { user } = useAuthStore();
-  const isPrimarySuperAdmin = user?.email?.toLowerCase().trim() === "pa1@skillizee.io" || user?.email?.toLowerCase().trim() === "tech@skillizee.io";
+  const isPrimarySuperAdmin = user?.role === "superadmin";
 
   const [schoolName, setSchoolName] = useState("Cambridge Court Group Of Schools");
   const [allowedDomain, setAllowedDomain] = useState("zeeprep01.web.app, zeeprep01.firebaseapp.com, localhost");
-  const [smtpUser, setSmtpUser] = useState("pa1@skillizee.io");
+  const [smtpUser, setSmtpUser] = useState("Configured as a Cloud Functions secret (SMTP_USER)");
   const [smtpHost, setSmtpHost] = useState("smtp.gmail.com:465");
   const [aiModel, setAiModel] = useState("gemini-2.5-flash");
   const [maxQuestionBatch, setMaxQuestionBatch] = useState(100);
@@ -241,7 +241,7 @@ export default function AdminSettingsPage() {
               </div>
               <h4 className="text-sm font-extrabold text-slate-900">Restricted Credentials</h4>
               <p className="text-xs text-slate-500 max-w-xs mx-auto">
-                SMTP server host and email credentials are encrypted and visible only to Primary Super Admin (pa1@skillizee.io / tech@skillizee.io).
+                SMTP server host and email credentials are encrypted and visible only to Super Admins.
               </p>
             </CardContent>
           )}

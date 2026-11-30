@@ -12,7 +12,8 @@ export interface User {
   email: string;
   role: UserRole;
   status: UserStatus;
-  approvalStatus?: "pending" | "approved" | "rejected";
+  /** pending_verification: trusted-domain teacher who must verify their email before activation. */
+  approvalStatus?: "pending" | "pending_verification" | "approved" | "rejected";
   approvedAt?: Timestamp;
   approvedBy?: string;
   emailVerified?: boolean;
@@ -136,6 +137,7 @@ export interface StudyResource {
   status?: "active" | "archived";
   classIds?: string[];
   resourceType: StudyResourceType;
+  type?: string;
   fileUrl: string; // Firebase Storage HTTPS download URL
   storagePath?: string; // Firebase Storage path (e.g. "study_resources/Grade_6/Science/video.mp4")
   fileName: string;
@@ -148,6 +150,27 @@ export interface StudyResource {
   version?: number;
   createdAt: Timestamp;
   updatedAt: Timestamp;
+}
+
+export interface Report {
+  id: string;
+  examId: string;
+  examTitle: string;
+  studentId: string;
+  studentName?: string;
+  studentEmail?: string;
+  subject: string;
+  totalMarks: number;
+  obtainedMarks: number;
+  percentage: number;
+  passed: boolean;
+  totalQuestions: number;
+  correctAnswers: number;
+  incorrectAnswers: number;
+  unattempted: number;
+  timeSpentSeconds: number;
+  accuracy: number;
+  createdAt?: any;
 }
 
 export interface DoubtReply {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, ChangeEvent, DragEvent } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -30,7 +31,9 @@ import {
   FileCode, FileDown, Copy, Check, FileCheck, AlertTriangle, X,
 } from "lucide-react";
 import { AIQuestionGeneratorModal } from "@/components/admin/ai-question-generator-modal";
+import { EditQuestionModal } from "@/components/admin/edit-question-modal";
 import type { Question } from "@/types";
+import { Edit3 } from "lucide-react";
 
 export function QuestionBankManager() {
   const [showAiGenModal, setShowAiGenModal] = useState(false);
@@ -41,6 +44,8 @@ export function QuestionBankManager() {
   const [selectedSectionFilter, setSelectedSectionFilter] = useState<string>("all");
   const [selectedSubjectFilter, setSelectedSubjectFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
+  const [isFilterActive, setIsFilterActive] = useState<boolean>(false);
 
   // Mandated Upload Hierarchy Pre-Selections
   const [uploadBoard, setUploadBoard] = useState<string>("CBSE");
@@ -70,6 +75,7 @@ export function QuestionBankManager() {
   const [showPreview, setShowPreview] = useState<boolean>(false);
   const { user } = useAuthStore();
   const { toast } = useToast();
+  const isSuperAdmin = user?.role === "superadmin";
 
   const { data: questions = [] } = useQuestions();
   const { mutateAsync: bulkCreate, isPending: isSaving } = useBulkCreateQuestions();
@@ -319,53 +325,67 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button
-            onClick={() => setActiveTab("bank")}
-            className={`h-10 rounded-2xl text-xs font-black gap-1.5 transition-all ${
-              activeTab === "bank"
-                ? "bg-indigo-600 text-white shadow-md shadow-indigo-200 hover:bg-indigo-500"
-                : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100"
-            }`}
-          >
-            <Layers className="h-4 w-4" /> Question Bank
-          </Button>
+        <div className="w-full lg:w-auto min-w-[320px]">
+          <Card className="p-2.5 bg-slate-50/80 border border-slate-200/80 rounded-2xl space-y-2">
+            {/* Row 1: Bank | Upload Questions | AI Question Generator */}
+            <div className="grid grid-cols-3 gap-2">
+              <Button
+                onClick={() => setActiveTab("bank")}
+                size="sm"
+                className={`h-9 rounded-xl text-xs font-extrabold gap-1.5 transition-all ${
+                  activeTab === "bank"
+                    ? "bg-indigo-600 text-white shadow-xs"
+                    : "bg-white border border-slate-200/80 text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                <Layers className="h-3.5 w-3.5" /> Bank
+              </Button>
 
-          <Button
-            onClick={() => setActiveTab("upload")}
-            className={`h-10 rounded-2xl text-xs font-black gap-1.5 transition-all ${
-              activeTab === "upload"
-                ? "bg-indigo-600 text-white shadow-md shadow-indigo-200 hover:bg-indigo-500"
-                : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100"
-            }`}
-          >
-            <Upload className="h-4 w-4" /> Upload Questions
-          </Button>
+              <Button
+                onClick={() => setActiveTab("upload")}
+                size="sm"
+                className={`h-9 rounded-xl text-xs font-extrabold gap-1.5 transition-all ${
+                  activeTab === "upload"
+                    ? "bg-indigo-600 text-white shadow-xs"
+                    : "bg-white border border-slate-200/80 text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                <Upload className="h-3.5 w-3.5" /> Upload
+              </Button>
 
-          <Button
-            onClick={() => setShowAiGenModal(true)}
-            variant="outline"
-            className="h-10 rounded-2xl text-xs font-black gap-1.5 border-purple-300 text-purple-700 bg-purple-50 hover:bg-purple-100 shadow-xs"
-          >
-            <Sparkles className="h-4 w-4 text-purple-600" /> Use AI Question Generator (Optional)
-          </Button>
+              <Button
+                onClick={() => setShowAiGenModal(true)}
+                size="sm"
+                className="h-9 rounded-xl text-xs font-extrabold gap-1.5 bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200/80"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-purple-600" /> AI Generator
+              </Button>
+            </div>
 
-          <Button
-            onClick={() => setActiveTab("single")}
-            className={`h-10 rounded-2xl text-xs font-black gap-1.5 transition-all ${
-              activeTab === "single"
-                ? "bg-indigo-600 text-white shadow-md shadow-indigo-200 hover:bg-indigo-500"
-                : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100"
-            }`}
-          >
-            <Plus className="h-4 w-4" /> Add Single Question
-          </Button>
+            {/* Row 2: Add Single Question | Versions */}
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                onClick={() => setActiveTab("single")}
+                size="sm"
+                className={`h-9 rounded-xl text-xs font-extrabold gap-1.5 transition-all ${
+                  activeTab === "single"
+                    ? "bg-indigo-600 text-white shadow-xs"
+                    : "bg-white border border-slate-200/80 text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                <Plus className="h-3.5 w-3.5" /> Add Question
+              </Button>
 
-          <a href="/teacher/questions/versions">
-            <Button variant="outline" className="h-10 rounded-2xl text-xs font-extrabold gap-1.5 border-indigo-200 text-indigo-700 bg-indigo-50/80 hover:bg-indigo-100">
-              <Layers className="h-4 w-4 text-indigo-600" /> Question Bank Versions
-            </Button>
-          </a>
+              <Link href="/teacher/questions/versions">
+                <Button
+                  size="sm"
+                  className="h-9 w-full rounded-xl text-xs font-extrabold gap-1.5 bg-white border border-slate-200/80 text-slate-700 hover:bg-slate-100"
+                >
+                  <Layers className="h-3.5 w-3.5 text-slate-500" /> Versions
+                </Button>
+              </Link>
+            </div>
+          </Card>
         </div>
       </div>
 
@@ -770,191 +790,210 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
       {/* Main Question Repository Browser */}
       {activeTab === "bank" && (
         <div className="space-y-6">
-          {/* Level 1, 2, 3 Difficulty Filter Tabs */}
-          <div className="flex flex-col gap-3 p-4 rounded-3xl bg-white border border-slate-200 shadow-xs">
-            <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1">Difficulty:</span>
-              {difficultyLevels.map((lvl) => (
-                <button
-                  key={lvl.id}
-                  onClick={() => setSelectedDifficulty(lvl.id)}
-                  className={`px-4 py-2 rounded-full text-xs font-black transition-all shrink-0 border ${
-                    selectedDifficulty === lvl.id
-                      ? "bg-indigo-600 text-white border-indigo-600 shadow-md"
-                      : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-                  }`}
+          {/* Dependent Filter Controls Bar */}
+          <Card className="p-5 bg-white border border-slate-200/80 rounded-3xl space-y-4 shadow-sm">
+            <div className="flex items-center justify-between">
+              <h3 className="font-extrabold text-sm text-slate-900 font-display flex items-center gap-2">
+                <BookOpen className="h-4 w-4 text-indigo-600" /> Dependent Filter Hierarchy
+              </h3>
+              {isFilterActive && (
+                <Button
+                  onClick={() => {
+                    setSelectedBoardFilter("all");
+                    setSelectedGradeFilter("all");
+                    setSelectedSectionFilter("all");
+                    setSelectedSubjectFilter("all");
+                    setSelectedDifficulty("all");
+                    setIsFilterActive(false);
+                  }}
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 text-[11px] font-bold text-slate-500 hover:text-slate-900"
                 >
-                  {lvl.label}
-                </button>
-              ))}
+                  Reset Filters
+                </Button>
+              )}
             </div>
 
-              {/* Board Tabs */}
-              <div className="flex items-center gap-2 overflow-x-auto">
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1">Board:</span>
-                {["all", "CBSE", "IB"].map((b) => (
-                  <button
-                    key={b}
-                    onClick={() => setSelectedBoardFilter(b)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 border ${
-                      selectedBoardFilter === b
-                        ? "bg-slate-900 text-white border-slate-900 shadow-sm"
-                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
-                    }`}
-                  >
-                    {b === "all" ? "All Boards" : b}
-                  </button>
-                ))}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <Label className="text-[10px] font-bold uppercase text-slate-400">Board</Label>
+                <Select value={selectedBoardFilter} onValueChange={(val) => { setSelectedBoardFilter(val); setIsFilterActive(true); }}>
+                  <SelectTrigger className="mt-1 h-9 rounded-xl text-xs font-bold bg-slate-50 border-slate-200">
+                    <SelectValue placeholder="All Boards" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Boards</SelectItem>
+                    <SelectItem value="CBSE">CBSE Board</SelectItem>
+                    <SelectItem value="IB">IB World School</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
-              {/* Grade Tabs */}
-              <div className="flex items-center gap-2 overflow-x-auto">
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1">Grade:</span>
-                {grades.map((gr) => (
-                  <button
-                    key={gr}
-                    onClick={() => setSelectedGradeFilter(gr)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 border ${
-                      selectedGradeFilter === gr
-                        ? "bg-slate-900 text-white border-slate-900 shadow-sm"
-                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
-                    }`}
-                  >
-                    {gr === "all" ? "All Grades (6-12)" : `Grade ${gr}`}
-                  </button>
-                ))}
+              <div>
+                <Label className="text-[10px] font-bold uppercase text-slate-400">Class / Grade</Label>
+                <Select value={selectedGradeFilter} onValueChange={(val) => { setSelectedGradeFilter(val); setIsFilterActive(true); }}>
+                  <SelectTrigger className="mt-1 h-9 rounded-xl text-xs font-bold bg-slate-50 border-slate-200">
+                    <SelectValue placeholder="All Grades" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Grades (6-12)</SelectItem>
+                    {[6, 7, 8, 9, 10, 11, 12].map((g) => (
+                      <SelectItem key={g} value={String(g)}>Class {g}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
-              {/* Section Tabs */}
-              <div className="flex items-center gap-2 overflow-x-auto">
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1">Section:</span>
-                {["all", "Section A", "Section B", "Section Alpha"].map((sec) => (
-                  <button
-                    key={sec}
-                    onClick={() => setSelectedSectionFilter(sec)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 border ${
-                      selectedSectionFilter === sec
-                        ? "bg-slate-900 text-white border-slate-900 shadow-sm"
-                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
-                    }`}
-                  >
-                    {sec === "all" ? "All Sections" : sec}
-                  </button>
-                ))}
+              <div>
+                <Label className="text-[10px] font-bold uppercase text-slate-400">Subject</Label>
+                <Select value={selectedSubjectFilter} onValueChange={(val) => { setSelectedSubjectFilter(val); setIsFilterActive(true); }}>
+                  <SelectTrigger className="mt-1 h-9 rounded-xl text-xs font-bold bg-slate-50 border-slate-200">
+                    <SelectValue placeholder="All Subjects" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Subjects</SelectItem>
+                    {["Physics", "Chemistry", "Biology", "Mathematics", "Science", "English", "Computer Science"].map((s) => (
+                      <SelectItem key={s} value={s}>{s}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
-              {/* Subject Tabs */}
-              <div className="flex items-center gap-2 overflow-x-auto">
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1">Subject:</span>
-                {["all", "Science", "Mathematics", "Physics", "Chemistry", "Biology", "English", "Computer Science"].map((sub) => (
-                  <button
-                    key={sub}
-                    onClick={() => setSelectedSubjectFilter(sub)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 border ${
-                      selectedSubjectFilter === sub
-                        ? "bg-slate-900 text-white border-slate-900 shadow-sm"
-                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
-                    }`}
-                  >
-                    {sub === "all" ? "All Subjects" : sub}
-                  </button>
-                ))}
+              <div>
+                <Label className="text-[10px] font-bold uppercase text-slate-400">Difficulty Level</Label>
+                <Select value={selectedDifficulty} onValueChange={(val) => { setSelectedDifficulty(val); setIsFilterActive(true); }}>
+                  <SelectTrigger className="mt-1 h-9 rounded-xl text-xs font-bold bg-slate-50 border-slate-200">
+                    <SelectValue placeholder="All Levels" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Levels</SelectItem>
+                    <SelectItem value="1">Level 1 (Easy)</SelectItem>
+                    <SelectItem value="2">Level 2 (Medium)</SelectItem>
+                    <SelectItem value="3">Level 3 (Hard)</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-          </div>
+            </div>
+          </Card>
 
           {/* Search Bar */}
           <div className="relative">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <Input
               type="text"
-              placeholder="Search question text, chapter, or topic name..."
+              placeholder="Search by question text, Question ID, chapter, or topic..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 h-11 rounded-2xl bg-white border-slate-200 text-xs shadow-xs focus:ring-2 focus:ring-indigo-100"
+              onChange={(e) => { setSearchQuery(e.target.value); if (e.target.value) setIsFilterActive(true); }}
+              className="pl-10 h-11 rounded-2xl bg-white border-slate-200/80 text-xs shadow-xs focus:ring-2 focus:ring-indigo-100 font-medium"
             />
           </div>
 
-          {/* Question Cards List */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between text-xs font-bold text-slate-500 px-1">
-              <span>Showing {filteredQuestions.length} Questions</span>
-              <span className="text-indigo-600">Dynamic Question Repository</span>
+          {/* Question Repository Browser Container */}
+          {!isFilterActive && !searchQuery ? (
+            <div className="text-center py-16 bg-white rounded-3xl border border-slate-200/80 border-dashed space-y-2">
+              <BookOpen className="h-10 w-10 text-indigo-400 mx-auto opacity-70" />
+              <h3 className="text-sm font-extrabold text-slate-900 font-display">Select filters to view questions.</h3>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                Choose a Board, Class, Subject, or Difficulty level above to query matching Question Bank items from Firebase.
+              </p>
             </div>
-
-            {filteredQuestions.length === 0 ? (
-              <div className="text-center py-12 bg-white rounded-3xl border border-slate-200 border-dashed">
-                <FileText className="h-10 w-10 text-slate-300 mx-auto mb-2" />
-                <p className="text-sm font-bold text-slate-800">No Questions Match Filter Criteria</p>
-                <p className="text-xs text-slate-500 mt-1">Try switching difficulty levels or upload a Level 1-3 sheet.</p>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between text-xs font-bold text-slate-500 px-1">
+                <span>Showing {filteredQuestions.length} Questions</span>
+                <span className="text-indigo-600 font-mono">Firebase Repository</span>
               </div>
-            ) : (
-              filteredQuestions.map((q: Question, idx: number) => {
-                const diffLabel = q.difficulty === 1 ? "Level 1 Easy" : q.difficulty === 2 ? "Level 2 Medium" : "Level 3 Hard";
-                const diffBadgeClass = q.difficulty === 1 ? "bg-emerald-50 text-emerald-700 border-emerald-200" : q.difficulty === 2 ? "bg-blue-50 text-blue-700 border-blue-200" : "bg-purple-50 text-purple-700 border-purple-200";
 
-                return (
-                  <motion.div
-                    key={q.id}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: idx * 0.03 }}
-                  >
-                    <Card className="figma-card p-5 bg-white border border-slate-200 rounded-2xl hover:border-indigo-300 transition-all">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 border-b border-slate-100 pb-3">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <Badge className={`font-black text-[10px] uppercase py-0.5 px-2.5 rounded-full ${diffBadgeClass}`}>
-                            {diffLabel}
-                          </Badge>
+              {filteredQuestions.length === 0 ? (
+                <div className="text-center py-12 bg-white rounded-3xl border border-slate-200/80">
+                  <FileText className="h-10 w-10 text-slate-300 mx-auto mb-2" />
+                  <p className="text-sm font-bold text-slate-800">No Questions Match Selected Criteria</p>
+                  <p className="text-xs text-slate-500 mt-1">Try selecting a different grade or subject filter.</p>
+                </div>
+              ) : (
+                filteredQuestions.map((q: Question, idx: number) => {
+                  const diffLabel = q.difficulty === 1 ? "Level 1 Easy" : q.difficulty === 2 ? "Level 2 Medium" : "Level 3 Hard";
+                  const diffBadgeClass = q.difficulty === 1 ? "bg-emerald-50 text-emerald-700 border-emerald-200" : q.difficulty === 2 ? "bg-blue-50 text-blue-700 border-blue-200" : "bg-purple-50 text-purple-700 border-purple-200";
 
-                          {/* AI Generated Badge (Teachers & SuperAdmin View Only) */}
-                          {q.isAiGenerated && (user?.role === "teacher" || user?.role === "superadmin" || user?.email?.includes("pa1") || user?.email?.includes("superadmin")) && (
-                            <Badge className="bg-indigo-50 text-indigo-700 border border-indigo-200 font-extrabold text-[10px] px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-xs">
-                              AI Generated
+                  return (
+                    <motion.div
+                      key={q.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: idx * 0.02 }}
+                    >
+                      <Card className="figma-card p-5 bg-white border border-slate-200/80 rounded-2xl hover:border-indigo-300 transition-all">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 border-b border-slate-100 pb-3">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <Badge className={`font-black text-[10px] uppercase py-0.5 px-2.5 rounded-full ${diffBadgeClass}`}>
+                              {diffLabel}
                             </Badge>
-                          )}
 
-                          <span className="text-xs font-extrabold text-slate-800">{q.subjectId}</span>
-                          <span className="text-slate-300">·</span>
-                          <span className="text-xs text-slate-500 font-semibold">{q.chapterId} ({q.topicId})</span>
-                          {q.version && (
-                            <Badge variant="outline" className="text-[9px] font-bold text-slate-500 px-1.5 py-0">
-                              v{q.version}
-                            </Badge>
+                            <span className="text-xs font-extrabold text-slate-800">{q.subjectId}</span>
+                            <span className="text-slate-300">·</span>
+                            <span className="text-xs text-slate-500 font-semibold">{q.chapterId} ({q.topicId})</span>
+                            {q.version && (
+                              <Badge variant="outline" className="text-[9px] font-bold text-slate-500 px-1.5 py-0">
+                                v{q.version}
+                              </Badge>
+                            )}
+                          </div>
+
+                          {(user?.role === "teacher" || user?.role === "superadmin" || isSuperAdmin) && (
+                            <Button
+                              onClick={() => setEditingQuestion(q)}
+                              variant="outline"
+                              size="sm"
+                              className="h-7 text-[11px] font-bold gap-1 rounded-xl text-indigo-700 border-indigo-200 hover:bg-indigo-50 shrink-0 self-end sm:self-auto"
+                            >
+                              <Edit3 className="h-3.5 w-3.5 text-indigo-600" /> Edit Question
+                            </Button>
                           )}
                         </div>
-                      </div>
 
-                      <p className="text-sm font-extrabold text-slate-900 mb-3">{q.questionText}</p>
+                        <p className="text-sm font-extrabold text-slate-900 mb-3">{q.questionText}</p>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                        {q.options.map((opt, i) => {
-                          const isCorrect = q.correctAnswer === opt.id || (Array.isArray(q.correctAnswer) && q.correctAnswer.includes(opt.id));
-                          return (
-                            <div
-                              key={opt.id || i}
-                              className={`p-2.5 rounded-xl border flex items-center gap-2 font-medium ${
-                                isCorrect
-                                  ? "bg-emerald-50/70 border-emerald-300 text-emerald-900 font-extrabold"
-                                  : "bg-slate-50 border-slate-200 text-slate-700"
-                              }`}
-                            >
-                              <span className="h-5 w-5 rounded-full bg-white border text-[10px] font-bold flex items-center justify-center shrink-0">
-                                {opt.id || String.fromCharCode(65 + i)}
-                              </span>
-                              <span>{opt.text}</span>
-                              {isCorrect && <CheckCircle2 className="h-4 w-4 text-emerald-600 ml-auto shrink-0" />}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </Card>
-                  </motion.div>
-                );
-              })
-            )}
-          </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                          {q.options.map((opt, i) => {
+                            const isCorrect = q.correctAnswer === opt.id || (Array.isArray(q.correctAnswer) && q.correctAnswer.includes(opt.id));
+                            return (
+                              <div
+                                key={opt.id || i}
+                                className={`p-2.5 rounded-xl border flex items-center gap-2 font-medium ${
+                                  isCorrect
+                                    ? "bg-emerald-50/70 border-emerald-300 text-emerald-900 font-extrabold"
+                                    : "bg-slate-50 border-slate-200 text-slate-700"
+                                }`}
+                              >
+                                <span className="h-5 w-5 rounded-full bg-white border text-[10px] font-bold flex items-center justify-center shrink-0">
+                                  {opt.id || String.fromCharCode(65 + i)}
+                                </span>
+                                <span>{opt.text}</span>
+                                {isCorrect && <CheckCircle2 className="h-4 w-4 text-emerald-600 ml-auto shrink-0" />}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </Card>
+                    </motion.div>
+                  );
+                })
+              )}
+            </div>
+          )}
         </div>
       )}
+
+      {/* Edit Question Modal */}
+      <EditQuestionModal
+        question={editingQuestion}
+        isOpen={!!editingQuestion}
+        onClose={() => setEditingQuestion(null)}
+        onSuccess={() => {
+          if (typeof window !== "undefined") window.location.reload();
+        }}
+      />
     </div>
   );
 }

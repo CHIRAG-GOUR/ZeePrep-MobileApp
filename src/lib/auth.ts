@@ -16,11 +16,13 @@ import {
   verifyPasswordResetCode,
   confirmPasswordReset,
 } from "firebase/auth";
-import { auth } from "./firebase";
+import { auth, functions } from "./firebase";
+import { httpsCallable } from "firebase/functions";
 import { getDocument, setDocument, queryDocuments, COLLECTIONS, where } from "./firestore";
 import { provisionFullUserProfile, generateLoginId } from "./auth-provisioning";
 import { Timestamp } from "firebase/firestore";
 import { safeAsync, AppError, ErrorCode, extractFirebaseCode } from "./errors";
+import { resolveLoginIdToEmail } from "./exam-session";
 import type { User, UserRole, Invitation, LoginIdMapping } from "@/types";
 
 // ─── Cloud Function URLs ─────────────────────────────────────────────
@@ -101,44 +103,16 @@ export async function signIn(
     const isLoginId = /^(ZP-|TCH-|ADM-|STU-|SUP-)/i.test(rawInput) || !rawInput.includes("@");
 
     if (isLoginId) {
-      const upperInput = rawInput.toUpperCase();
-      // 1. Look up loginId -> email in Firestore loginIds collection
-      const loginIdDoc = await getDocument<LoginIdMapping>(COLLECTIONS.LOGIN_IDS, upperInput);
-      if (loginIdDoc && loginIdDoc.email) {
-        resolvedEmail = loginIdDoc.email.toLowerCase().trim();
-        resolvedLoginId = upperInput;
+      // Profiles and the Login ID index are not publicly readable; a Cloud Function resolves the
+      // ID (loginIds, users.loginId, or an invitation's initialUserId) to the sign-in email.
+      const email = await resolveLoginIdToEmail(rawInput);
+      if (email) {
+        resolvedEmail = email.toLowerCase().trim();
+        resolvedLoginId = rawInput.toUpperCase();
       } else {
-        // 2. Search users collection by loginId
-        const usersByLoginId = await queryDocuments<User>(COLLECTIONS.USERS, [
-          where("loginId", "==", upperInput),
-        ]);
-        if (usersByLoginId.length > 0 && usersByLoginId[0].email) {
-          resolvedEmail = usersByLoginId[0].email.toLowerCase().trim();
-          resolvedLoginId = upperInput;
-        } else {
-          // 3. Search invitations collection by initialUserId
-          const invsByLoginId = await queryDocuments<Invitation>(COLLECTIONS.INVITATIONS, [
-            where("initialUserId", "==", rawInput),
-          ]);
-          if (invsByLoginId.length > 0 && invsByLoginId[0].email) {
-            resolvedEmail = invsByLoginId[0].email.toLowerCase().trim();
-            resolvedLoginId = rawInput;
-          } else {
-            // Also search invitations by upperInput
-            const invsByUpper = await queryDocuments<Invitation>(COLLECTIONS.INVITATIONS, [
-              where("initialUserId", "==", upperInput),
-            ]);
-            if (invsByUpper.length > 0 && invsByUpper[0].email) {
-              resolvedEmail = invsByUpper[0].email.toLowerCase().trim();
-              resolvedLoginId = upperInput;
-            } else {
-              await logLoginAudit("LOGIN_FAILED", { loginId: rawInput, reason: "Invalid Login ID" });
-              throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS, null, {
-                reason: `Login ID '${rawInput}' was not found. Please check your Login ID or enter your registered email address instead.`,
-              });
-            }
-          }
-        }
+        throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS, null, {
+          reason: `Login ID '${rawInput}' was not found. Please check your Login ID or enter your registered email address instead.`,
+        });
       }
     }
 
@@ -190,35 +164,34 @@ export async function signIn(
     // Auth succeeded — now get user profile from Firestore
     let profile = await getDocument<User>(COLLECTIONS.USERS, credential.user.uid);
 
+    // Roles are never derived from an email address: every account, superadmins included,
+    // needs a users/{uid} profile (see scripts/provision-accounts.mjs in the mobile repository).
     if (!profile) {
-      // Check if this is a seed SuperAdmin
-      const isSuperAdmin = resolvedEmail === "tech@skillizee.io" || resolvedEmail === "pa1@skillizee.io";
-
-      if (!isSuperAdmin) {
-        await logLoginAudit("LOGIN_FAILED", { uid: credential.user.uid, email: resolvedEmail, reason: "No Firestore profile" });
-        throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS, null, {
-          reason: "Account not registered. If you are a student, please sign up. If you are a teacher/admin, contact your SuperAdmin.",
-        });
-      }
-
-      // Auto-provision seed SuperAdmin profile
-      profile = {
-        uid: credential.user.uid,
-        name: resolvedEmail === "tech@skillizee.io" ? "Tech SuperAdmin" : "SuperAdmin PA1",
-        email: resolvedEmail,
-        role: "superadmin",
-        status: "active",
-        schoolName: "Cambridge Court Group Of Schools",
-        grade: "12",
-        classIds: ["12"],
-        createdAt: Timestamp.now(),
-        updatedAt: Timestamp.now(),
-        lastLoginAt: Timestamp.now(),
-      };
-      await setDocument(COLLECTIONS.USERS, credential.user.uid, profile);
+      await logLoginAudit("LOGIN_FAILED", { uid: credential.user.uid, email: resolvedEmail, reason: "No Firestore profile" });
+      throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS, null, {
+        reason: "Account not registered. If you are a student, please sign up. If you are a teacher/admin, contact your SuperAdmin.",
+      });
     }
 
     // Check account status
+    // Trusted-domain teachers are activated on the server once their email is verified.
+    if (profile.status === "pending" && (profile as { approvalStatus?: string }).approvalStatus === "pending_verification") {
+      await credential.user.reload().catch(() => {});
+      if (credential.user.emailVerified) {
+        try {
+          await credential.user.getIdToken(true); // refresh so the token carries email_verified
+          await httpsCallable(functions, "activateVerifiedTeacher")({});
+          profile = (await getDocument<User>(COLLECTIONS.USERS, credential.user.uid)) || profile;
+        } catch (activationErr) {
+          console.warn("[Auth] Teacher activation failed:", activationErr);
+        }
+      } else {
+        throw new AppError(ErrorCode.AUTH_FORBIDDEN, null, {
+          reason: "Please verify your work email first: open the link we sent you, then sign in again.",
+        });
+      }
+    }
+
     if (profile.status === "pending") {
       await logLoginAudit("LOGIN_FAILED", { uid: profile.uid, loginId: profile.loginId, reason: "Account pending approval" });
       throw new AppError(ErrorCode.AUTH_FORBIDDEN, null, {
@@ -332,27 +305,7 @@ export async function signInWithGoogle(): Promise<GoogleAuthResult> {
       }
     }
 
-    // 3. Exception ONLY for seed SuperAdmins (tech@skillizee.io / pa1@skillizee.io)
-    if (!profile && (userEmail === "tech@skillizee.io" || userEmail === "pa1@skillizee.io")) {
-      profile = {
-        uid: userUid,
-        name: userEmail === "tech@skillizee.io" ? "Tech SuperAdmin" : "SuperAdmin PA1",
-        email: userEmail,
-        role: "superadmin",
-        status: "active",
-        schoolName: "Cambridge Court Group Of Schools",
-        grade: "12",
-        classIds: ["12"],
-        createdAt: Timestamp.now(),
-        updatedAt: Timestamp.now(),
-        lastLoginAt: Timestamp.now(),
-      };
-      await setDocument(COLLECTIONS.USERS, userUid, profile);
-      startPresenceHeartbeat(userUid);
-      return { user: profile, isNewUser: false };
-    }
-
-    // 4. If user DOES NOT EXIST in Firestore -> DO NOT auto-create profile! Prompt Student Signup!
+    // 3. If user DOES NOT EXIST in Firestore -> DO NOT auto-create profile! Prompt Student Signup!
     if (!profile) {
       return {
         user: null,

@@ -172,7 +172,7 @@ export function ReportsDashboard() {
     try {
       await updateTeacherReportEdits(
         selectedAttempt.id,
-        user?.email || "teacher@zeeprep.com",
+        user?.email || user?.uid || "",
         {
           teacherNotes: teacherNotesInput,
           overallRemarks: overallRemarksInput,

@@ -6,10 +6,78 @@ import { ExamReportView, QuestionBreakdown } from "@/components/shared/exam-repo
 import { getDocument, queryDocuments, COLLECTIONS, where } from "@/lib/firestore";
 import { useAuthStore } from "@/stores/auth-store";
 import type { DiagnosticReportDocument } from "@/services/analytics.service";
-import type { ExamAttempt, Question, Exam } from "@/types";
+import type { Exam } from "@/types";
 import { generateRemedialMicroQuiz } from "@/lib/remedial-quiz-generator";
 import { Sparkles, ArrowRight, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+
+/** Report written by the server report engine (shared with the mobile app). */
+interface UnifiedReport {
+  id: string;
+  examId?: string;
+  examTitle?: string;
+  subject?: string;
+  studentId?: string;
+  studentName?: string;
+  totalQuestions?: number;
+  correctAnswers?: number;
+  incorrectAnswers?: number;
+  unattempted?: number;
+  timeSpentSeconds?: number;
+  submittedAt?: string;
+  createdAt?: unknown;
+  weakTopics?: string[];
+  strongTopics?: string[];
+  disqualified?: boolean;
+  disqualificationReason?: string;
+  cheatingDetected?: boolean;
+  cheatingReason?: string;
+  detailedAnalysis?: Array<{
+    questionId: string;
+    questionText?: string;
+    correctAnswer?: string;
+    studentAnswer?: string;
+    isCorrect?: boolean;
+    isUnanswered?: boolean;
+    timeSpentSeconds?: number;
+    chapter?: string;
+    topic?: string;
+    level?: string;
+    explanation?: string;
+  }>;
+}
+
+function reportMillis(r: UnifiedReport): number {
+  const v = (r.submittedAt || r.createdAt) as unknown;
+  if (v && typeof (v as { toMillis?: () => number }).toMillis === "function") return (v as { toMillis: () => number }).toMillis();
+  const t = Date.parse(String(v ?? ""));
+  return Number.isFinite(t) ? t : 0;
+}
+
+function formatReportDate(r: UnifiedReport | null): string {
+  const ms = r ? reportMillis(r) : 0;
+  return ms ? new Date(ms).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "—";
+}
+
+/** Topic accuracy from the question breakdown: below 50% is weak, 75% or more is strong. */
+function splitTopics(rows: QuestionBreakdown[]): { weak: string[]; strong: string[] } {
+  const stats = new Map<string, { correct: number; total: number }>();
+  rows.forEach((q) => {
+    if (!q.topic) return;
+    const s = stats.get(q.topic) || { correct: 0, total: 0 };
+    s.total += 1;
+    if (q.isCorrect) s.correct += 1;
+    stats.set(q.topic, s);
+  });
+  const weak: string[] = [];
+  const strong: string[] = [];
+  stats.forEach((s, topic) => {
+    const acc = s.correct / s.total;
+    if (acc < 0.5) weak.push(topic);
+    else if (acc >= 0.75) strong.push(topic);
+  });
+  return { weak, strong };
+}
 
 export function StudentResultDetailPage() {
   const params = useParams();
@@ -20,7 +88,7 @@ export function StudentResultDetailPage() {
   const { user } = useAuthStore();
 
   const [report, setReport] = useState<DiagnosticReportDocument | null>(null);
-  const [attempt, setAttempt] = useState<ExamAttempt | null>(null);
+  const [unified, setUnified] = useState<UnifiedReport | null>(null);
   const [exam, setExam] = useState<Exam | null>(null);
   const [questionsBreakdown, setQuestionsBreakdown] = useState<QuestionBreakdown[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,91 +97,103 @@ export function StudentResultDetailPage() {
   const [remedialAnswers, setRemedialAnswers] = useState<Record<string, string>>({});
   const [remedialFinished, setRemedialFinished] = useState(false);
 
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   useEffect(() => {
     async function loadData() {
+      if (!user?.uid) return;
       try {
         setLoading(true);
+        setLoadError(null);
         let targetId = paramAttemptId;
 
+        // "latest": the signed-in student's most recent report (scoped to their own reports).
         if (!targetId || targetId === "latest" || targetId === "default" || targetId === "sample") {
-          const studentUid = user?.uid || "student.pa1@skillizee.io";
-          const userAttempts = await queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS, [
-            where("studentId", "==", studentUid),
-          ]);
-          if (userAttempts.length > 0) {
-            userAttempts.sort((a, b) => (b.startedAt?.seconds || 0) - (a.startedAt?.seconds || 0));
-            targetId = userAttempts[0].id;
-          }
+          const own = await queryDocuments<UnifiedReport>(COLLECTIONS.REPORTS, [where("studentId", "==", user.uid)]);
+          own.sort((a, b) => reportMillis(b) - reportMillis(a));
+          targetId = own[0]?.id || "";
         }
-
         if (!targetId) {
-          const allAtts = await queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS, []);
-          if (allAtts.length > 0) {
-            targetId = allAtts[0].id;
-          }
+          setLoadError("You have not submitted any exams yet.");
+          return;
         }
 
-        if (targetId) {
-          const att = await getDocument<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS, targetId);
-          if (att) {
-            setAttempt(att);
-            if (att.examId) {
-              const ex = await getDocument<Exam>(COLLECTIONS.EXAMS, att.examId);
-              if (ex) setExam(ex);
-            }
-          }
-
-          const repSnap = await queryDocuments<DiagnosticReportDocument>(COLLECTIONS.REPORTS, [
+        // Reports share their attempt's id (server engine). Older web reports were keyed by attemptId.
+        let rep = await getDocument<UnifiedReport>(COLLECTIONS.REPORTS, targetId).catch(() => null);
+        if (!rep) {
+          const legacy = await queryDocuments<UnifiedReport>(COLLECTIONS.REPORTS, [
+            where("studentId", "==", user.uid),
             where("attemptId", "==", targetId),
-          ]);
-          const rep = repSnap[0] || null;
+          ]).catch(() => []);
+          rep = legacy[0] || null;
+        }
+        if (!rep) {
+          setLoadError("This report could not be found, or you do not have access to it.");
+          return;
+        }
 
-          const allQs = await queryDocuments<Question>(COLLECTIONS.QUESTIONS, []);
-          const qMap = new Map(allQs.map((q) => [q.id, q]));
+        setReport(rep as unknown as DiagnosticReportDocument);
+        setUnified(rep);
+        if (rep.examId) {
+          const ex = await getDocument<Exam>(COLLECTIONS.EXAMS, rep.examId).catch(() => null);
+          if (ex) setExam(ex);
+        }
 
-          const breakdown: QuestionBreakdown[] = (att?.answers || []).map((ans: any, idx: number) => {
-            const fullQ = qMap.get(ans.questionId);
-            return {
-              id: ans.questionId || `q-${idx}`,
-              questionText: fullQ?.questionText || `Question ${idx + 1}`,
-              subject: fullQ?.subjectId || "General Science",
-              chapter: fullQ?.chapterId || "Chapter 1",
-              topic: fullQ?.topicId || "General Topic",
-              difficulty: fullQ?.difficulty === 1 ? "level_1" : fullQ?.difficulty === 2 ? "level_2" : "level_3",
-              userAnswer: Array.isArray(ans.selectedAnswer) ? ans.selectedAnswer.join(", ") : String(ans.selectedAnswer || "Unanswered"),
-              correctAnswer: Array.isArray(fullQ?.correctAnswer) ? fullQ.correctAnswer.join(", ") : String(fullQ?.correctAnswer || "Option A"),
-              isCorrect: ans.isCorrect || false,
-              explanation: fullQ?.explanation || "Review fundamental formulas and practice calculation steps.",
-              timeSpentSeconds: Math.round((ans.timeSpentMs || 10000) / 1000),
-            };
-          });
-
-          setQuestionsBreakdown(breakdown);
-          if (rep) setReport(rep);
+        if (Array.isArray(rep.detailedAnalysis) && rep.detailedAnalysis.length > 0) {
+          setQuestionsBreakdown(
+            rep.detailedAnalysis.map((q, idx) => ({
+              id: q.questionId || `q-${idx}`,
+              questionText: q.questionText || `Question ${idx + 1}`,
+              subject: rep?.subject || "",
+              chapter: q.chapter || "",
+              topic: q.topic || "",
+              difficulty: q.level === "level1" ? "level_1" : q.level === "level2" ? "level_2" : q.level === "level3" ? "level_3" : "level_2",
+              userAnswer: q.isUnanswered ? "Unanswered" : String(q.studentAnswer ?? ""),
+              correctAnswer: String(q.correctAnswer ?? ""),
+              isCorrect: Boolean(q.isCorrect),
+              explanation: q.explanation || "",
+              timeSpentSeconds: Math.max(0, Math.round(Number(q.timeSpentSeconds) || 0)),
+            }))
+          );
+        } else {
+          setQuestionsBreakdown([]);
         }
       } catch (err) {
         console.error("Error loading result detail:", err);
+        setLoadError("The report could not be loaded. Check your connection and refresh.");
       } finally {
         setLoading(false);
       }
     }
 
     loadData();
-  }, [paramAttemptId, user]);
+  }, [paramAttemptId, user?.uid]);
 
   if (loading) {
     return (
       <div className="p-12 text-center text-slate-500 font-mono text-xs">
-        Loading Diagnostic Performance Analytics Report...
+        Loading your report…
       </div>
     );
   }
 
-  const correctCount = questionsBreakdown.filter(q => q.isCorrect).length;
-  const incorrectCount = questionsBreakdown.filter(q => !q.isCorrect && q.userAnswer !== "Unanswered").length;
-  const skippedCount = questionsBreakdown.filter(q => q.userAnswer === "Unanswered").length;
-  const totalTimeSpent = Math.round((attempt?.totalTimeMs || 1200000) / 1000);
-  const weakTopic = report?.weakTopics?.[0] || "Numerical Calculation & Formulas";
+  if (loadError) {
+    return (
+      <div role="alert" className="p-12 text-center text-slate-600 text-sm">
+        {loadError}
+      </div>
+    );
+  }
+
+  // Counts come from the server-computed report; the breakdown is only used when they are missing.
+  const correctCount = unified?.correctAnswers ?? questionsBreakdown.filter((q) => q.isCorrect).length;
+  const incorrectCount = unified?.incorrectAnswers ?? questionsBreakdown.filter((q) => !q.isCorrect && q.userAnswer !== "Unanswered").length;
+  const skippedCount = unified?.unattempted ?? questionsBreakdown.filter((q) => q.userAnswer === "Unanswered").length;
+  const totalTimeSpent = Math.max(0, Math.round(Number(unified?.timeSpentSeconds) || 0));
+  const topicSplit = splitTopics(questionsBreakdown);
+  const weakTopics = unified?.weakTopics?.length ? unified.weakTopics : topicSplit.weak;
+  const strongTopics = unified?.strongTopics?.length ? unified.strongTopics : topicSplit.strong;
+  const weakTopic = weakTopics[0] || "";
 
   const handleStartRemedial = () => {
     const quiz = generateRemedialMicroQuiz(weakTopic, 35);
@@ -125,7 +205,8 @@ export function StudentResultDetailPage() {
 
   return (
     <div className="space-y-6 max-w-5xl">
-      {/* AI Remedial Micro-Quiz Banner */}
+      {/* AI Remedial Micro-Quiz Banner (only when the report shows a weak topic) */}
+      {weakTopic && (
       <div className="bg-gradient-to-r from-indigo-900 via-indigo-850 to-slate-900 border border-indigo-500/30 p-6 rounded-3xl text-white shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span className="inline-block bg-amber-400/20 text-amber-300 border border-amber-400/40 text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-xl mb-2">
@@ -146,6 +227,7 @@ export function StudentResultDetailPage() {
           Start AI Micro-Quiz <ArrowRight className="h-4 w-4" />
         </Button>
       </div>
+      )}
 
       {/* Active Remedial Quiz Interactive Card */}
       {activeRemedialQuiz && (
@@ -217,21 +299,21 @@ export function StudentResultDetailPage() {
       )}
 
       <ExamReportView
-        assessmentId={attempt?.id || paramAttemptId || "latest"}
-        studentName={user?.name || "Student Candidate"}
+        assessmentId={unified?.id || paramAttemptId || "latest"}
+        studentName={unified?.studentName || user?.name || "Student"}
         studentRole="student"
-        examTitle={exam?.title || "Grade 6 Science Examination"}
-        submittedAt={attempt ? new Date(attempt.startedAt.seconds * 1000).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
-        totalQuestions={questionsBreakdown.length || attempt?.answers?.length || 25}
+        examTitle={unified?.examTitle || exam?.title || "Assessment"}
+        submittedAt={formatReportDate(unified)}
+        totalQuestions={unified?.totalQuestions ?? questionsBreakdown.length}
         correctCount={correctCount}
         incorrectCount={incorrectCount}
         skippedCount={skippedCount}
         totalTimeSpentSeconds={totalTimeSpent}
-        strongTopics={report?.strongTopics || ["Observation", "Basic Inference"]}
-        weakTopics={report?.weakTopics || ["Experimental Design", "Data Interpretation"]}
+        strongTopics={strongTopics}
+        weakTopics={weakTopics}
         questions={questionsBreakdown}
-        cheatingDetected={report?.cheatingDetected || attempt?.cheatingDetected}
-        cheatingReason={report?.cheatingReason || attempt?.cheatingReason}
+        cheatingDetected={Boolean(unified?.disqualified || unified?.cheatingDetected)}
+        cheatingReason={unified?.disqualificationReason || unified?.cheatingReason}
       />
     </div>
   );

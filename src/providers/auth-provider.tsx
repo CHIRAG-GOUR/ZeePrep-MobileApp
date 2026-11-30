@@ -28,26 +28,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setFirebaseUid(firebaseUser.uid);
           const userEmail = (firebaseUser.email || "").toLowerCase().trim();
 
-          // Fetch the authoritative user profile from Firestore
-          let profile = await getUserProfile(firebaseUser.uid);
-
-          // Exception ONLY for seed SuperAdmins if doc not found
-          if (!profile && (userEmail === "tech@skillizee.io" || userEmail === "pa1@skillizee.io")) {
-            profile = {
-              uid: firebaseUser.uid,
-              name: userEmail === "tech@skillizee.io" ? "Tech SuperAdmin" : "SuperAdmin PA1",
-              email: userEmail,
-              role: "superadmin",
-              status: "active",
-              grade: "12",
-              classIds: ["12"],
-              createdAt: Timestamp.now(),
-              updatedAt: Timestamp.now(),
-            } as any;
-            if (profile) {
-              await setDocument(COLLECTIONS.USERS, firebaseUser.uid, profile);
-            }
-          }
+          // Fetch the authoritative user profile from Firestore (roles are never derived from email)
+          const profile = await getUserProfile(firebaseUser.uid);
 
           // If valid active user profile exists in Firestore, set user state
           if (profile && profile.role && profile.status === "active") {

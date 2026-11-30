@@ -43,7 +43,7 @@ export function parseVideoSource(url: string) {
     return {
       isYouTube: true,
       isEmbed: true,
-      embedUrl: `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`,
+      embedUrl: `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&controls=1`,
       originalUrl: url,
       videoId,
     };
@@ -390,35 +390,14 @@ export function CustomVideoPlayer({
                 allowFullScreen
                 className="w-full h-full border-none"
               />
-              <div className="absolute top-3 right-3 z-30 flex items-center gap-2">
-                <a
-                  href={parsedSource.originalUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-red-600/90 hover:bg-red-600 text-white font-bold text-xs px-3 py-1.5 rounded-xl backdrop-blur-md border border-white/20 flex items-center gap-1.5 shadow-lg transition-transform hover:scale-105"
-                >
-                  <Video className="h-4 w-4" />
-                  <span>Open on YouTube</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              </div>
             </div>
           ) : hasPlaybackError ? (
             <div className="w-full h-full bg-slate-950 flex flex-col items-center justify-center p-6 text-center space-y-3">
               <Info className="h-10 w-10 text-indigo-400 mx-auto" />
               <p className="font-bold text-white text-sm">Media Stream Notice</p>
               <p className="text-xs text-slate-400 max-w-sm">
-                This media file reference was updated. Click below to stream video or paste a direct YouTube / MP4 URL.
+                Unable to load video stream. Please verify media URL format.
               </p>
-              <a
-                href={resolvedSrc}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md transition-transform hover:scale-105"
-              >
-                <span>Open Video Stream</span>
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
             </div>
           ) : (
             /* HTML5 Native Video Element */
@@ -463,9 +442,9 @@ export function CustomVideoPlayer({
             </div>
           )}
 
-          {/* Custom Player Overlay & Controls */}
+          {/* Custom Player Overlay & Controls (Only for HTML5 Native Video Uploads, not YouTube embeds) */}
           <AnimatePresence>
-            {(showControls || !isPlaying) && (
+            {(showControls || !isPlaying) && !parsedSource.isEmbed && (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}

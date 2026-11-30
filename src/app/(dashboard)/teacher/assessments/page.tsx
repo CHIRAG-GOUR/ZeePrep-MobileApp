@@ -104,14 +104,14 @@ export default function TeacherAssessmentsPage() {
             onClick={handleBulkZipDownload}
             disabled={isZipping}
             variant="outline"
-            className="h-10 px-4 rounded-2xl border-emerald-300 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 font-bold text-xs gap-1.5 shadow-xs"
+            className="h-10 px-4 rounded-xl border border-slate-200 text-slate-800 bg-white hover:bg-slate-50 font-bold text-xs gap-2 shadow-xs"
           >
             <Download className="h-4 w-4 text-emerald-600" />
             {isZipping ? "Creating ZIP..." : "Download Class Reports (.ZIP)"}
           </Button>
 
           <Link href="/teacher/assessments/create">
-            <Button className="h-10 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs gap-1.5 shadow-md">
+            <Button className="h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs gap-1.5 shadow-md">
               <PlusCircle className="h-4 w-4" /> Create New Exam
             </Button>
           </Link>
@@ -148,22 +148,22 @@ export default function TeacherAssessmentsPage() {
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <Badge className="bg-indigo-50 text-indigo-700 border-indigo-200 text-[10px] font-extrabold uppercase">
+                        <Badge className="bg-indigo-50/80 text-indigo-700 border-indigo-200/80 text-[10px] font-extrabold uppercase rounded-md px-2 py-0.5">
                           {subjectTag}
                         </Badge>
                         {classIds.map(cid => (
-                          <Badge key={cid} className="bg-slate-100 text-slate-600 text-[10px] font-bold">
+                          <Badge key={cid} className="bg-slate-100/80 text-slate-700 border-slate-200 text-[10px] font-bold rounded-md px-2 py-0.5">
                             Class {cid.replace("class-", "")}
                           </Badge>
                         ))}
                         {level && (
-                          <Badge className="bg-amber-50 text-amber-700 border-amber-200 text-[10px] font-extrabold">
+                          <Badge className="bg-amber-50/80 text-amber-800 border-amber-200 text-[10px] font-extrabold rounded-md px-2 py-0.5">
                             Level {String(level)}
                           </Badge>
                         )}
                       </div>
                       <div className="flex items-center gap-2">
-                        <Badge variant="outline" className={cn("text-[10px] font-bold border", style.bg, style.text)}>
+                        <Badge className={cn("text-[10px] font-bold border rounded-md px-2 py-0.5", style.bg, style.text)}>
                           {style.label}
                         </Badge>
                         <DropdownMenu>

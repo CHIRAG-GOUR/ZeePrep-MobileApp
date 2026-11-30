@@ -40,9 +40,9 @@ export default function TestListPage() {
   const { data: attempts = [] } = useQuery<ExamAttempt[]>({
     queryKey: ["student-attempts", studentUid],
     queryFn: async () => {
-      const allAtts = await queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS, []);
-      if (!studentUid) return allAtts;
-      return allAtts.filter(a => a.studentId === studentUid || a.studentId.includes("student.pa1") || a.id.includes("student.pa1"));
+      // Only this student's own attempts (Firestore rules allow nothing else).
+      if (!studentUid) return [];
+      return queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS, [where("studentId", "==", studentUid)]);
     },
   });
 

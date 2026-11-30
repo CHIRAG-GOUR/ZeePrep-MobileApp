@@ -56,46 +56,8 @@ async function notifySuperAdminsForTeacherApproval(teacher: {
     };
 
     await setDocument(COLLECTIONS.NOTIFICATIONS, notifId, notifDoc as any);
-
-    // Queue fallback email to Super Admins in mail collection
-    const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://zeeprep01.web.app";
-    const approvalUrl = `${baseUrl}/admin/users?tab=approvals`;
-
-    const htmlContent = `
-      <div style="font-family: Arial, sans-serif; padding: 24px; background-color: #f8fafc; color: #1e293b;">
-        <div style="max-width: 560px; margin: 0 auto; background: #ffffff; border-radius: 16px; padding: 32px; border: 1px solid #e2e8f0; shadow: 0 4px 12px rgba(0,0,0,0.05);">
-          <h2 style="color: #4f46e5; margin-top: 0; font-size: 20px; font-weight: 800;">ZeePrep – Teacher Approval Request Pending</h2>
-          <p style="font-size: 14px; color: #475569; line-height: 1.6;">
-            You have a new teacher approval request waiting in the <strong>ZeePrep Super Admin portal</strong>.
-          </p>
-          <div style="background-color: #f1f5f9; border-radius: 12px; padding: 16px; margin: 20px 0; font-size: 13px; color: #334155;">
-            <p style="margin: 4px 0;"><strong>Teacher Name:</strong> ${teacher.name}</p>
-            <p style="margin: 4px 0;"><strong>Email:</strong> ${teacher.email}</p>
-            <p style="margin: 4px 0;"><strong>Subject:</strong> ${teacher.subject}</p>
-            <p style="margin: 4px 0;"><strong>Requested Class & Section:</strong> Class ${teacher.grade} (${teacher.section}) ${teacher.stream ? `— ${teacher.stream}` : ""}</p>
-            <p style="margin: 4px 0;"><strong>Request Time:</strong> ${new Date().toLocaleString()}</p>
-          </div>
-          <div style="text-align: center; margin-top: 28px;">
-            <a href="${approvalUrl}" style="background-color: #4f46e5; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 10px; font-weight: bold; font-size: 14px; display: inline-block;">
-              Open ZeePrep Approval Requests
-            </a>
-          </div>
-          <p style="font-size: 11px; color: #94a3b8; text-align: center; margin-top: 24px;">
-            Note: Passwords are never sent by email. All approval actions are performed securely inside the Super Admin portal.
-          </p>
-        </div>
-      </div>
-    `;
-
-    // Enqueue mail task for Cloud Function / SMTP trigger
-    await setDocument("mail", `mail_${notifId}`, {
-      to: ["pa1@skillizee.io", "tech@skillizee.io"],
-      message: {
-        subject: "ZeePrep – Teacher Approval Request Pending",
-        html: htmlContent,
-      },
-      createdAt: now,
-    });
+    // The approval email to superadmins is sent by the onTeacherRegistered Cloud Function,
+    // which looks superadmins up by role (no addresses in client code).
   } catch (err) {
     console.warn("[notifySuperAdminsForTeacherApproval] Warning:", err);
   }
@@ -148,8 +110,12 @@ export async function registerTeacherEmailPassword(data: {
     const loginId = generateLoginId("teacher");
     const now = Timestamp.now();
 
-    const status = isTrusted ? "active" : "pending";
-    const approvalStatus = isTrusted ? "approved" : "pending";
+    // A trusted-domain address proves nothing until its owner verifies it (anyone can register
+    // any unused address). Trusted teachers start pending and are activated on their first
+    // sign-in after clicking the verification link (activateVerifiedTeacher Cloud Function).
+    const verified = cred.user.emailVerified === true;
+    const status = isTrusted && verified ? "active" : "pending";
+    const approvalStatus = isTrusted ? (verified ? "approved" : "pending_verification") : "pending";
 
     // 3. Build Firestore User Profile (NO PASSWORDS stored!)
     const newUser: User = {
@@ -181,7 +147,7 @@ export async function registerTeacherEmailPassword(data: {
       createdBy: isTrusted ? "self_trusted_domain" : "self_untrusted_request",
     };
 
-    if (isTrusted) {
+    if (isTrusted && verified) {
       newUser.approvedAt = now;
       newUser.approvedBy = "auto_trusted_domain";
     }

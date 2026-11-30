@@ -83,14 +83,6 @@ export function DocumentViewer({ fileUrl, title, fileName }: DocumentViewerProps
           <Button onClick={loadDocument} variant="outline" className="h-9 px-4 text-xs font-bold gap-1.5 rounded-xl border-red-200 text-red-700 hover:bg-red-100 cursor-pointer">
             <RefreshCw className="h-3.5 w-3.5" /> Retry
           </Button>
-          <a
-            href={fileUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center h-9 px-4 text-xs font-bold rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-xs"
-          >
-            Open File directly
-          </a>
         </div>
       </div>
     );

@@ -9,9 +9,10 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { queryDocuments, setDocument, COLLECTIONS } from "@/lib/firestore";
+import { queryDocuments, setDocument, deleteDocument, COLLECTIONS } from "@/lib/firestore";
 import type { User, UserRole, Invitation } from "@/types";
 import {
   Users, Search, Shield, Edit3, Clock, UserPlus, X, Eye, FileText, Send, Link as LinkIcon, Ban, CheckCircle2, AlertCircle, Copy,
@@ -27,7 +28,11 @@ import {
 import { resetPassword } from "@/lib/auth";
 import { deleteUserCompletely } from "@/lib/user-deletion";
 import { useAuthStore } from "@/stores/auth-store";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { httpsCallable } from "firebase/functions";
+import { functions } from "@/lib/firebase";
 import { BatchPromotionModal } from "@/components/admin/batch-promotion-modal";
+import { UserProfileView } from "@/components/profile/user-profile-view";
 
 export default function SuperAdminUsersPage() {
   const queryClient = useQueryClient();
@@ -37,6 +42,29 @@ export default function SuperAdminUsersPage() {
   const { user: currentAdmin } = useAuthStore();
   const [activeTab, setActiveTab] = useState<"approvals" | "teachers" | "users" | "invitations" | "active">(initialTab);
 
+  // RBAC (enforced again by the setUserRole Cloud Function and Firestore rules):
+  // superadmins assign any role; admins only switch users between student and teacher.
+  const [roleSavingUid, setRoleSavingUid] = useState<string | null>(null);
+  const assignableRoles: UserRole[] =
+    currentAdmin?.role === "superadmin" ? ["student", "teacher", "admin", "superadmin"] : ["student", "teacher"];
+  const canChangeRole = (u: User) =>
+    u.uid !== currentAdmin?.uid &&
+    (currentAdmin?.role === "superadmin" || (currentAdmin?.role === "admin" && (u.role === "student" || u.role === "teacher")));
+  const handleRoleChange = async (u: User, role: UserRole) => {
+    if (role === u.role) return;
+    if (!confirm(`Change ${u.name || u.email} from ${u.role} to ${role}?`)) return;
+    setRoleSavingUid(u.uid);
+    try {
+      await httpsCallable(functions, "setUserRole")({ uid: u.uid, role });
+      await queryClient.invalidateQueries({ queryKey: ["superadmin-users"] });
+      showToast(`${u.name || u.email} is now ${role.toUpperCase()}`, "success");
+    } catch (err) {
+      showToast(`Role not changed: ${err instanceof Error ? err.message : "unknown error"}`, "error");
+    } finally {
+      setRoleSavingUid(null);
+    }
+  };
+
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [teacherStatusFilter, setTeacherStatusFilter] = useState<string>("all");
@@ -45,6 +73,7 @@ export default function SuperAdminUsersPage() {
   const [showBatchPromoteModal, setShowBatchPromoteModal] = useState(false);
   const [showRegLinkModal, setShowRegLinkModal] = useState(false);
   const [viewDetailTeacher, setViewDetailTeacher] = useState<User | null>(null);
+  const [viewingProfileUser, setViewingProfileUser] = useState<User | null>(null);
 
   // 2-Step Double Confirmation Deletion Modal State
   const [deletionTargetUser, setDeletionTargetUser] = useState<User | null>(null);
@@ -140,6 +169,25 @@ export default function SuperAdminUsersPage() {
       showToast(err?.message || "Failed to delete user", "error");
     } finally {
       setIsDeletingUser(false);
+    }
+  };
+
+  // Handle Invitation Record Permanent Deletion
+  const [deletingInvTarget, setDeletingInvTarget] = useState<Invitation | null>(null);
+  const [isDeletingInv, setIsDeletingInv] = useState(false);
+
+  const handleDeleteInvitationRecord = async () => {
+    if (!deletingInvTarget?.id) return;
+    setIsDeletingInv(true);
+    try {
+      await deleteDocument(COLLECTIONS.INVITATIONS, deletingInvTarget.id);
+      showToast(`Invitation for ${deletingInvTarget.email} permanently deleted.`, "success");
+      setDeletingInvTarget(null);
+      refetchUsers();
+    } catch (err: any) {
+      showToast(err?.message || "Failed to delete invitation record", "error");
+    } finally {
+      setIsDeletingInv(false);
     }
   };
 
@@ -326,40 +374,59 @@ export default function SuperAdminUsersPage() {
         }}
       />
 
-      {/* Main Content Tabs */}
+      {/* Main Content Tabs Bar */}
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-3 rounded-2xl border border-slate-200 shadow-sm">
-          <TabsList className="bg-slate-100 p-1 rounded-xl flex-wrap">
-            <TabsTrigger value="approvals" className="rounded-lg text-xs font-bold px-4 py-2 flex items-center gap-2">
-              <UserCheck className="h-4 w-4 text-amber-600" /> Teacher Approval Requests ({pendingTeachers.length})
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-3 rounded-3xl border border-slate-200/80 shadow-xs">
+          <TabsList className="bg-slate-100/90 p-1.5 rounded-2xl border border-slate-200/80 flex items-center gap-1 overflow-x-auto w-full lg:w-auto h-auto max-w-full">
+            <TabsTrigger
+              value="approvals"
+              className="rounded-xl text-xs font-extrabold px-3.5 py-2.5 flex items-center gap-2 shrink-0 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs"
+            >
+              <UserCheck className="h-4 w-4 text-amber-600 shrink-0" /> Teacher Approvals ({pendingTeachers.length})
               {pendingTeachers.length > 0 && (
-                <span className="h-5 px-1.5 bg-amber-500 text-white text-[10px] font-black rounded-full flex items-center justify-center animate-bounce">
+                <span className="h-4 px-1.5 bg-amber-500 text-white text-[9px] font-black rounded-full flex items-center justify-center">
                   {pendingTeachers.length}
                 </span>
               )}
             </TabsTrigger>
-            <TabsTrigger value="teachers" className="rounded-lg text-xs font-bold px-4 py-2 flex items-center gap-2">
-              <Shield className="h-4 w-4 text-indigo-600" /> All Teacher Accounts ({teachers.length})
+
+            <TabsTrigger
+              value="teachers"
+              className="rounded-xl text-xs font-extrabold px-3.5 py-2.5 flex items-center gap-2 shrink-0 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs"
+            >
+              <Shield className="h-4 w-4 text-indigo-600 shrink-0" /> All Teachers ({teachers.length})
             </TabsTrigger>
-            <TabsTrigger value="users" className="rounded-lg text-xs font-bold px-4 py-2 flex items-center gap-2">
-              <Users className="h-4 w-4 text-purple-600" /> All Platform Users ({users.length})
+
+            <TabsTrigger
+              value="users"
+              className="rounded-xl text-xs font-extrabold px-3.5 py-2.5 flex items-center gap-2 shrink-0 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs"
+            >
+              <Users className="h-4 w-4 text-purple-600 shrink-0" /> All Users ({users.length})
             </TabsTrigger>
-            <TabsTrigger value="invitations" className="rounded-lg text-xs font-bold px-4 py-2 flex items-center gap-2">
-              <Send className="h-4 w-4 text-indigo-600" /> Student/Admin Invitations ({invitations.length})
+
+            <TabsTrigger
+              value="invitations"
+              className="rounded-xl text-xs font-extrabold px-3.5 py-2.5 flex items-center gap-2 shrink-0 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs"
+            >
+              <Send className="h-4 w-4 text-indigo-600 shrink-0" /> Invitations ({invitations.length})
             </TabsTrigger>
-            <TabsTrigger value="active" className="rounded-lg text-xs font-bold px-4 py-2 flex items-center gap-2">
-              <Activity className="h-4 w-4 text-emerald-600 animate-pulse" /> Active Sessions ({users.filter(u => u.isOnline).length})
+
+            <TabsTrigger
+              value="active"
+              className="rounded-xl text-xs font-extrabold px-3.5 py-2.5 flex items-center gap-2 shrink-0 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs"
+            >
+              <Activity className="h-4 w-4 text-emerald-600 animate-pulse shrink-0" /> Active Sessions ({users.filter(u => u.isOnline).length})
             </TabsTrigger>
           </TabsList>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 shrink-0 self-end lg:self-auto">
             <div className="relative">
               <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
                 placeholder="Search name, email, or ID..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="h-9 w-60 pl-9 rounded-xl text-xs bg-slate-50 border-slate-200"
+                className="h-10 w-56 pl-9 rounded-xl text-xs bg-slate-50 border-slate-200 focus:bg-white"
               />
             </div>
           </div>
@@ -566,42 +633,45 @@ export default function SuperAdminUsersPage() {
                       )}
                     </TableCell>
                     <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                        <Button
-                          onClick={() => setViewDetailTeacher(t)}
-                          variant="outline"
-                          size="sm"
-                          className="h-8 text-[11px] font-bold gap-1 rounded-xl text-slate-700"
-                        >
-                          <Info className="h-3.5 w-3.5 text-indigo-600" /> Details
-                        </Button>
+                      <div className="flex flex-col items-end gap-1.5">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Button
+                            onClick={() => setViewingProfileUser(t)}
+                            size="sm"
+                            className="h-8 text-[11px] font-extrabold gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs px-3"
+                          >
+                            <Eye className="h-3.5 w-3.5" /> View Profile
+                          </Button>
 
-                        <Button
-                          onClick={() => openEditAssignments(t)}
-                          variant="outline"
-                          size="sm"
-                          className="h-8 text-[11px] font-bold gap-1 rounded-xl text-indigo-700 border-indigo-200 hover:bg-indigo-50"
-                        >
-                          <BookOpen className="h-3.5 w-3.5" /> Assignments
-                        </Button>
+                          <Button
+                            onClick={() => setViewDetailTeacher(t)}
+                            variant="outline"
+                            size="sm"
+                            className="h-8 text-[11px] font-extrabold gap-1 rounded-xl text-slate-700 border-slate-200 hover:bg-slate-50 px-2.5"
+                          >
+                            <Info className="h-3.5 w-3.5 text-slate-500" /> Details
+                          </Button>
 
-                        <Button
-                          onClick={() => handleSendPasswordReset(t.email)}
-                          variant="outline"
-                          size="sm"
-                          className="h-8 text-[11px] font-bold gap-1 rounded-xl text-slate-700"
-                        >
-                          <KeyRound className="h-3.5 w-3.5 text-amber-600" /> Reset
-                        </Button>
+                          <Button
+                            onClick={() => openEditAssignments(t)}
+                            variant="outline"
+                            size="sm"
+                            className="h-8 text-[11px] font-extrabold gap-1.5 rounded-xl text-slate-700 border-slate-200 hover:bg-slate-50 px-2.5"
+                          >
+                            <BookOpen className="h-3.5 w-3.5 text-slate-500" /> Assignments
+                          </Button>
+                        </div>
 
-                        <Button
-                          onClick={() => handleStartDeletion(t)}
-                          variant="outline"
-                          size="sm"
-                          className="h-8 border-rose-200 text-rose-600 hover:bg-rose-50 font-bold text-[11px] rounded-xl gap-1"
-                        >
-                          <Trash2 className="h-3.5 w-3.5 text-rose-600" /> Delete
-                        </Button>
+                        <div className="flex items-center justify-end">
+                          <Button
+                            onClick={() => handleStartDeletion(t)}
+                            variant="outline"
+                            size="sm"
+                            className="h-7 text-[11px] font-extrabold gap-1 rounded-xl text-rose-600 border-rose-200/80 hover:bg-rose-50 hover:border-rose-300 px-2.5"
+                          >
+                            <Trash2 className="h-3 w-3 text-rose-600" /> Delete
+                          </Button>
+                        </div>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -648,9 +718,22 @@ export default function SuperAdminUsersPage() {
                       </span>
                     </TableCell>
                     <TableCell>
-                      <Badge className="bg-indigo-50 text-indigo-700 border-indigo-200 font-extrabold text-[10px] uppercase">
-                        {u.role}
-                      </Badge>
+                      {canChangeRole(u) ? (
+                        <Select value={u.role} onValueChange={(r) => handleRoleChange(u, r as UserRole)} disabled={roleSavingUid === u.uid}>
+                          <SelectTrigger className="h-7 w-32 text-[11px] font-extrabold uppercase" aria-label={`Role for ${u.name}`}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {assignableRoles.map((r) => (
+                              <SelectItem key={r} value={r} className="text-xs uppercase">{r}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <Badge className="bg-indigo-50 text-indigo-700 border-indigo-200 font-extrabold text-[10px] uppercase">
+                          {u.role}
+                        </Badge>
+                      )}
                     </TableCell>
                     <TableCell>
                       {u.isOnline ? (
@@ -672,18 +755,17 @@ export default function SuperAdminUsersPage() {
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         <Button
-                          onClick={() => handleSendPasswordReset(u.email)}
-                          variant="outline"
+                          onClick={() => setViewingProfileUser(u)}
                           size="sm"
-                          className="h-8 text-[11px] font-bold gap-1 rounded-xl text-slate-700"
+                          className="h-8 text-[11px] font-extrabold gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs px-3"
                         >
-                          <KeyRound className="h-3.5 w-3.5 text-amber-600" /> Reset Password
+                          <Eye className="h-3.5 w-3.5" /> View Profile
                         </Button>
                         <Button
                           onClick={() => handleStartDeletion(u)}
                           variant="outline"
                           size="sm"
-                          className="h-8 border-rose-200 text-rose-600 hover:bg-rose-50 font-bold text-xs rounded-xl gap-1"
+                          className="h-8 border-rose-200/80 text-rose-600 hover:bg-rose-50 hover:border-rose-300 font-extrabold text-[11px] rounded-xl gap-1 px-2.5"
                         >
                           <Trash2 className="h-3.5 w-3.5 text-rose-600" /> Delete User
                         </Button>
@@ -728,18 +810,28 @@ export default function SuperAdminUsersPage() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        onClick={() => {
-                          const link = `${window.location.origin}/invite/${inv.token}`;
-                          navigator.clipboard.writeText(link);
-                          showToast("Invitation link copied!", "success");
-                        }}
-                        variant="outline"
-                        size="sm"
-                        className="h-8 text-[11px] font-bold rounded-xl gap-1"
-                      >
-                        <Copy className="h-3.5 w-3.5" /> Copy Link
-                      </Button>
+                      <div className="flex items-center justify-end gap-1.5">
+                        <Button
+                          onClick={() => {
+                            const link = `${window.location.origin}/invite/${inv.token}`;
+                            navigator.clipboard.writeText(link);
+                            showToast("Invitation link copied!", "success");
+                          }}
+                          variant="outline"
+                          size="sm"
+                          className="h-8 text-[11px] font-extrabold rounded-xl gap-1"
+                        >
+                          <Copy className="h-3.5 w-3.5" /> Copy Link
+                        </Button>
+                        <Button
+                          onClick={() => setDeletingInvTarget(inv)}
+                          variant="outline"
+                          size="sm"
+                          className="h-8 text-[11px] font-extrabold rounded-xl border-rose-200/80 text-rose-600 hover:bg-rose-50 hover:border-rose-300 gap-1 px-2.5"
+                        >
+                          <Trash2 className="h-3.5 w-3.5 text-rose-600" /> Delete
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -783,9 +875,22 @@ export default function SuperAdminUsersPage() {
                       </span>
                     </TableCell>
                     <TableCell>
-                      <Badge className="bg-indigo-50 text-indigo-700 border-indigo-200 font-extrabold text-[10px] uppercase">
-                        {u.role}
-                      </Badge>
+                      {canChangeRole(u) ? (
+                        <Select value={u.role} onValueChange={(r) => handleRoleChange(u, r as UserRole)} disabled={roleSavingUid === u.uid}>
+                          <SelectTrigger className="h-7 w-32 text-[11px] font-extrabold uppercase" aria-label={`Role for ${u.name}`}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {assignableRoles.map((r) => (
+                              <SelectItem key={r} value={r} className="text-xs uppercase">{r}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <Badge className="bg-indigo-50 text-indigo-700 border-indigo-200 font-extrabold text-[10px] uppercase">
+                          {u.role}
+                        </Badge>
+                      )}
                     </TableCell>
                     <TableCell>
                       {u.isOnline ? (
@@ -1222,6 +1327,58 @@ export default function SuperAdminUsersPage() {
           </div>
         </div>
       )}
+
+      {/* ─── FULL USER PROFILE VIEW & EDIT MODAL FOR SUPER ADMIN ─── */}
+      <Dialog open={!!viewingProfileUser} onOpenChange={(open) => { if (!open) setViewingProfileUser(null); }}>
+        <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto rounded-3xl p-6">
+          <DialogHeader className="sr-only">
+            <DialogTitle>User Profile Management</DialogTitle>
+          </DialogHeader>
+          {viewingProfileUser && (
+            <UserProfileView
+              user={viewingProfileUser}
+              isSuperAdminViewer={true}
+              onUpdate={() => {
+                refetchUsers();
+              }}
+              onCloseModal={() => setViewingProfileUser(null)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* ─── PERMANENT INVITATION DELETION CONFIRMATION DIALOG ─── */}
+      <Dialog open={!!deletingInvTarget} onOpenChange={(open) => { if (!open) setDeletingInvTarget(null); }}>
+        <DialogContent className="max-w-md rounded-3xl p-6">
+          <DialogHeader>
+            <DialogTitle className="font-display font-black text-base text-slate-900 flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-rose-600" /> Permanently Delete Invitation
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="py-3 text-xs font-semibold text-slate-600 space-y-2">
+            <p>Are you sure you want to permanently delete this invitation record for:</p>
+            <p className="font-mono font-extrabold text-slate-900 bg-slate-50 border border-slate-200 p-2.5 rounded-xl text-center">
+              {deletingInvTarget?.name} ({deletingInvTarget?.email})
+            </p>
+            <p className="text-[11px] text-slate-500">
+              Role: <span className="font-bold uppercase text-slate-700">{deletingInvTarget?.role}</span> | Status: <span className="font-bold uppercase text-amber-700">{deletingInvTarget?.status || "pending"}</span>
+            </p>
+            <p className="text-[11px] text-slate-500">
+              This will permanently remove the invitation document from Firebase.
+            </p>
+          </div>
+
+          <DialogFooter className="pt-3 border-t border-slate-100">
+            <Button variant="outline" onClick={() => setDeletingInvTarget(null)} disabled={isDeletingInv} className="rounded-xl h-10 font-bold">
+              Cancel
+            </Button>
+            <Button onClick={handleDeleteInvitationRecord} disabled={isDeletingInv} className="rounded-xl h-10 bg-rose-600 hover:bg-rose-500 text-white font-extrabold gap-1.5">
+              {isDeletingInv ? "Deleting..." : "Permanently Delete Invitation"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

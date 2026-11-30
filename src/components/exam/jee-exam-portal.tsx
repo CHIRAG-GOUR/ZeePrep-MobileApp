@@ -4,10 +4,23 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/stores/auth-store";
 import { useUIStore } from "@/stores/ui-store";
-import { Timestamp } from "firebase/firestore";
-import { COLLECTIONS, getDocument, setDocument, queryDocuments, where } from "@/lib/firestore";
-import { saveTestResult } from "@/services/analytics.service";
-import type { Exam, Question, AnswerRecord, QuestionPaletteState, QuestionTelemetry, ExamAttempt } from "@/types";
+import { COLLECTIONS, getDocument, queryDocuments, where } from "@/lib/firestore";
+import {
+  startExamSession,
+  autosaveExamSession,
+  submitExamSession,
+  remainingSecondsFor,
+  ExamSessionError,
+  type ExamProgress,
+} from "@/lib/exam-session";
+import type { Exam, Question, AnswerRecord, QuestionPaletteState, QuestionTelemetry } from "@/types";
+
+/** Exams written by the website use `duration`; exams written by the mobile app use `durationMinutes`. */
+function examDurationMinutes(exam: Exam | null): number {
+  const e = (exam || {}) as unknown as { duration?: number; durationMinutes?: number };
+  const v = Number(e.durationMinutes ?? e.duration);
+  return Number.isFinite(v) && v > 0 ? v : 60;
+}
 import { ZeePrepLogo } from "@/components/shared/zeeprep-logo";
 import { cn } from "@/lib/utils";
 import {
@@ -37,6 +50,14 @@ export function JEEExamPortalPage() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isAlreadyAttempted, setIsAlreadyAttempted] = useState(false);
   const [existingAttemptId, setExistingAttemptId] = useState("");
+  // Server attempt (examAttempts/{attemptId}) and its authoritative deadline.
+  const [attemptId, setAttemptId] = useState<string | null>(null);
+  const [deadlineAt, setDeadlineAt] = useState<string | null>(null);
+  const [clockOffsetMs, setClockOffsetMs] = useState(0);
+  const [isStarting, setIsStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saved" | "offline">("idle");
   const [exam, setExam] = useState<Exam | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -149,75 +170,20 @@ export function JEEExamPortalPage() {
           return;
         }
 
-        // Load questions by their IDs stored in the exam
-        let loadedQuestions: Question[] = [];
-        if (loadedExam.questionIds && loadedExam.questionIds.length > 0) {
-          // Firestore 'in' queries support up to 30 items per batch
-          const batches: string[][] = [];
-          for (let i = 0; i < loadedExam.questionIds.length; i += 30) {
-            batches.push(loadedExam.questionIds.slice(i, i + 30));
-          }
-          for (const batch of batches) {
-            const batchQ = await queryDocuments<Question>(COLLECTIONS.QUESTIONS, [
-              where("id", "in", batch),
-            ]);
-            loadedQuestions.push(...batchQ);
-          }
-        }
-
-        if (loadedQuestions.length === 0) {
-          // Fallback: Fetch available questions for the subject from Question Bank
-          const fallbackSubject = loadedExam.subjectIds?.[0];
-          const constraints: import("firebase/firestore").QueryConstraint[] = [];
-          if (fallbackSubject && fallbackSubject !== "all") {
-            constraints.push(where("subjectId", "==", fallbackSubject));
-          }
-          const allBankQuestions = await queryDocuments<Question>(COLLECTIONS.QUESTIONS, constraints);
-          loadedQuestions = allBankQuestions.length > 0 ? allBankQuestions : await queryDocuments<Question>(COLLECTIONS.QUESTIONS, []);
-        }
-
-        if (loadedQuestions.length === 0) {
-          console.warn("[ExamPortal] No questions found in Question Bank for this assessment.");
-          router.push("/student/test");
-          return;
-        }
-
-        const studentUid = user?.uid || "student.pa1@skillizee.io";
-        
-        // Check if student has already completed an attempt for this exam
-        const existingAtts = await queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS, []);
-        const prevAttempt = existingAtts.find(a =>
-          (a.studentId === studentUid || a.studentId.includes("student.pa1")) &&
-          (a.examId === examId || a.examId?.includes(examId) || examId?.includes(a.examId) || a.id?.includes(examId))
-        );
-
-        if (prevAttempt) {
-          setIsAlreadyAttempted(true);
-          setExistingAttemptId(prevAttempt.id);
-        }
-
-        const randomized = randomizeQuestionsForStudent(loadedQuestions, studentUid);
-
         setExam(loadedExam);
-        setQuestions(randomized);
+        setRemainingSeconds(examDurationMinutes(loadedExam) * 60);
 
-        const initialPalette: Record<string, QuestionPaletteState> = {};
-        randomized.forEach((q) => {
-          initialPalette[q.id] = "not_visited";
-        });
-        if (randomized.length > 0) {
-          initialPalette[randomized[0].id] = "not_answered";
-        }
-        setPaletteStates(initialPalette);
-        setRemainingSeconds(loadedExam.duration ? loadedExam.duration * 60 : 45 * 60);
-
-        // Restore draft progress if available
-        const savedDraft = localStorage.getItem(`exam_progress_${examId}`);
-        if (savedDraft) {
-          const parsed = JSON.parse(savedDraft);
-          if (parsed.answerMap) setAnswerMap(parsed.answerMap);
-          if (parsed.telemetryMap) setTelemetryMap(parsed.telemetryMap);
-          if (parsed.remainingSeconds) setRemainingSeconds(parsed.remainingSeconds);
+        // Has this student used all attempts? (scoped query: own reports for this exam)
+        if (user?.uid) {
+          const ownReports = await queryDocuments<{ id: string; attemptNumber?: number }>(COLLECTIONS.REPORTS, [
+            where("studentId", "==", user.uid),
+            where("examId", "==", examId),
+          ]).catch(() => []);
+          const latest = [...ownReports].sort((a, b) => (b.attemptNumber || 1) - (a.attemptNumber || 1))[0];
+          if (latest) setExistingAttemptId(latest.id);
+          const maxRaw = (loadedExam as unknown as { maxAttempts?: number | string }).maxAttempts;
+          const maxAttempts = maxRaw === "unlimited" ? Infinity : Number(maxRaw) || 1;
+          if (ownReports.length >= maxAttempts) setIsAlreadyAttempted(true);
         }
       } catch (err) {
         console.error("Failed to load exam:", err);
@@ -228,109 +194,159 @@ export function JEEExamPortalPage() {
     }
 
     if (examId) loadExamData();
-  }, [examId, router, user, randomizeQuestionsForStudent]);
+  }, [examId, router, user]);
 
+  /** Answers in the shape the server scores: questionId -> option id / text / list. */
+  const buildProgress = useCallback((): ExamProgress => {
+    const answers: ExamProgress["answers"] = {};
+    Object.values(answerMap).forEach((a) => {
+      const v = a.selectedAnswer;
+      if (Array.isArray(v) ? v.length > 0 : v !== undefined && v !== null && String(v).trim() !== "") {
+        answers[a.questionId] = v as string | string[];
+      }
+    });
+    const timeSpentPerQuestion: Record<string, number> = {};
+    Object.values(telemetryMap).forEach((t) => {
+      if (t.timeSpentMs > 0) timeSpentPerQuestion[t.questionId] = Math.round(t.timeSpentMs / 1000);
+    });
+    return {
+      answers,
+      markedForReview: Object.keys(paletteStates).filter((k) => paletteStates[k] === "marked_review" || paletteStates[k] === "answered_marked"),
+      revisitedQuestions: [],
+      timeSpentPerQuestion,
+      currentQuestionIndex: currentIndex,
+    };
+  }, [answerMap, telemetryMap, paletteStates, currentIndex]);
+
+  /** Starts (or resumes) the attempt on the server; the timer starts on the server too. */
+  const handleStartExam = useCallback(async () => {
+    if (isStarting) return;
+    setIsStarting(true);
+    setStartError(null);
+    try {
+      const session = await startExamSession(examId);
+      const serverQuestions = session.questions as unknown as Question[];
+      const randomized = randomizeQuestionsForStudent(serverQuestions, user?.uid || session.attemptId);
+
+      // A local crash-recovery copy may hold answers that never reached the server.
+      let localAnswers: Record<string, string | string[]> = {};
+      try {
+        const raw = localStorage.getItem(`exam_progress_${session.attemptId}`);
+        if (raw) localAnswers = JSON.parse(raw).answers || {};
+      } catch {}
+      const merged = { ...session.answers, ...localAnswers } as Record<string, string | string[]>;
+
+      const restored: Record<string, AnswerRecord> = {};
+      Object.entries(merged).forEach(([qId, v]) => {
+        restored[qId] = { questionId: qId, selectedAnswer: v, isCorrect: false, marksAwarded: 0, timeSpentMs: 0, paletteState: "answered" } as AnswerRecord;
+      });
+      const palette: Record<string, QuestionPaletteState> = {};
+      randomized.forEach((q, i) => {
+        const marked = session.markedForReview.includes(q.id);
+        palette[q.id] = restored[q.id] ? (marked ? "answered_marked" : "answered") : marked ? "marked_review" : i === 0 ? "not_answered" : "not_visited";
+      });
+
+      setQuestions(randomized);
+      setAnswerMap(restored);
+      setPaletteStates(palette);
+      setAttemptId(session.attemptId);
+      setDeadlineAt(session.deadlineAt);
+      setClockOffsetMs(session.clockOffsetMs);
+      setRemainingSeconds(remainingSecondsFor(session));
+      setSaveStatus(session.resumed ? "saved" : "idle");
+      setHasStartedExam(true);
+      questionStartTimeRef.current = Date.now();
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().then(() => setIsFullscreen(true)).catch(() => {});
+      }
+    } catch (err) {
+      if (err instanceof ExamSessionError && err.code === "resource-exhausted") {
+        setIsAlreadyAttempted(true);
+      } else {
+        setStartError(err instanceof Error ? err.message : "Could not start the exam.");
+      }
+    } finally {
+      setIsStarting(false);
+    }
+  }, [examId, isStarting, randomizeQuestionsForStudent, user?.uid]);
+
+  // On-device crash-recovery copy, keyed by the server attempt.
   useEffect(() => {
-    if (!examId || isLoading || !hasStartedExam) return;
-    localStorage.setItem(`exam_progress_${examId}`, JSON.stringify({
-      answerMap,
-      telemetryMap,
-      remainingSeconds
-    }));
-  }, [answerMap, telemetryMap, remainingSeconds, examId, isLoading, hasStartedExam]);
+    if (!attemptId || !hasStartedExam) return;
+    try {
+      localStorage.setItem(`exam_progress_${attemptId}`, JSON.stringify({ answers: buildProgress().answers, savedAt: Date.now() }));
+    } catch {}
+  }, [answerMap, attemptId, hasStartedExam, buildProgress]);
 
-  // Periodic 5-Second Firestore Draft Auto-Save
+  // Server autosave every 5 seconds (rules allow it only before the deadline).
+  const progressRef = useRef(buildProgress);
+  progressRef.current = buildProgress;
   useEffect(() => {
-    if (!hasStartedExam || isLoading || isSubmitting || !examId) return;
-
+    if (!hasStartedExam || isSubmitting || !attemptId) return;
     const autoSaveInterval = setInterval(async () => {
       try {
-        const studentUid = user?.uid || "student.pa1@skillizee.io";
-        const currentExamId = exam?.id || examId || "exam-grade-6-science-001";
-        const docId = `${studentUid.replace(/[^a-zA-Z0-9_-]/g, "")}_${currentExamId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
-        const answersArray = Object.values(answerMap);
-
-        await setDocument(COLLECTIONS.EXAM_ATTEMPTS, docId, {
-          id: docId,
-          examId: currentExamId,
-          studentId: studentUid,
-          answers: answersArray,
-          totalTimeMs: ((exam?.duration || 45) * 60 - remainingSeconds) * 1000,
-          status: "in_progress",
-          updatedAt: Timestamp.now(),
-        });
+        await autosaveExamSession(attemptId, progressRef.current());
+        setSaveStatus("saved");
       } catch (err) {
-        // Silent draft auto-save fallback
+        console.warn("[ExamPortal] Autosave failed; answers kept on this device", err);
+        setSaveStatus("offline");
       }
     }, 5000);
-
     return () => clearInterval(autoSaveInterval);
-  }, [hasStartedExam, isLoading, isSubmitting, examId, answerMap, remainingSeconds, user, exam]);
+  }, [hasStartedExam, isSubmitting, attemptId]);
 
+  const submittingRef = useRef(false);
   const handleFinalSubmit = useCallback(async (isCheatingFlag: boolean = false) => {
-    if (isSubmitting) return;
+    if (submittingRef.current || !attemptId) return;
+    submittingRef.current = true;
     setIsSubmitting(true);
-    const studentUid = user?.uid || "student.pa1@skillizee.io";
-    const currentExamId = exam?.id || examId || "exam-grade-6-science-001";
-
+    setSubmitError(null);
     try {
-      const answersArray = Object.values(answerMap);
-      const configuredMarks = exam?.totalMarks || (questions.length * 4);
-      const durationSecs = (exam?.duration || 45) * 60;
-      const testTimeSpent = Math.max(10, durationSecs - remainingSeconds);
-
-      const attemptId = await saveTestResult(
-        studentUid,
-        currentExamId,
-        configuredMarks,
-        answersArray,
-        questions,
-        testTimeSpent,
-        {
-          cheatingDetected: isCheatingFlag,
-          cheatingReason: isCheatingFlag ? "Anti-Cheating Triggered: Tab switching violation limit exceeded (2 violations)." : undefined,
-        }
-      );
-
-      localStorage.removeItem(`exam_progress_${examId}`);
+      const result = await submitExamSession(attemptId, progressRef.current(), isCheatingFlag
+        ? { disqualified: true, disqualificationReason: "Tab switching violation limit exceeded (2 violations)" }
+        : {});
+      try { localStorage.removeItem(`exam_progress_${attemptId}`); } catch {}
       setShowSubmitModal(false);
-
-      router.push(`/student/results?id=${attemptId}`);
+      router.push(`/student/results?id=${result.reportId}`);
     } catch (err) {
       console.error("Submit exam error:", err);
-      // Direct fallback navigation so user is never stuck
-      const fallbackAttemptId = `${studentUid}_${currentExamId}`;
-      router.push(`/student/results?id=${fallbackAttemptId}`);
+      submittingRef.current = false;
+      setSubmitError(
+        `${err instanceof Error ? err.message : "We could not reach the server."} Your answers are saved on this device. Submit again to retry.`
+      );
+      setShowSubmitModal(true);
     } finally {
       setIsSubmitting(false);
     }
-  }, [user, exam, answerMap, remainingSeconds, questions, router, isSubmitting, examId]);
+  }, [attemptId, router]);
 
-  // Timer countdown
+  // Timer: recomputed from the server deadline, so it cannot drift or reset on reload.
+  const autoSubmittedRef = useRef(false);
   useEffect(() => {
-    if (!hasStartedExam) return;
-    if (remainingSeconds <= 0 && !isLoading && exam) {
-      const timeout = setTimeout(() => {
+    if (!hasStartedExam || !deadlineAt) return;
+    const tick = () => {
+      const left = remainingSecondsFor({ deadlineAt, clockOffsetMs });
+      setRemainingSeconds(left);
+      if (left <= 0 && !autoSubmittedRef.current) {
+        autoSubmittedRef.current = true;
         handleFinalSubmit(false);
-      }, 0);
-      return () => clearTimeout(timeout);
-    }
-    const timer = setInterval(() => setRemainingSeconds((s) => s > 0 ? s - 1 : 0), 1000);
+      }
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
-  }, [remainingSeconds, handleFinalSubmit, isLoading, exam, hasStartedExam]);
+  }, [hasStartedExam, deadlineAt, clockOffsetMs, handleFinalSubmit]);
 
   // Anti-Cheating Engine Detector (1 Warning Limit, 2nd Violation Terminates & Flags Cheating)
-  // Exempts pa1@skillizee.io superadmin test account
+  // Exempts superadmins (testing exams), identified by role only
   useEffect(() => {
     if (!hasStartedExam || isSubmitting) return;
 
-    // Check if user is pa1@skillizee.io superadmin
-    const isPa1Superadmin = user?.email === "pa1@skillizee.io" || user?.email === "superadmin@skillizee.io";
+    const isSuperadminTester = user?.role === "superadmin";
 
     const handleVisibilityOrBlur = () => {
       if (document.hidden || !document.hasFocus()) {
-        if (isPa1Superadmin) {
-          // Bypass anti-cheating kick for pa1 test account
+        if (isSuperadminTester) {
           return;
         }
 
@@ -809,7 +825,7 @@ export function JEEExamPortalPage() {
         <DialogContent className="bg-white border-slate-200 text-slate-900 rounded-3xl p-6 max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-2xl font-black font-display text-slate-900">
-              {exam?.title || "Grade 6 Science Terminal Examination"}
+              {exam?.title || "Examination"}
             </DialogTitle>
             <DialogDescription className="text-slate-500 text-xs mt-1">
               Please read the exam rules and instructions carefully before starting the timer.
@@ -820,27 +836,32 @@ export function JEEExamPortalPage() {
             <div className="grid grid-cols-3 gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center font-mono text-xs">
               <div>
                 <p className="text-[10px] text-slate-400 uppercase font-bold">Duration</p>
-                <p className="font-extrabold text-indigo-600 text-sm mt-0.5">{exam?.duration || 45} Mins</p>
+                <p className="font-extrabold text-indigo-600 text-sm mt-0.5">{examDurationMinutes(exam)} Mins</p>
               </div>
               <div>
                 <p className="text-[10px] text-slate-400 uppercase font-bold">Questions</p>
-                <p className="font-extrabold text-slate-900 text-sm mt-0.5">{questions.length}</p>
+                <p className="font-extrabold text-slate-900 text-sm mt-0.5">{exam?.questionIds?.length ?? "—"}</p>
               </div>
               <div>
                 <p className="text-[10px] text-slate-400 uppercase font-bold">Total Marks</p>
-                <p className="font-extrabold text-slate-900 text-sm mt-0.5">{exam?.totalMarks || 40}</p>
+                <p className="font-extrabold text-slate-900 text-sm mt-0.5">{exam?.totalMarks || "—"}</p>
               </div>
             </div>
 
             <div className="bg-amber-50/90 border border-amber-200 rounded-2xl p-4 text-xs text-amber-950 space-y-2.5 font-medium">
               <p className="font-extrabold text-amber-950 uppercase tracking-wider text-[11px]">EXAMINATION RULES & MARKING SCHEME:</p>
-              
+
               <div className="flex flex-wrap items-center gap-2 pt-0.5 font-mono text-[11px]">
                 <span className="bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold px-2.5 py-1 rounded-lg">
-                  +4 Marks (Correct)
+                  Marks per question as set by your teacher
                 </span>
-                <span className="bg-red-100 text-red-800 border border-red-300 font-extrabold px-2.5 py-1 rounded-lg">
-                  -1 Mark (Negative Marking)
+                <span className={cn(
+                  "font-extrabold px-2.5 py-1 rounded-lg border",
+                  (exam as unknown as { negativeMarkingEnabled?: boolean })?.negativeMarkingEnabled
+                    ? "bg-red-100 text-red-800 border-red-300"
+                    : "bg-slate-100 text-slate-700 border-slate-300"
+                )}>
+                  {(exam as unknown as { negativeMarkingEnabled?: boolean })?.negativeMarkingEnabled ? "Negative marking ON" : "No negative marking"}
                 </span>
               </div>
 
@@ -864,23 +885,23 @@ export function JEEExamPortalPage() {
               </div>
 
               <p className="text-[11px] text-amber-800 pt-1">
-                • Progress is saved continuously for crash protection. Single attempt allowed.
+                • Answers are saved to the server every few seconds. The timer runs on the server and keeps running if you close this page.
               </p>
             </div>
+            {startError && (
+              <p role="alert" className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl p-3">
+                {startError}
+              </p>
+            )}
           </div>
 
           <DialogFooter>
             <Button
-              onClick={() => {
-                setHasStartedExam(true);
-                questionStartTimeRef.current = Date.now();
-                if (document.documentElement.requestFullscreen) {
-                  document.documentElement.requestFullscreen().then(() => setIsFullscreen(true)).catch(() => {});
-                }
-              }}
+              onClick={handleStartExam}
+              disabled={isStarting || isAlreadyAttempted}
               className="w-full h-11 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm shadow-lg shadow-indigo-200"
             >
-              I Agree & Start Examination Now
+              {isStarting ? "Starting…" : "I Agree & Start Examination Now"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -954,6 +975,12 @@ export function JEEExamPortalPage() {
               <span>{Math.floor(remainingSeconds / 60)}m {remainingSeconds % 60}s</span>
             </div>
           </div>
+
+          {submitError && (
+            <p role="alert" className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl p-3">
+              {submitError}
+            </p>
+          )}
 
           <DialogFooter className="flex gap-2">
             <Button

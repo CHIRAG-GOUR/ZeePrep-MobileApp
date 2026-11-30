@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, BookOpen, Activity, Plus, FileText } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { queryDocuments, COLLECTIONS, where } from "@/lib/firestore";
+import { fetchScopedAttempts } from "@/lib/scoped-data";
 import Link from "next/link";
 import type { Question, ExamAttempt } from "@/types";
 import { useAuthStore } from "@/stores/auth-store";
@@ -28,15 +29,17 @@ export default function TeacherDashboardPage() {
     enabled: !!user?.uid,
   });
 
+  // Attempts for exams this teacher owns or grades they are assigned (rules-scoped).
   const { data: attempts = [] } = useQuery<ExamAttempt[]>({
-    queryKey: ["teacher-dashboard-attempts"],
+    queryKey: ["teacher-dashboard-attempts", user?.uid],
     queryFn: async () => {
       try {
-        return await queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS);
+        return await fetchScopedAttempts<ExamAttempt>(user);
       } catch {
         return [];
       }
     },
+    enabled: !!user?.uid,
   });
 
   const questionsCount = questions.length;

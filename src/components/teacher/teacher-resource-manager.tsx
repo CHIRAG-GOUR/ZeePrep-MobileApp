@@ -53,6 +53,9 @@ import {
   Layers,
   Filter,
   Edit,
+  Folder,
+  FolderPlus,
+  FolderUp,
 } from "lucide-react";
 
 const GRADE_OPTIONS = ["6", "7", "8", "9", "10", "11", "12"];
@@ -75,6 +78,102 @@ export function TeacherResourceManager() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [localPreviewUrl, setLocalPreviewUrl] = useState<string>("");
   const [isProcessingFile, setIsProcessingFile] = useState(false);
+  // Batch Upload / Folder Selection State
+  const [uploadMode, setUploadMode] = useState<"single" | "batch">("single");
+  const [batchFiles, setBatchFiles] = useState<{
+    file: File;
+    autoType: StudyResourceType;
+    title: string;
+    progress?: number;
+    done?: boolean;
+    error?: string;
+  }[]>([]);
+
+  const autoDetectType = (file: File): StudyResourceType => {
+    const name = file.name.toLowerCase();
+    const mime = file.type.toLowerCase();
+
+    if (mime.startsWith("video/") || name.match(/\.(mp4|mov|webm|avi|mkv)$/)) return "video";
+    if (mime.startsWith("audio/") || name.match(/\.(mp3|wav|m4a|aac|ogg)$/)) return "audio";
+    if (mime === "application/pdf" || name.endsWith(".pdf")) return "pdf";
+    if (mime.startsWith("image/") || name.match(/\.(png|jpg|jpeg|webp|gif|svg)$/)) return "image";
+    if (name.match(/\.(docx|doc)$/) || mime.includes("word")) return "word";
+    if (name.match(/\.(xlsx|xls|csv)$/) || mime.includes("excel")) return "excel";
+    if (name.match(/\.(txt|md|json|log)$/) || mime.startsWith("text/")) return "text";
+    return "pdf";
+  };
+
+  const handleBatchFileSelection = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    const parsed = files.map((file) => {
+      const autoType = autoDetectType(file);
+      const cleanTitle = file.name.replace(/\.[^/.]+$/, "").replace(/_/g, " ");
+      return { file, autoType, title: cleanTitle };
+    });
+
+    setBatchFiles(parsed);
+    setUploadError(null);
+  };
+
+  const removeBatchFile = (indexToRemove: number) => {
+    setBatchFiles((prev) => prev.filter((_, idx) => idx !== indexToRemove));
+  };
+
+  const handlePublishBatch = async () => {
+    if (batchFiles.length === 0) return;
+    setIsProcessingFile(true);
+    setUploadError(null);
+
+    try {
+      for (let i = 0; i < batchFiles.length; i++) {
+        const item = batchFiles[i];
+        const safeName = item.file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const storagePath = `study_resources/Grade_${formData.grade}/${formData.subjectName}/${Date.now()}_${safeName}`;
+
+        const { promise } = uploadFile(storagePath, item.file, (pct) => {
+          setBatchFiles((prev) =>
+            prev.map((f, idx) => (idx === i ? { ...f, progress: Math.round(pct) } : f))
+          );
+        });
+        const downloadUrl = await promise;
+
+        await uploadStudyResource({
+          title: item.title,
+          description: `Uploaded via folder batch upload (${item.file.name})`,
+          subjectName: formData.subjectName,
+          grade: formData.grade,
+          board: formData.board,
+          section: formData.section,
+          stream: formData.stream,
+          resourceType: item.autoType,
+          fileUrl: downloadUrl,
+          storagePath,
+          fileName: item.file.name,
+          mimeType: item.file.type,
+          fileSize: item.file.size,
+          videoUrl: item.autoType === "video" ? downloadUrl : "",
+          uploadedBy: user?.uid || "teacher-user",
+          uploaderName: user?.name || "Teacher",
+          institutionId: user?.schoolName || "",
+        });
+
+        setBatchFiles((prev) =>
+          prev.map((f, idx) => (idx === i ? { ...f, done: true, progress: 100 } : f))
+        );
+      }
+
+      queryClient.invalidateQueries({ queryKey: ["teacher-study-resources"] });
+      queryClient.invalidateQueries({ queryKey: ["student-study-resources"] });
+      setIsUploadOpen(false);
+      resetForm();
+    } catch (err: any) {
+      setUploadError(err?.message || "Batch folder upload failed.");
+    } finally {
+      setIsProcessingFile(false);
+    }
+  };
   const [uploadProgressPct, setUploadProgressPct] = useState<number | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -221,6 +320,8 @@ export function TeacherResourceManager() {
   const resetForm = () => {
     setEditingResource(null);
     setSelectedFile(null);
+    setUploadMode("single");
+    setBatchFiles([]);
     if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
     setLocalPreviewUrl("");
     setUploadProgressPct(null);
@@ -442,161 +543,314 @@ export function TeacherResourceManager() {
 
       {/* Upload / Edit Resource Modal */}
       <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
-        <DialogContent className="bg-white border-slate-200 text-slate-900 rounded-3xl p-6 max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-black font-display text-slate-900 flex items-center gap-2">
-              <Upload className="h-5 w-5 text-indigo-600" />
-              {editingResource ? "Edit Study Resource" : "Upload Class Study Resource"}
+        <DialogContent className="bg-white border-slate-200 text-slate-900 rounded-3xl p-5 sm:p-6 max-w-lg w-[95vw] sm:w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+          <DialogHeader className="shrink-0 pb-3 border-b border-slate-100">
+            <DialogTitle className="text-lg sm:text-xl font-black font-display text-slate-900 flex items-center gap-2">
+              <Upload className="h-5 w-5 text-indigo-600 shrink-0" />
+              {editingResource ? "Edit Study Resource" : "Upload Class Study Resources"}
             </DialogTitle>
             <DialogDescription className="text-slate-500 text-xs">
-              Select target format first to enable strict file format filtering.
+              Upload single files or select an entire folder containing videos, PDFs, Word docs, images, etc.
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={(e) => { e.preventDefault(); uploadMutation.mutate(); }} className="space-y-4 pt-2">
-            <div className="space-y-1">
-              <Label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Resource Title *</Label>
-              <Input
-                required
-                placeholder="e.g. Chapter 4 Video Lecture or Formulas Worksheet"
-                value={formData.title}
-                onChange={(e) => setFormData((prev) => ({ ...prev, title: e.target.value }))}
-                className="rounded-xl border-slate-200 text-xs h-10 font-medium"
-              />
+          {!editingResource && (
+            <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl my-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setUploadMode("single")}
+                className={`py-2 px-3 text-xs font-extrabold rounded-xl transition-all cursor-pointer ${
+                  uploadMode === "single" ? "bg-white text-indigo-600 shadow-xs" : "text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                Single File / Link
+              </button>
+              <button
+                type="button"
+                onClick={() => setUploadMode("batch")}
+                className={`py-2 px-3 text-xs font-extrabold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                  uploadMode === "batch" ? "bg-indigo-600 text-white shadow-xs" : "text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                <FolderUp className="h-3.5 w-3.5" /> Select Folder / Multiple
+              </button>
             </div>
+          )}
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <Label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Target Class *</Label>
-                <select
-                  value={formData.grade}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, grade: e.target.value }))}
-                  className="w-full h-10 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50 px-3"
-                >
-                  {GRADE_OPTIONS.map((g) => (
-                    <option key={g} value={g}>Class / Grade {g}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1">
-                <Label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Subject Name *</Label>
-                <Input
-                  required
-                  placeholder="e.g. Science, Mathematics"
-                  value={formData.subjectName}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, subjectName: e.target.value }))}
-                  className="rounded-xl border-slate-200 text-xs h-10 font-medium"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <Label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Resource Format (Filter Enabled) *</Label>
-              <div className="grid grid-cols-3 gap-2">
-                {RESOURCE_TYPES.map((t) => {
-                  const isSelected = formData.resourceType === t.type;
-                  return (
-                    <button
-                      key={t.type}
-                      type="button"
-                      onClick={() => setFormData((prev) => ({ ...prev, resourceType: t.type }))}
-                      className={`p-2.5 rounded-2xl border text-left flex items-center gap-2 transition-all ${
-                        isSelected
-                          ? "border-indigo-600 bg-indigo-50 text-indigo-900 font-extrabold"
-                          : "border-slate-200 bg-slate-50 text-slate-600 font-medium hover:bg-slate-100"
-                      }`}
+          <div className="flex-1 overflow-y-auto py-2 space-y-4 pr-1">
+            {uploadMode === "batch" && !editingResource ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <Label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Target Class *</Label>
+                    <select
+                      value={formData.grade}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, grade: e.target.value }))}
+                      className="w-full h-10 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50 px-3"
                     >
-                      <span className="text-xs truncate">{t.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Direct Media Link Option */}
-            <div className="space-y-1 bg-slate-50 p-4 rounded-2xl border border-slate-200">
-              <div className="flex items-center justify-between mb-1">
-                <Label className="text-xs font-extrabold text-slate-800 uppercase tracking-wider">
-                  Paste Media / Video URL (YouTube, Vimeo, MP4 link)
-                </Label>
-                {formData.videoUrl && (formData.videoUrl.includes("youtube") || formData.videoUrl.includes("youtu.be")) && (
-                  <Badge className="bg-red-600 text-white font-bold text-[10px] gap-1">
-                    YouTube Link Detected
-                  </Badge>
-                )}
-              </div>
-              <Input
-                placeholder="e.g. https://www.youtube.com/watch?v=... or https://example.com/lecture.mp4"
-                value={formData.videoUrl}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setFormData((prev) => ({
-                    ...prev,
-                    videoUrl: val,
-                    fileUrl: val || prev.fileUrl,
-                    fileName: prev.fileName || (val.includes("youtube") ? "YouTube Video Lecture" : "Web Video Link"),
-                  }));
-                }}
-                className="rounded-xl border-slate-200 text-xs h-10 font-medium bg-white"
-              />
-              <p className="text-[11px] text-slate-500 font-medium leading-normal mt-1.5">
-                💡 <span className="font-bold text-slate-700">Embedding Tip:</span> You can paste standard YouTube links (<code className="bg-slate-200 px-1 py-0.5 rounded text-[10px]">youtube.com/watch?v=...</code>). ZeePrep will automatically transform it into an in-app player. Students can also click <span className="font-bold text-indigo-600">Open on YouTube</span> if embedding is restricted by the video owner.
-              </p>
-            </div>
-
-            {/* Strictly Filtered File Input */}
-            <div className="space-y-2 bg-indigo-50/50 p-4 rounded-2xl border border-indigo-100">
-              <Label className="text-xs font-extrabold text-indigo-900 uppercase tracking-wider block">
-                Attach File ({formData.resourceType.toUpperCase()} Filter Active)
-              </Label>
-              <Input
-                type="file"
-                accept={currentAcceptFilter}
-                onChange={handleFileUpload}
-                className="h-10 rounded-xl bg-white border-indigo-200 text-xs cursor-pointer"
-              />
-              {isProcessingFile && (
-                <p className="text-[11px] font-bold text-indigo-600 animate-pulse">Processing file for universal playback...</p>
-              )}
-              {uploadProgressPct !== null && (
-                <div className="space-y-1">
-                  <div className="flex justify-between text-[11px] font-bold text-indigo-700">
-                    <span>Uploading to Storage...</span>
-                    <span>{uploadProgressPct}%</span>
+                      {GRADE_OPTIONS.map((g) => (
+                        <option key={g} value={g}>Class / Grade {g}</option>
+                      ))}
+                    </select>
                   </div>
-                  <div className="w-full bg-indigo-200 h-2 rounded-full overflow-hidden">
-                    <div style={{ width: `${uploadProgressPct}%` }} className="bg-indigo-600 h-full transition-all" />
+                  <div className="space-y-1">
+                    <Label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Subject Name *</Label>
+                    <Input
+                      required
+                      placeholder="e.g. Science"
+                      value={formData.subjectName}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, subjectName: e.target.value }))}
+                      className="rounded-xl border-slate-200 text-xs h-10 font-medium"
+                    />
                   </div>
                 </div>
-              )}
-              {formData.fileName && (
-                <p className="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
-                  <CheckCircle className="h-3.5 w-3.5 text-emerald-600" /> Selected: {formData.fileName}
-                </p>
-              )}
-            </div>
 
-            {uploadError && (
-              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-bold flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
-                <span>{uploadError}</span>
+                <div className="p-4 bg-indigo-50/70 border border-indigo-100 rounded-2xl space-y-3">
+                  <div>
+                    <Label className="text-xs font-extrabold text-indigo-900 uppercase tracking-wider block mb-1">
+                      Select Folder or Multiple Media Files
+                    </Label>
+                    <p className="text-[11px] text-slate-500 font-medium leading-normal">
+                      Files will be auto-categorized into Videos, PDFs, Word docs, Audio, Images, and Text format tabs for students.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <label className="flex items-center justify-center gap-2 h-10 px-3 rounded-xl bg-white border border-indigo-200 text-indigo-700 text-xs font-bold cursor-pointer hover:bg-indigo-50 shadow-xs transition-colors">
+                      <Folder className="h-4 w-4 text-indigo-600" />
+                      <span>Select Folder</span>
+                      <input
+                        type="file"
+                        multiple
+                        // @ts-ignore
+                        webkitdirectory=""
+                        directory=""
+                        onChange={handleBatchFileSelection}
+                        className="hidden"
+                      />
+                    </label>
+
+                    <label className="flex items-center justify-center gap-2 h-10 px-3 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer hover:bg-slate-50 shadow-xs transition-colors">
+                      <Plus className="h-4 w-4 text-slate-500" />
+                      <span>Select Multiple Files</span>
+                      <input
+                        type="file"
+                        multiple
+                        onChange={handleBatchFileSelection}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+
+                  {batchFiles.length > 0 && (
+                    <div className="mt-3 space-y-2 max-h-48 overflow-y-auto pr-1">
+                      <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 border-b border-indigo-100 pb-1">
+                        <span>Files Identified ({batchFiles.length})</span>
+                        <span>Auto Format</span>
+                      </div>
+                      {batchFiles.map((item, idx) => (
+                        <div key={idx} className="bg-white p-2.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2 text-xs hover:border-slate-300 transition-colors">
+                          <div className="min-w-0 flex-1">
+                            <p className="font-bold text-slate-800 truncate text-[11px]">{item.file.name}</p>
+                            <p className="text-[9px] text-slate-400 font-mono">{(item.file.size / (1024 * 1024)).toFixed(2)} MB</p>
+                          </div>
+                          <Badge variant="outline" className="bg-indigo-50 border-indigo-200 text-indigo-700 font-extrabold text-[9px] uppercase shrink-0">
+                            {item.autoType}
+                          </Badge>
+                          {item.done ? (
+                            <CheckCircle className="h-4 w-4 text-emerald-600 shrink-0" />
+                          ) : item.progress !== undefined ? (
+                            <span className="text-[10px] font-bold text-indigo-600 shrink-0">{item.progress}%</span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => removeBatchFile(idx)}
+                              className="h-6 w-6 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200 hover:border-rose-200 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                              title="Remove this file from batch upload"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {uploadError && (
+                  <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-bold flex items-center gap-2">
+                    <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+                    <span>{uploadError}</span>
+                  </div>
+                )}
               </div>
-            )}
+            ) : (
+              <form id="single-resource-form" onSubmit={(e) => { e.preventDefault(); uploadMutation.mutate(); }} className="space-y-4">
+                <div className="space-y-1">
+                  <Label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Resource Title *</Label>
+                  <Input
+                    required
+                    placeholder="e.g. Chapter 4 Video Lecture or Formulas Worksheet"
+                    value={formData.title}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, title: e.target.value }))}
+                    className="rounded-xl border-slate-200 text-xs h-10 font-medium"
+                  />
+                </div>
 
-            <DialogFooter className="pt-2">
-              <Button type="button" variant="outline" onClick={() => setIsUploadOpen(false)} className="rounded-xl text-xs font-bold">
-                Cancel
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <Label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Target Class *</Label>
+                    <select
+                      value={formData.grade}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, grade: e.target.value }))}
+                      className="w-full h-10 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50 px-3"
+                    >
+                      {GRADE_OPTIONS.map((g) => (
+                        <option key={g} value={g}>Class / Grade {g}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Subject Name *</Label>
+                    <Input
+                      required
+                      placeholder="e.g. Science, Mathematics"
+                      value={formData.subjectName}
+                      onChange={(e) => setFormData((prev) => ({ ...prev, subjectName: e.target.value }))}
+                      className="rounded-xl border-slate-200 text-xs h-10 font-medium"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Resource Format (Filter Enabled) *</Label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {RESOURCE_TYPES.map((t) => {
+                      const isSelected = formData.resourceType === t.type;
+                      return (
+                        <button
+                          key={t.type}
+                          type="button"
+                          onClick={() => setFormData((prev) => ({ ...prev, resourceType: t.type }))}
+                          className={`p-2.5 rounded-2xl border text-left flex items-center gap-2 transition-all ${
+                            isSelected
+                              ? "border-indigo-600 bg-indigo-50 text-indigo-900 font-extrabold"
+                              : "border-slate-200 bg-slate-50 text-slate-600 font-medium hover:bg-slate-100"
+                          }`}
+                        >
+                          <span className="text-xs truncate">{t.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Direct Media Link Option */}
+                <div className="space-y-1 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                  <div className="flex items-center justify-between mb-1">
+                    <Label className="text-xs font-extrabold text-slate-800 uppercase tracking-wider">
+                      Paste Media / Video URL (YouTube, Vimeo, MP4 link)
+                    </Label>
+                    {formData.videoUrl && (formData.videoUrl.includes("youtube") || formData.videoUrl.includes("youtu.be")) && (
+                      <Badge className="bg-red-600 text-white font-bold text-[10px] gap-1">
+                        YouTube Link Detected
+                      </Badge>
+                    )}
+                  </div>
+                  <Input
+                    placeholder="e.g. https://www.youtube.com/watch?v=... or https://example.com/lecture.mp4"
+                    value={formData.videoUrl}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setFormData((prev) => ({
+                        ...prev,
+                        videoUrl: val,
+                        fileUrl: val || prev.fileUrl,
+                        fileName: prev.fileName || (val.includes("youtube") ? "YouTube Video Lecture" : "Web Video Link"),
+                      }));
+                    }}
+                    className="rounded-xl border-slate-200 text-xs h-10 font-medium bg-white"
+                  />
+                  <p className="text-[11px] text-slate-500 font-medium leading-normal mt-1.5">
+                    💡 <span className="font-bold text-slate-700">Embedding Tip:</span> You can paste standard YouTube links (<code className="bg-slate-200 px-1 py-0.5 rounded text-[10px]">youtube.com/watch?v=...</code>). ZeePrep will automatically transform it into an in-app player.
+                  </p>
+                </div>
+
+                {/* Strictly Filtered File Input */}
+                <div className="space-y-2 bg-indigo-50/50 p-4 rounded-2xl border border-indigo-100">
+                  <Label className="text-xs font-extrabold text-indigo-900 uppercase tracking-wider block">
+                    Attach File ({formData.resourceType.toUpperCase()} Filter Active)
+                  </Label>
+                  <Input
+                    type="file"
+                    accept={currentAcceptFilter}
+                    onChange={handleFileUpload}
+                    className="h-10 rounded-xl bg-white border-indigo-200 text-xs cursor-pointer"
+                  />
+                  {isProcessingFile && (
+                    <p className="text-[11px] font-bold text-indigo-600 animate-pulse">Processing file for universal playback...</p>
+                  )}
+                  {uploadProgressPct !== null && (
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-[11px] font-bold text-indigo-700">
+                        <span>Uploading to Storage...</span>
+                        <span>{uploadProgressPct}%</span>
+                      </div>
+                      <div className="w-full bg-indigo-200 h-2 rounded-full overflow-hidden">
+                        <div style={{ width: `${uploadProgressPct}%` }} className="bg-indigo-600 h-full transition-all" />
+                      </div>
+                    </div>
+                  )}
+                  {formData.fileName && (
+                    <p className="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
+                      <CheckCircle className="h-3.5 w-3.5 text-emerald-600" /> Selected: {formData.fileName}
+                    </p>
+                  )}
+                </div>
+
+                {uploadError && (
+                  <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-bold flex items-center gap-2">
+                    <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+                    <span>{uploadError}</span>
+                  </div>
+                )}
+              </form>
+            )}
+          </div>
+
+          <DialogFooter className="shrink-0 pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setIsUploadOpen(false)} className="rounded-xl text-xs font-bold">
+              Cancel
+            </Button>
+            {uploadMode === "batch" && !editingResource ? (
+              <Button
+                type="button"
+                onClick={handlePublishBatch}
+                disabled={batchFiles.length === 0 || isProcessingFile}
+                className="rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md gap-1.5"
+              >
+                {isProcessingFile ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" /> Uploading Folder Files...
+                  </>
+                ) : (
+                  <>
+                    <Upload className="h-4 w-4" /> Publish All ({batchFiles.length}) Files
+                  </>
+                )}
               </Button>
+            ) : (
               <Button
                 type="submit"
+                form="single-resource-form"
                 disabled={uploadMutation.isPending || isProcessingFile}
                 className="rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md"
               >
                 {uploadMutation.isPending ? "Publishing Resource..." : editingResource ? "Update Resource" : "Publish Resource"}
               </Button>
-            </DialogFooter>
-          </form>
+            )}
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 

@@ -49,34 +49,34 @@ export default function HierarchyPage() {
         </p>
       </div>
 
-      {/* Tabs */}
-      <div className="flex items-center gap-3 border-b border-slate-200/80 pb-3">
+      {/* Tabs Bar */}
+      <div className="flex items-center gap-2 bg-slate-100/80 p-1.5 rounded-2xl border border-slate-200/80 overflow-x-auto">
         <button
           onClick={() => setActiveTab("students")}
-          className={`px-5 py-2.5 rounded-2xl font-extrabold text-xs transition-all flex items-center gap-2 ${
+          className={`px-4 py-2 rounded-xl font-extrabold text-xs transition-all flex items-center gap-2 shrink-0 ${
             activeTab === "students"
-              ? "bg-indigo-600 text-white shadow-md shadow-indigo-200"
-              : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+              ? "bg-indigo-600 text-white shadow-xs"
+              : "bg-transparent text-slate-700 hover:bg-slate-200/60"
           }`}
         >
           <GraduationCap className="h-4 w-4" /> Students Hierarchy ({students.length})
         </button>
         <button
           onClick={() => setActiveTab("teachers")}
-          className={`px-5 py-2.5 rounded-2xl font-extrabold text-xs transition-all flex items-center gap-2 ${
+          className={`px-4 py-2 rounded-xl font-extrabold text-xs transition-all flex items-center gap-2 shrink-0 ${
             activeTab === "teachers"
-              ? "bg-indigo-600 text-white shadow-md shadow-indigo-200"
-              : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+              ? "bg-indigo-600 text-white shadow-xs"
+              : "bg-transparent text-slate-700 hover:bg-slate-200/60"
           }`}
         >
           <Users className="h-4 w-4" /> Teachers & Faculty ({teachers.length})
         </button>
         <button
           onClick={() => setActiveTab("admins")}
-          className={`px-5 py-2.5 rounded-2xl font-extrabold text-xs transition-all flex items-center gap-2 ${
+          className={`px-4 py-2 rounded-xl font-extrabold text-xs transition-all flex items-center gap-2 shrink-0 ${
             activeTab === "admins"
-              ? "bg-indigo-600 text-white shadow-md shadow-indigo-200"
-              : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+              ? "bg-indigo-600 text-white shadow-xs"
+              : "bg-transparent text-slate-700 hover:bg-slate-200/60"
           }`}
         >
           <Shield className="h-4 w-4" /> Super Admins & Administrators ({admins.length})
@@ -90,17 +90,17 @@ export default function HierarchyPage() {
             {grades.map((grade) => {
               const gradeStudents = studentsByGrade[grade] || [];
               return (
-                <Card key={grade} className="figma-card bg-white border border-slate-200 rounded-3xl p-6 space-y-4">
+                <Card key={grade} className="figma-card bg-white border border-slate-200/80 rounded-3xl p-6 space-y-4 shadow-xs">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                     <div>
-                      <Badge className="bg-indigo-50 text-indigo-700 font-extrabold text-[10px] uppercase">
-                        ACADEMIC CLASS
-                      </Badge>
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 block mb-0.5">
+                        Academic Class
+                      </span>
                       <h3 className="text-lg font-black text-slate-900 font-display">Class {grade}</h3>
                     </div>
-                    <Badge variant="secondary" className="font-extrabold text-xs bg-slate-100 text-slate-700">
+                    <span className="text-[11px] font-extrabold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200/80">
                       {gradeStudents.length} Student(s)
-                    </Badge>
+                    </span>
                   </div>
 
                   <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
@@ -120,9 +120,9 @@ export default function HierarchyPage() {
                               <p className="text-[10px] text-slate-400 font-medium">{st.email}</p>
                             </div>
                           </div>
-                          <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-bold">
+                          <span className="text-[10px] font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-md">
                             Active
-                          </Badge>
+                          </span>
                         </div>
                       ))
                     )}

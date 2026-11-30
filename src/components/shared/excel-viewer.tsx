@@ -87,14 +87,6 @@ export function ExcelViewer({ fileUrl, title }: ExcelViewerProps) {
           <Button onClick={loadExcelFile} variant="outline" className="h-9 px-4 text-xs font-bold gap-1.5 rounded-xl border-red-200 text-red-700 hover:bg-red-100 cursor-pointer">
             <RefreshCw className="h-3.5 w-3.5" /> Retry Loading
           </Button>
-          <a
-            href={fileUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center h-9 px-4 text-xs font-bold rounded-xl bg-red-600 hover:bg-red-700 text-white shadow-xs"
-          >
-            Open Original File
-          </a>
         </div>
       </div>
     );

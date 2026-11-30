@@ -2,11 +2,9 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { User, UserRole } from "@/types";
 
+/** Superadmin status comes only from the role stored in users/{uid}. */
 export function isRealSuperAdminUser(user: User | null): boolean {
-  if (!user) return false;
-  if (user.role === "superadmin") return true;
-  const email = (user.email || "").toLowerCase().trim();
-  return email === "pa1@skillizee.io" || email === "tech@skillizee.io" || email.includes("superadmin");
+  return user?.role === "superadmin";
 }
 
 interface AuthState {

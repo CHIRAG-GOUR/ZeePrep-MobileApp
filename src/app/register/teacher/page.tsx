@@ -185,7 +185,7 @@ function TeacherRegisterContent() {
             </div>
             <div className="space-y-1">
               <span className="px-3 py-1 bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase rounded-full border border-emerald-200">
-                Status: Account Activated
+                Status: Verify your email to activate
               </span>
               <h2 className="text-2xl font-black text-slate-900 pt-2">Teacher Account Created!</h2>
               <p className="text-xs text-slate-600 leading-relaxed">
