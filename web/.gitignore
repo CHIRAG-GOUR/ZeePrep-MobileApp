@@ -1,0 +1,27 @@
+# Dependencies
+/node_modules
+/.pnpm-store
+
+# Next.js Build
+/.next/
+/out/
+/build
+
+# Local Environment Variables & Secrets
+.env
+.env*.local
+.env.production
+serviceAccount*.json
+*.pem
+
+# IDE & OS Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Firebase Emulators & Cache
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log

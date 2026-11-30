@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    @apply bg-[#F4F5F9] text-slate-800 antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(79, 70, 229, 0.2);
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(79, 70, 229, 0.4);
+  }
+}
+
+@layer utilities {
+  .glass-dark {
+    background: #1E1B4B;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 20px;
+    color: #FFFFFF;
+    box-shadow: 0 12px 32px rgba(30, 27, 75, 0.25);
+  }
+
+  .glass-warm {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 24px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+    transition: transform 180ms ease, box-shadow 180ms ease;
+  }
+
+  .glass-warm:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 28px rgba(79, 70, 229, 0.08);
+  }
+
+  .figma-card {
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 24px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+    transition: all 180ms ease;
+  }
+
+  .figma-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 32px rgba(79, 70, 229, 0.12);
+  }
+
+  .figma-pill {
+    background: #F3F4F6;
+    border: 1px solid #E5E7EB;
+    border-radius: 999px;
+    font-weight: 600;
+    padding: 6px 16px;
+    color: #374151;
+    transition: all 150ms ease;
+  }
+
+  .figma-pill:hover {
+    background: #4F46E5;
+    color: #FFFFFF;
+    border-color: #4F46E5;
+  }
+
+  .banner-gradient-blue {
+    background: linear-gradient(135deg, #0066FF 0%, #2563EB 100%);
+    border-radius: 24px;
+    color: #FFFFFF;
+    box-shadow: 0 8px 24px rgba(37, 99, 235, 0.25);
+  }
+
+  .banner-gradient-purple {
+    background: linear-gradient(135deg, #A855F7 0%, #7C3AED 100%);
+    border-radius: 24px;
+    color: #FFFFFF;
+    box-shadow: 0 8px 24px rgba(124, 58, 237, 0.25);
+  }
+}
+
+/* Clean Modern Light SaaS Theme System */
+
+/* Clean Modern Light SaaS Theme System */
+
+/* =====================================================================
+   PRINT & PDF EXPORT OPTIMIZATIONS
+   ===================================================================== */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm 12mm 12mm 12mm;
+  }
+
+  body, html {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 11pt !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  /* Hide non-printable navigation, taskbars, and action buttons */
+  header, footer, nav, aside, .theme-xp-taskbar, button, .no-print, [role="tooltip"] {
+    display: none !important;
+  }
+
+  /* Prevent container truncation & page overflow glitches */
+  .space-y-6 > div, .bg-white, .figma-card, .border, .rounded-3xl, .rounded-2xl {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    background: #ffffff !important;
+    margin-bottom: 16px !important;
+  }
+
+  .print-page-break {
+    page-break-before: always !important;
+    break-before: page !important;
+  }
+
+  /* Expand line-clamped text for complete PDF rendering */
+  .line-clamp-1, .line-clamp-2, .truncate {
+    overflow: visible !important;
+    white-space: normal !important;
+    display: block !important;
+  }
+}

@@ -1,0 +1,56 @@
+# Firebase Deployment Exclusions - Ultra Lightweight Payload Configuration
+
+# Source Control & IDE Configuration
+.git/
+.github/
+.vscode/
+.idea/
+.gemini/
+
+# Dependency Stores & Build Caches
+node_modules/
+.next/cache/
+.pnpm-store/
+
+# Local Testing, Audits & Coverage
+coverage/
+test/
+tests/
+__tests__/
+*.test.ts
+*.test.tsx
+*.spec.ts
+*.spec.tsx
+
+# Documentation, Prompts & Media Assets
+documentation/
+DEPLOYMENT.md
+ZEEPREP_MASTER_PROMPT.md
+README.md
+project_analysis.md
+*.md
+screenshots/
+design/
+*.psd
+*.ai
+*.png
+*.jpg
+*.jpeg
+*.svg
+
+# OS & Environment Files
+.DS_Store
+Thumbs.db
+*.log
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Environment & Secrets (Loaded via Firebase Secrets Manager)
+.env
+.env.local
+.env.development
+.env.production
+.env.example
+serviceAccount*.json
+*.pem
