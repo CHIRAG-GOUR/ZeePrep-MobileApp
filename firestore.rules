@@ -1,158 +1,289 @@
 rules_version = '2';
+
+// ZeePrep Firestore Security Rules — canonical copy for project zeeprep01.
+// Deployed ONLY from the mobile repository (firebase.json). The website repository must
+// not deploy rules; a second copy silently overwrites this one.
+//
+// Model
+//   - Deny by default. Every collection is listed explicitly.
+//   - Roles come from users/{uid}.role. Users can never change their own role/status.
+//   - Scores are server-authored: clients cannot create or rescore examAttempts/reports.
+//     (Cloud Functions startExamAttempt / submitExamAttempt use the Admin SDK.)
+//   - Teachers see student records for exams they own (teacherId) or for their grades
+//     (users/{uid}.grade, .classIds, .assignedGrades). Admins see everything.
+//   - Rules are not filters: list queries must include the constraint the rule checks
+//     (e.g. where("studentId", "==", uid) or where("teacherId", "==", uid)).
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ─── Helper Functions ─────────────────────────────────────────────
-    function isSignedIn() {
-      return request.auth != null;
+    // ─── Identity helpers ────────────────────────────────────────────
+    function signedIn() { return request.auth != null; }
+    function myUid() { return request.auth.uid; }
+    function myPath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function hasProfile() { return signedIn() && exists(myPath()); }
+    function me() { return get(myPath()).data; }
+    function myRole() { return hasProfile() ? me().get('role', 'student') : 'none'; }
+    function isActive() { return hasProfile() && me().get('status', 'active') == 'active'; }
+    function myEmail() { return signedIn() ? request.auth.token.get('email', '') : ''; }
+
+    // No email allowlists: superadmins are users whose profile role is "superadmin"
+    // (created with scripts/provision-accounts.mjs or by another superadmin).
+    function isSuperadmin() { return isActive() && myRole() == 'superadmin'; }
+    function isAdmin() { return isSuperadmin() || (isActive() && myRole() == 'admin'); }
+    function isTeacher() { return isActive() && myRole() == 'teacher'; }
+    function isStaff() { return isAdmin() || isTeacher(); }
+
+    function teacherGrades() {
+      return me().get('classIds', [])
+        .concat(me().get('assignedGrades', []))
+        .concat([me().get('grade', '__no_grade__')]);
     }
 
-    function isUser(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-    }
-
-    function isRole(role) {
-      return isSignedIn() && (
-        request.auth.token.role == role || 
-        getUserData().role == role
-      );
-    }
-
-    function isSuperadmin() {
-      return isRole('superadmin') || (isSignedIn() && (
-        request.auth.token.email == 'pa1@skillizee.io' || 
-        request.auth.token.email == 'tech@skillizee.io' ||
-        request.auth.token.email == 'teacher1@zeeprep.com' ||
-        getUserData().email == 'pa1@skillizee.io' ||
-        getUserData().email == 'tech@skillizee.io' ||
-        getUserData().email == 'teacher1@zeeprep.com'
+    // Teacher/admin visibility of a student-owned record (attempt, report, forecast).
+    function staffCanSee(data) {
+      return isAdmin() || (isTeacher() && (
+        data.get('teacherId', '') == myUid() ||
+        data.get('grade', '__no_grade__') in teacherGrades()
       ));
     }
 
-    function isAdmin() {
-      return isSuperadmin() || isRole('admin');
+    function ownerOf(data) {
+      return data.get('studentId', data.get('userId', data.get('uid', '')));
+    }
+    function owns(data) { return signedIn() && ownerOf(data) == myUid(); }
+
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // ─── Users ───────────────────────────────────────────────────────
+    function isTrustedTeacherEmail() {
+      return myEmail().matches('.*@(cambridgecourtgroup[.]com|cambridgecourtgroup[.]org|ccischool[.]org|skillizee[.]io)$');
     }
 
-    function isTeacher() {
-      return isSuperadmin() || isAdmin() || isRole('teacher');
+    function validSelfProfileCreate(userId) {
+      let d = request.resource.data;
+      let role = d.get('role', 'student');
+      let status = d.get('status', 'active');
+      return userId == myUid()
+        && d.get('email', myEmail()) == myEmail()
+        && (
+          (role == 'student' && status == 'active')
+          || (role == 'teacher' && (
+                status == 'pending'
+                || (status == 'active' && isTrustedTeacherEmail() && request.auth.token.get('email_verified', false) == true)
+             ))
+        );
     }
 
-    function isStudent() {
-      return isSignedIn() && (isRole('student') || !getUserData().role);
+    // Fields a user may never change on their own profile.
+    function selfLockedKeys() { return ['uid', 'role', 'status', 'approvalStatus', 'loginId', 'email', 'createdAt']; }
+    // Additional fields a teacher may not change (they widen data access).
+    function teacherScopeKeys() { return ['grade', 'classIds', 'assignedGrades', 'assignedSections', 'subjectIds', 'schoolId']; }
+
+    function validSelfProfileUpdate() {
+      return !changed().hasAny(selfLockedKeys())
+        && (myRole() != 'teacher' || !changed().hasAny(teacherScopeKeys()));
     }
 
-    // ─── Users Collection Rules ───────────────────────────────────────
     match /users/{userId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if isSuperadmin() || isAdmin();
+      allow get: if signedIn() && (userId == myUid() || isStaff());
+      allow list: if isAdmin()
+        || (isTeacher() && resource.data.role == 'student')
+        // Sign-in by email may locate an invited/pre-provisioned profile with the same email.
+        || (signedIn() && resource.data.email == myEmail());
+      allow create: if (signedIn() && validSelfProfileCreate(userId))
+        || (isAdmin() && (request.resource.data.get('role', 'student') != 'superadmin' || isSuperadmin()));
+      allow update: if (signedIn() && userId == myUid() && validSelfProfileUpdate())
+        // Linking a pre-provisioned profile (same email) on first Google sign-in.
+        || (signedIn() && resource.data.email == myEmail() && changed().hasOnly(['googleUid', 'lastLoginAt', 'isOnline', 'lastSeenAt', 'emailVerified']))
+        || (isAdmin()
+            && (resource.data.get('role', 'student') != 'superadmin' || isSuperadmin())
+            && (request.resource.data.get('role', 'student') != 'superadmin' || isSuperadmin()));
+      allow delete: if isAdmin() && (resource.data.get('role', 'student') != 'superadmin' || isSuperadmin());
     }
 
-    // ─── Teacher Registration Links Rules ──────────────────────────────
-    match /teacherRegistrationLinks/{linkId} {
-      allow read: if true;
-      allow create, delete: if true;
-      allow update: if true;
-    }
-
-    // ─── Invitations Collection Rules ─────────────────────────────────
-    match /invitations/{invitationId} {
-      allow read: if true;
-      allow write: if true;
-    }
-
-    // ─── Login IDs Index Rules ─────────────────────────────────────────
+    // Login ID -> email index. Read only through the resolveLoginId Cloud Function.
     match /loginIds/{loginId} {
-      allow read: if true;
-      allow write: if true;
+      allow get, list: if isAdmin();
+      allow create: if (signedIn() && request.resource.data.uid == myUid()) || isAdmin();
+      allow update, delete: if isAdmin();
     }
 
-    // ─── Login Audit Rules ─────────────────────────────────────────────
+    // ─── Onboarding ──────────────────────────────────────────────────
+    // Invitation tokens are unguessable document ids; the invite page reads one by id.
+    match /invitations/{invitationId} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (signedIn() && resource.data.get('email', '') == myEmail()
+            && changed().hasOnly(['status', 'acceptedAt', 'acceptedBy', 'updatedAt']));
+    }
+
+    match /teacherRegistrationLinks/{linkId} {
+      allow get: if true;
+      allow list, create, update, delete: if isAdmin();
+    }
+
     match /loginAudit/{auditId} {
-      allow read: if true;
-      allow create: if true;
-      allow update, delete: if true;
+      allow create: if signedIn();
+      allow read: if isAdmin();
+      allow update, delete: if isSuperadmin();
     }
 
-    // ─── Question Bank Rules ──────────────────────────────────────────
-    match /questions/{questionId} {
-      allow read: if true;
-      allow write: if true;
-    }
-
-    match /questionBankVersions/{versionId} {
-      allow read: if true;
-      allow write: if true;
-    }
-
-    // ─── Exams Rules ──────────────────────────────────────────────────
+    // ─── Academic catalogue (read: any signed-in user, write: staff) ──
     match /exams/{examId} {
-      allow read: if true;
-      allow write: if true;
+      allow read: if signedIn();
+      allow create: if isStaff() && request.resource.data.get('createdBy', myUid()) == myUid();
+      allow update, delete: if isAdmin() || (isTeacher() && resource.data.get('createdBy', '') == myUid());
     }
 
-    // ─── Exam Attempts Rules ──────────────────────────────────────────
+    // TODO(hardening): answer keys are still readable by students because the website's exam
+    // portal and results pages read questions directly. Once both clients load questions only
+    // through startExamAttempt / reports, change `read` to `isStaff()`.
+    match /questions/{questionId} {
+      allow read: if signedIn();
+      allow write: if isStaff();
+    }
+
+    match /questionBankVersions/{id} { allow read: if isStaff(); allow write: if isStaff(); }
+    match /questionBanks/{id} { allow read: if isStaff(); allow write: if isStaff(); }
+    match /questionUploads/{id} { allow read: if isStaff(); allow write: if isStaff(); }
+
+    match /subjects/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /chapters/{id} { allow read: if signedIn(); allow write: if isStaff(); }
+    match /topics/{id} { allow read: if signedIn(); allow write: if isStaff(); }
+    match /classes/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /academicSessions/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /examAssignments/{id} { allow read: if signedIn(); allow write: if isStaff(); }
+    match /learningPaths/{id} { allow read: if signedIn(); allow write: if isStaff(); }
+    match /study_resources/{id} { allow read: if signedIn(); allow write: if isStaff(); }
+    match /resources/{id} { allow read: if signedIn(); allow write: if isStaff(); }
+    match /settings/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+
+    // ─── Exam attempts (server-authored) ─────────────────────────────
+    function validAutosave() {
+      let d = request.resource.data;
+      return owns(resource.data)
+        && resource.data.status == 'in_progress'
+        && request.time < resource.data.deadlineTs
+        && changed().hasOnly(['answers', 'markedForReview', 'revisitedQuestions', 'timeSpentPerQuestion',
+                              'lastSavedAt', 'currentQuestionIndex', 'clientSavedAt', 'proctoringViolations'])
+        && d.answers is map
+        && d.answers.size() <= 500
+        && d.markedForReview is list
+        && d.timeSpentPerQuestion is map;
+    }
+
     match /examAttempts/{attemptId} {
-      allow read: if true;
-      allow write: if true;
+      allow get, list: if signedIn() && (owns(resource.data) || staffCanSee(resource.data));
+      allow create: if false;
+      allow update: if validAutosave()
+        || (staffCanSee(resource.data) && changed().hasOnly(['teacherRemarks', 'reviewedAt', 'reviewedBy', 'flagged', 'flagReason', 'updatedAt']));
+      allow delete: if isSuperadmin();
+
+      // Frozen question snapshot with answer keys: server and admins only.
+      match /private/{docId} {
+        allow read: if isAdmin();
+        allow write: if false;
+      }
     }
 
-    // ─── Diagnostic Reports Rules ─────────────────────────────────────
+    match /examAttemptCounters/{id} { allow read, write: if false; }
+    match /rateLimits/{id} { allow read, write: if false; }
+
+    // ─── Reports (server-authored scores, staff annotations) ─────────
+    function scoreKeys() {
+      return ['totalMarks', 'obtainedMarks', 'percentage', 'passed', 'totalQuestions', 'correctAnswers',
+              'incorrectAnswers', 'unattempted', 'accuracy', 'detailedAnalysis', 'studentId', 'examId',
+              'attemptNumber', 'timeSpentSeconds', 'negativeMarksApplied', 'disqualified', 'grade', 'teacherId'];
+    }
+
     match /reports/{reportId} {
-      allow read: if true;
-      allow write: if true;
+      allow get, list: if signedIn() && (owns(resource.data) || staffCanSee(resource.data));
+      allow create: if false;
+      allow update: if
+        // Teacher review / remarks / AI diagnostics. Never scores.
+        (staffCanSee(resource.data) && !changed().hasAny(scoreKeys()))
+        // Student-side derived study recommendations on their own report.
+        || (owns(resource.data) && changed().hasOnly(['weakTopicInsights', 'weakTopics', 'strongTopics', 'studentInsights', 'updatedAt']));
+      allow delete: if isSuperadmin();
     }
 
-    match /overall_reports/{reportId} {
-      allow read: if true;
-      allow write: if true;
+    match /leaderboard/{studentId} {
+      allow read: if signedIn();
+      allow write: if false;
     }
 
-    // ─── Subject Board Preparation Forecasts ──────────────────────────
-    match /subjectForecasts/{forecastId} {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn();
+    // ─── Student-owned derived data ──────────────────────────────────
+    match /overall_reports/{id} {
+      allow read: if signedIn() && (owns(resource.data) || staffCanSee(resource.data));
+      allow create: if owns(request.resource.data) || isStaff();
+      allow update: if (owns(resource.data) && owns(request.resource.data)) || staffCanSee(resource.data);
+      allow delete: if isAdmin();
+    }
+    match /subjectForecasts/{id} {
+      allow read: if signedIn() && (owns(resource.data) || staffCanSee(resource.data));
+      allow create: if owns(request.resource.data);
+      allow update: if owns(resource.data) && owns(request.resource.data);
+      allow delete: if isAdmin() || owns(resource.data);
+    }
+    match /study_time_logs/{id} {
+      allow read: if signedIn() && (owns(resource.data) || isStaff());
+      allow create: if owns(request.resource.data);
+      allow update: if owns(resource.data) && owns(request.resource.data);
+      allow delete: if isAdmin();
+    }
+    match /predictions/{id} {
+      allow read: if signedIn() && (owns(resource.data) || staffCanSee(resource.data));
+      allow write: if (signedIn() && owns(request.resource.data)) || isStaff();
+    }
+    match /telemetry/{id} {
+      allow create: if signedIn() && owns(request.resource.data);
+      allow read: if isStaff();
+      allow update, delete: if isAdmin();
+    }
+    match /answers/{id} {
+      allow read: if signedIn() && (owns(resource.data) || isStaff());
+      allow write: if false;
     }
 
-    // ─── Study Resources Rules ────────────────────────────────────────
-    match /study_resources/{resourceId} {
-      allow read: if true;
-      allow write: if true;
-    }
-
-    match /study_time_logs/{logId} {
-      allow read, write: if true;
-    }
-
-    // ─── Doubts Rules ─────────────────────────────────────────────────
+    // ─── Collaboration ───────────────────────────────────────────────
     match /doubts/{doubtId} {
-      allow read, write: if true;
-    }
-
-    // ─── Audit Logs Rules ─────────────────────────────────────────────
-    match /auditLogs/{logId} {
-      allow read: if true;
-      allow write: if true;
-    }
-
-    // ─── Mail & Notifications Rules ───────────────────────────────────
-    match /mail/{mailId} {
-      allow read, write: if true;
+      allow read: if signedIn();
+      allow create: if signedIn();
+      allow update: if signedIn();
+      allow delete: if isStaff() || owns(resource.data);
     }
 
     match /notifications/{notifId} {
-      allow read, write: if true;
+      function isRecipient(data) {
+        return data.get('recipientId', '') == myUid()
+          || data.get('studentId', '') == myUid()
+          || myUid() in data.get('recipientSuperAdminIds', []);
+      }
+      allow read: if isStaff() || (signedIn() && isRecipient(resource.data));
+      allow create: if signedIn();
+      allow update: if isStaff() || (signedIn() && isRecipient(resource.data) && changed().hasOnly(['read', 'readAt', 'status']));
+      allow delete: if isStaff() || (signedIn() && isRecipient(resource.data));
     }
 
-    // ─── System Settings Rules ────────────────────────────────────────
-    match /settings/{settingId} {
-      allow read: if true;
-      allow write: if true;
+    match /auditLogs/{logId} {
+      allow create: if isStaff();
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // Outbound email queue processed by the onMailCreated Cloud Function. Teacher-approval
+    // emails to superadmins are queued server-side by onTeacherRegistered.
+    match /mail/{mailId} {
+      allow create: if isAdmin();
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Everything else is denied.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

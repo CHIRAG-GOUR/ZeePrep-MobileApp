@@ -1,4 +1,5 @@
 import type { Report, Question, User } from "../types";
+import { auth } from "../lib/firebase";
 
 export interface AIGeneratedQuestionSuggestion {
   text: string;
@@ -48,79 +49,34 @@ export interface ReportInsightResult {
 
 import { deriveMathProblemDiagnosis } from "../utils/math-diagnostics";
 
-// Environment & Firebase Cloud Function Endpoint Resolution
-const DEFAULT_GEMINI_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY || "";
-
-function getModelEndpoints(key: string): string[] {
-  if (!key) return [];
-  return [
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`,
-    `https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${key}`,
-  ];
-}
+const AI_FUNCTION_URL = `https://us-central1-${process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || "zeeprep01"}.cloudfunctions.net/apiGenerateGemini`;
 
 /**
- * Universal Secure Call Wrapper for Gemini AI
- * 1. Direct high-speed Gemini REST model endpoints (gemini-2.5-flash)
- * 2. Falls back to Firebase Cloud Function if direct fails
+ * Calls Gemini through the apiGenerateGemini Cloud Function. The Gemini API key lives only
+ * in Cloud Functions secrets; it is never shipped in the app bundle. Requests are
+ * authenticated with the user's Firebase ID token and rate-limited per user on the server.
+ * Returns null when AI is unavailable so callers can show their non-AI fallback.
  */
 export async function callGeminiAPI(prompt: string, taskType: string = "general"): Promise<string | null> {
-  const envGeminiKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY || process.env.GEMINI_API_KEY || "";
-  const envFirebaseKey = process.env.EXPO_PUBLIC_FIREBASE_API_KEY || "";
-  const keyToUse = envGeminiKey || DEFAULT_GEMINI_KEY || envFirebaseKey;
-
-  // Option 1: Direct Gemini REST Endpoints with live models
-  if (keyToUse) {
-    const endpoints = getModelEndpoints(keyToUse);
-
-    for (const endpoint of endpoints) {
-      try {
-        const response = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [{ text: prompt }],
-              },
-            ],
-          }),
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          const candidateText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (candidateText && candidateText.trim().length > 0) {
-            return candidateText.trim();
-          }
-        } else {
-          const errText = await response.text();
-          console.warn(`[ZeePrep AI Service] Endpoint returned status ${response.status}: ${errText.substring(0, 120)}`);
-        }
-      } catch (err) {
-        console.warn(`[ZeePrep AI Service] Model request failed:`, err);
-      }
-    }
-  }
-
-  // Option 2: Fallback to Deployed Firebase Cloud Function
   try {
-    const cloudRes = await fetch("https://us-central1-zeeprep01.cloudfunctions.net/apiGenerateGemini", {
+    const token = await auth.currentUser?.getIdToken();
+    if (!token) return null;
+    const cloudRes = await fetch(AI_FUNCTION_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt, taskType, model: "gemini-2.5-flash" }),
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ prompt, taskType }),
     });
-
     if (cloudRes.ok) {
       const cloudData = await cloudRes.json();
       if (cloudData.success && cloudData.resultText) {
-        return cloudData.resultText.trim();
+        return String(cloudData.resultText).trim();
       }
+    } else {
+      console.warn(`[ZeePrep AI] Cloud Function returned ${cloudRes.status}`);
     }
   } catch (err) {
-    console.warn("[ZeePrep AI] Cloud Function request fallback failed:", err);
+    console.warn("[ZeePrep AI] Cloud Function request failed:", err);
   }
-
   return null;
 }
 

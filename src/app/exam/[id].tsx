@@ -15,22 +15,39 @@ import {
   BackHandler,
   AppState,
   AppStateStatus,
+  TextInput,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAuthStore } from "../../stores/auth-store";
 import { useExamStore } from "../../stores/exam-store";
 import { showZeeAlert } from "../../stores/alert-store";
 import { normalizeQuestionOption } from "../../utils/question-normalizer";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "../../lib/firebase";
 import {
-  getExamDetails,
-  getStudentExamAttempts,
-  submitStudentExamAttempt,
-  saveExamDraftLocally,
-  getExamDraftLocally,
-  clearExamDraftLocally,
-} from "../../services/firestore";
+  startExamSession,
+  autosaveExamSession,
+  submitExamSession,
+  saveLocalProgress,
+  loadLocalProgress,
+  clearLocalProgress,
+  remainingSecondsFor,
+  ExamSessionError,
+  type ExamProgress,
+} from "../../services/exam-session";
 import { AnimatedPressable } from "../../components/AnimatedPressable";
-import type { Question } from "../../types";
+import type { Exam, Question } from "../../types";
+
+type SaveStatus = "idle" | "saving" | "saved" | "offline";
+const SERVER_AUTOSAVE_DEBOUNCE_MS = 2500;
+const SERVER_AUTOSAVE_HEARTBEAT_MS = 30000;
+const PALETTE_STATUS_LABEL: Record<string, string> = {
+  answered: "answered",
+  not_answered: "not answered",
+  marked_review: "marked for review",
+  answered_marked: "answered and marked for review",
+  not_visited: "not visited",
+};
 import {
   Clock,
   ChevronLeft,
@@ -72,7 +89,7 @@ export default function ExamEngineScreen() {
     remainingSeconds,
     isExamActive,
     isSubmitting,
-    startExam,
+    startSession,
     selectAnswer,
     clearAnswer,
     toggleMarkForReview,
@@ -88,66 +105,113 @@ export default function ExamEngineScreen() {
   const [showSubmitConfirmModal, setShowSubmitConfirmModal] = useState(false);
   const [submittingModalVisible, setSubmittingModalVisible] = useState(false);
   const [submittingProgress, setSubmittingProgress] = useState(0);
-  const [submittingStepText, setSubmittingStepText] = useState("Evaluating student telemetry...");
+  const [submittingStepText, setSubmittingStepText] = useState("Submitting your answers...");
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
+  const submittingRef = useRef(false);
+  const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastServerSaveRef = useRef(0);
+  const submitRef = useRef<(auto?: boolean) => void>(() => {});
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [mobilePaletteVisible, setMobilePaletteVisible] = useState(false);
 
-  // Initialize Exam
+  const currentProgress = (): ExamProgress => {
+    const st = useExamStore.getState();
+    return {
+      answers: st.answers,
+      markedForReview: st.markedForReview,
+      revisitedQuestions: st.revisitedQuestions,
+      timeSpentPerQuestion: st.timeSpentPerQuestion,
+      currentQuestionIndex: st.currentQuestionIndex,
+    };
+  };
+
+  /** Writes progress to the server (rules-guarded autosave). Never throws. */
+  const flushServerAutosave = async () => {
+    const attemptId = useExamStore.getState().attemptId;
+    if (!attemptId || submittingRef.current) return;
+    if (autosaveTimerRef.current) {
+      clearTimeout(autosaveTimerRef.current);
+      autosaveTimerRef.current = null;
+    }
+    setSaveStatus("saving");
+    lastServerSaveRef.current = Date.now();
+    try {
+      await autosaveExamSession(attemptId, currentProgress());
+      setSaveStatus("saved");
+    } catch (err) {
+      console.warn("[exam] autosave failed; progress kept on device", err);
+      setSaveStatus("offline");
+    }
+  };
+
+  /** Saves on-device immediately and schedules a debounced server autosave. */
+  const scheduleSave = () => {
+    const attemptId = useExamStore.getState().attemptId;
+    if (!attemptId) return;
+    saveLocalProgress(attemptId, currentProgress());
+    if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
+    autosaveTimerRef.current = setTimeout(flushServerAutosave, SERVER_AUTOSAVE_DEBOUNCE_MS);
+  };
+
+  // Initialize Exam: the server creates or resumes the attempt and returns the question set.
   useEffect(() => {
+    let cancelled = false;
     async function initExam() {
       if (!id || !user) return;
       setLoading(true);
 
-      const { exam, questions: fetchedQuestions } = await getExamDetails(id as string);
-
-      if (exam && fetchedQuestions.length > 0) {
-        // Enforce prerequisite check if this level has a prerequisite
-        if (exam.prerequisiteExamId && user.uid) {
-          const prereqAttempts = await getStudentExamAttempts(exam.prerequisiteExamId, user.uid);
-          const isPrereqCompleted = prereqAttempts && prereqAttempts.length > 0;
-          if (!isPrereqCompleted) {
-            showZeeAlert(
-              "Prerequisite Examination Required",
-              "You must complete and submit the prerequisite level examination before accessing this level.",
-              [{ text: "OK", onPress: () => router.replace("/(tabs)/exams") }],
-              "warning"
-            );
-            return;
-          }
+      try {
+        const examSnap = await getDoc(doc(db, "exams", String(id)));
+        if (!examSnap.exists()) {
+          throw new ExamSessionError("This exam could not be found.", "not-found");
+        }
+        const exam = { id: examSnap.id, ...examSnap.data() } as Exam;
+        const session = await startExamSession(exam.id);
+        if (cancelled) return;
+        if (!session.questions || session.questions.length === 0) {
+          throw new ExamSessionError("This exam has no questions yet.", "failed-precondition");
         }
 
-        const draft = await getExamDraftLocally(exam.id, user.uid);
+        // A local copy may hold answers that never reached the server (app killed offline).
+        const local = await loadLocalProgress(session.attemptId);
+        const merged = local
+          ? {
+              ...session,
+              answers: { ...session.answers, ...local.answers },
+              markedForReview: Array.from(new Set([...(session.markedForReview || []), ...(local.markedForReview || [])])),
+              timeSpentPerQuestion: { ...session.timeSpentPerQuestion, ...local.timeSpentPerQuestion },
+            }
+          : session;
 
-        if (draft && draft.answers && Object.keys(draft.answers).length > 0) {
-          startExam(exam, fetchedQuestions, draft as any);
-          useExamStore.setState({
-            answers: draft.answers,
-            markedForReview: draft.markedForReview || [],
-            timeSpentPerQuestion: draft.timeSpentPerQuestion || {},
-          });
-          const initialVisited: Record<string, boolean> = {};
-          fetchedQuestions.forEach((q, i) => {
-            if (i === 0 || draft.answers[q.id] !== undefined) initialVisited[q.id] = true;
-          });
-          setVisitedMap(initialVisited);
-        } else {
-          startExam(exam, fetchedQuestions);
-          if (fetchedQuestions[0]) {
-            setVisitedMap({ [fetchedQuestions[0].id]: true });
-          }
+        startSession(exam, merged);
+        const visited: Record<string, boolean> = {};
+        merged.questions.forEach((q, i) => {
+          if (i === 0 || merged.answers[q.id] !== undefined) visited[q.id] = true;
+        });
+        setVisitedMap(visited);
+        setSaveStatus(session.resumed ? "saved" : "idle");
+        setLoading(false);
+
+        if (remainingSecondsFor(session) <= 0) {
+          // Time ran out while the app was closed: submit what was saved.
+          setTimeout(() => submitRef.current(true), 0);
         }
-      } else {
-        showZeeAlert("Error", "Could not load the requested examination paper.", [{ text: "Back", onPress: () => router.back() }], "error");
+      } catch (err: any) {
+        if (cancelled) return;
+        setLoading(false);
+        const message = err instanceof ExamSessionError ? err.message : "Could not load the requested examination paper.";
+        showZeeAlert("Exam unavailable", message, [{ text: "Back", onPress: () => router.replace("/(tabs)/exams" as any) }], "error");
       }
-      setLoading(false);
     }
 
     initExam();
 
     return () => {
+      cancelled = true;
+      if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
       resetExamEngine();
     };
-  }, [id, user]);
+  }, [id, user?.uid]);
 
   // Sync temp answer with active question
   useEffect(() => {
@@ -158,27 +222,25 @@ export default function ExamEngineScreen() {
     }
   }, [currentQuestionIndex, questions, answers]);
 
-  // Timer interval
+  // Persist whenever answers or review marks change.
+  useEffect(() => {
+    if (isExamActive) scheduleSave();
+  }, [answers, markedForReview]);
+
+  // Timer: remaining time is recomputed from the server deadline every tick.
   useEffect(() => {
     if (!isExamActive) return;
 
     const interval = setInterval(() => {
+      tickTimer();
       const state = useExamStore.getState();
-      if (state.remainingSeconds <= 1) {
+      if (state.remainingSeconds <= 0) {
         clearInterval(interval);
-        handleAutoSubmit();
+        submitRef.current(true);
         return;
       }
-      tickTimer();
-
-      if (currentExam && user) {
-        saveExamDraftLocally(currentExam.id, user.uid, {
-          answers: useExamStore.getState().answers,
-          markedForReview: useExamStore.getState().markedForReview,
-          revisitedQuestions: [],
-          timeSpentPerQuestion: useExamStore.getState().timeSpentPerQuestion,
-          remainingSeconds: useExamStore.getState().remainingSeconds,
-        });
+      if (Date.now() - lastServerSaveRef.current > SERVER_AUTOSAVE_HEARTBEAT_MS) {
+        flushServerAutosave();
       }
     }, 1000);
 
@@ -198,22 +260,14 @@ export default function ExamEngineScreen() {
   };
 
   const handleAutoSubmit = () => {
-    executeFinalSubmission();
+    submitRef.current(true);
   };
 
   const currentQ: Question | undefined = questions[currentQuestionIndex];
 
   // NTA CBT BUTTON HANDLERS
   const persistCurrentDraft = () => {
-    if (currentExam && user) {
-      saveExamDraftLocally(currentExam.id, user.uid, {
-        answers: useExamStore.getState().answers,
-        markedForReview: useExamStore.getState().markedForReview,
-        revisitedQuestions: [],
-        timeSpentPerQuestion: useExamStore.getState().timeSpentPerQuestion,
-        remainingSeconds: useExamStore.getState().remainingSeconds,
-      });
-    }
+    scheduleSave();
   };
 
   const handleSaveAndNext = () => {
@@ -305,7 +359,7 @@ export default function ExamEngineScreen() {
       const onBeforeUnload = (e: BeforeUnloadEvent) => {
         if (isExamActive && !isDisqualifiedRef.current) {
           e.preventDefault();
-          e.returnValue = "You are exiting the exam. Are you sure? Your progress will be lost.";
+          e.returnValue = "Your answers are saved, but the exam timer keeps running.";
           return e.returnValue;
         }
       };
@@ -374,37 +428,34 @@ export default function ExamEngineScreen() {
   }, [isExamActive, currentExam, user]);
 
   const executeDisqualification = async () => {
-    useExamStore.setState({ isExamActive: false, isSubmitting: false });
-    if (currentExam && user) {
-      await clearExamDraftLocally(currentExam.id, user.uid);
+    const attemptId = useExamStore.getState().attemptId;
+    submittingRef.current = true;
+    useExamStore.setState({ isExamActive: false, isSubmitting: true });
+    let recorded = false;
+    if (attemptId) {
       try {
-        const emptyAnswers: Record<string, string | number> = {};
-        const { report } = await submitStudentExamAttempt(
-          currentExam,
-          questions,
-          user,
-          emptyAnswers,
-          [],
-          [],
-          {}
-        );
-        report.teacherRemarks = "DISQUALIFIED: Flagged for Academic Dishonesty (multiple unauthorized app switches / minimization).";
-        report.passed = false;
-        report.percentage = 0;
-        report.obtainedMarks = 0;
+        await submitExamSession(attemptId, currentProgress(), {
+          disqualified: true,
+          disqualificationReason: "Repeated app switching / minimising during a proctored exam",
+        });
+        recorded = true;
+        await clearLocalProgress(attemptId);
       } catch (e) {
-        console.error("Disqualification sync notice:", e);
+        console.error("Disqualification could not be recorded:", e);
       }
     }
+    useExamStore.setState({ isSubmitting: false });
 
     showZeeAlert(
-      "🚨 Examination Terminated — Flagged as Cheater",
-      "Your examination has been automatically terminated and recorded as Academic Dishonesty due to repeated app-switching violations. Your score is recorded as 0 and your faculty/superadmin has been notified.",
+      "Examination Terminated",
+      recorded
+        ? "Your examination was terminated because the app was switched or minimised repeatedly. This attempt is recorded with a score of 0 and your teacher can see why."
+        : "Your examination was terminated because the app was switched or minimised repeatedly. We could not reach the server to record this; your saved answers will be graded when time runs out.",
       [
         {
           text: "Acknowledge & Exit",
           style: "destructive",
-          onPress: () => router.replace("/(tabs)/exams"),
+          onPress: () => router.replace("/(tabs)/exams" as any),
         },
       ],
       "error"
@@ -413,14 +464,15 @@ export default function ExamEngineScreen() {
 
   const handleLeaveExam = () => {
     showZeeAlert(
-      "Exit Examination Warning",
-      "You are exiting the exam. Are you sure? Your progress will be lost if you leave before completing.",
+      "Leave the exam?",
+      "Your answers are saved and you can resume later, but the exam timer keeps running while you are away.",
       [
         { text: "Continue Exam", style: "cancel" },
         {
-          text: "Exit & Lose Progress",
+          text: "Leave",
           style: "destructive",
-          onPress: () => {
+          onPress: async () => {
+            await flushServerAutosave();
             useExamStore.setState({ isExamActive: false });
             router.back();
           },
@@ -430,64 +482,51 @@ export default function ExamEngineScreen() {
     );
   };
 
-  const executeFinalSubmission = async () => {
-    if (!currentExam || !user || isSubmitting) return;
+  const executeFinalSubmission = async (auto: boolean = false) => {
+    const attemptId = useExamStore.getState().attemptId;
+    if (!currentExam || !user || !attemptId || submittingRef.current) return;
+    submittingRef.current = true;
+    if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
     setShowSubmitConfirmModal(false);
-
     setSubmittingModalVisible(true);
-    setSubmittingProgress(15);
-    setSubmittingStepText("Evaluating responses and question scoring...");
+    setSubmittingProgress(30);
+    setSubmittingStepText(auto ? "Time is up. Submitting your answers..." : "Submitting your answers...");
+    useExamStore.setState({ isSubmitting: true, isExamActive: false });
 
-    useExamStore.setState({ isSubmitting: true });
-
-    const progressInterval = setInterval(() => {
-      setSubmittingProgress((prev) => {
-        if (prev < 45) {
-          setSubmittingStepText("Evaluating student responses & answer accuracy...");
-          return prev + 10;
-        } else if (prev < 75) {
-          setSubmittingStepText("Computing subject percentiles & question-level correctness...");
-          return prev + 8;
-        } else if (prev < 94) {
-          setSubmittingStepText("Generating performance scorecard...");
-          return prev + 4;
-        }
-        return prev;
-      });
-    }, 400);
+    const progress = currentProgress();
+    await saveLocalProgress(attemptId, progress);
 
     try {
-      const { report } = await submitStudentExamAttempt(
-        currentExam,
-        questions,
-        user,
-        answers,
-        markedForReview,
-        [],
-        useExamStore.getState().timeSpentPerQuestion
-      );
-
-      clearInterval(progressInterval);
+      const result = await submitExamSession(attemptId, progress);
       setSubmittingProgress(100);
-      setSubmittingStepText("Scorecard Ready!");
-
-      if (currentExam && user) {
-        await clearExamDraftLocally(currentExam.id, user.uid);
-      }
-
+      setSubmittingStepText(result.late ? "Submitted after the deadline; your last saved answers were graded." : "Submitted. Opening your report...");
+      await clearLocalProgress(attemptId);
       setTimeout(() => {
-        useExamStore.setState({ isExamActive: false, isSubmitting: false });
+        useExamStore.setState({ isSubmitting: false });
         setSubmittingModalVisible(false);
-        router.replace(`/results/${report.id}` as any);
-      }, 1000);
-    } catch (err) {
-      clearInterval(progressInterval);
+        router.replace(`/results/${result.reportId}` as any);
+      }, 600);
+    } catch (err: any) {
       console.error("Exam submission error:", err);
+      submittingRef.current = false;
       useExamStore.setState({ isSubmitting: false });
       setSubmittingModalVisible(false);
-      showZeeAlert("Submission Error", "Submission failed. Please check your network connection and try again.", [{ text: "OK" }], "error");
+      // Answering can only continue while the server deadline has not passed.
+      const st = useExamStore.getState();
+      const timeLeft = st.deadlineAt ? remainingSecondsFor({ deadlineAt: st.deadlineAt, clockOffsetMs: st.clockOffsetMs }) : 0;
+      if (timeLeft > 0) useExamStore.setState({ isExamActive: true });
+      showZeeAlert(
+        "Submission not confirmed",
+        `${err?.message || "We could not reach the server."} Your answers are saved on this device. Tap Retry to submit again.`,
+        [
+          { text: "Retry", onPress: () => submitRef.current(auto) },
+          ...(timeLeft > 0 ? [{ text: "Back to exam", style: "cancel" as const }] : []),
+        ],
+        "error"
+      );
     }
   };
+  submitRef.current = executeFinalSubmission;
 
   const formatTimer = (seconds?: number | null) => {
     if (seconds === undefined || seconds === null || isNaN(seconds) || seconds < 0) {
@@ -552,6 +591,12 @@ export default function ExamEngineScreen() {
           <Text style={styles.examTitleText} numberOfLines={1}>
             {currentExam.title}
           </Text>
+          <Text
+            style={[styles.saveStatusText, saveStatus === "offline" && styles.saveStatusOffline]}
+            accessibilityLiveRegion="polite"
+          >
+            {saveStatus === "saving" ? "Saving…" : saveStatus === "saved" ? "All answers saved" : saveStatus === "offline" ? "Offline · saved on device" : ""}
+          </Text>
         </View>
 
         <View style={styles.headerRight}>
@@ -579,7 +624,13 @@ export default function ExamEngineScreen() {
           )}
 
           {isDesktopWeb && (
-            <TouchableOpacity style={styles.fullscreenBtn} onPress={toggleFullscreen} activeOpacity={0.8}>
+            <TouchableOpacity
+              style={styles.fullscreenBtn}
+              onPress={toggleFullscreen}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={isFullscreen ? "Exit full screen" : "Enter full screen"}
+            >
               {isFullscreen ? <Minimize size={15} color="#475569" /> : <Maximize size={15} color="#475569" />}
             </TouchableOpacity>
           )}
@@ -603,11 +654,12 @@ export default function ExamEngineScreen() {
 
                 <View style={styles.marksBadgeRow}>
                   <View style={styles.positiveMarksBadge}>
-                    <Text style={styles.positiveMarksText}>+{currentQ.marks || 4} Marks</Text>
+                    <Text style={styles.positiveMarksText}>+{currentQ.marks ?? 1} Marks</Text>
                   </View>
-                  {currentQ.negativeMarks ? (
+                  {/* Same rule as the report engine: deductions apply only when the exam enables them. */}
+                  {currentExam.negativeMarkingEnabled && (currentQ.negativeMarks ?? currentExam.negativeMarksPerQuestion) ? (
                     <View style={styles.negativeMarksBadge}>
-                      <Text style={styles.negativeMarksText}>-{currentQ.negativeMarks} Mark</Text>
+                      <Text style={styles.negativeMarksText}>-{currentQ.negativeMarks ?? currentExam.negativeMarksPerQuestion} Mark</Text>
                     </View>
                   ) : null}
                 </View>
@@ -622,7 +674,7 @@ export default function ExamEngineScreen() {
               </View>
 
               {/* Options List (1), (2), (3), (4) */}
-              <View style={styles.optionsWrapper}>
+              <View style={styles.optionsWrapper} accessibilityRole="radiogroup">
                 {currentQ.options && currentQ.options.length > 0 ? (
                   currentQ.options.map((rawOpt, optIdx) => {
                     const optObj = normalizeQuestionOption(rawOpt, optIdx);
@@ -635,6 +687,9 @@ export default function ExamEngineScreen() {
                         style={[styles.optionRow, isSelected && styles.optionRowSelected]}
                         onPress={() => setSelectedTempAnswer(optObj.text)}
                         scaleTo={0.98}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: isSelected }}
+                        accessibilityLabel={`Option ${optIdx + 1}: ${optObj.text}`}
                       >
                         <Text style={[styles.optionIndexNumber, isSelected && styles.optionIndexNumberSelected]}>
                           {optionNumber}
@@ -646,7 +701,19 @@ export default function ExamEngineScreen() {
                     );
                   })
                 ) : (
-                  <Text style={styles.numericalPrompt}>Enter numerical response:</Text>
+                  <View>
+                    <Text style={styles.numericalPrompt}>Enter numerical response:</Text>
+                    <TextInput
+                      style={styles.numericalInput}
+                      value={selectedTempAnswer === undefined ? "" : String(selectedTempAnswer)}
+                      onChangeText={(t) => setSelectedTempAnswer(t.replace(/[^0-9.\-eE]/g, ""))}
+                      keyboardType="decimal-pad"
+                      placeholder="Your answer"
+                      placeholderTextColor="#94A3B8"
+                      accessibilityLabel={`Numerical answer for question ${currentQuestionIndex + 1}`}
+                      maxLength={32}
+                    />
+                  </View>
                 )}
               </View>
             </ScrollView>
@@ -656,7 +723,12 @@ export default function ExamEngineScreen() {
           <View style={styles.ntaActionBarContainer}>
             {/* Bottom Timer Bar (Displays clearly near action buttons) */}
             <View style={styles.ntaTimerBar}>
-              <View style={[styles.bottomTimerPill, remainingSeconds < 300 && styles.timerPillWarning]}>
+              <View
+                style={[styles.bottomTimerPill, remainingSeconds < 300 && styles.timerPillWarning]}
+                accessible
+                accessibilityRole="timer"
+                accessibilityLabel={`Time left ${Math.floor(remainingSeconds / 60)} minutes ${remainingSeconds % 60} seconds`}
+              >
                 <Clock size={14} color={remainingSeconds < 300 ? "#EF4444" : "#16A34A"} />
                 <Text style={styles.bottomTimerLabel}>TIME LEFT:</Text>
                 <Text style={[styles.bottomTimerValue, remainingSeconds < 300 && styles.timerValueWarning]}>
@@ -851,6 +923,8 @@ export default function ExamEngineScreen() {
                       ]}
                       onPress={() => goToQuestion(idx)}
                       activeOpacity={0.8}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Question ${idx + 1}, ${PALETTE_STATUS_LABEL[status]}${isCurrent ? ", current" : ""}`}
                     >
                       <Text
                         style={[
@@ -911,7 +985,7 @@ export default function ExamEngineScreen() {
               <TouchableOpacity style={styles.modalCancelBtn} onPress={() => setShowSubmitConfirmModal(false)}>
                 <Text style={styles.modalCancelBtnText}>Continue Test</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.modalConfirmBtn} onPress={executeFinalSubmission} disabled={isSubmitting}>
+              <TouchableOpacity style={styles.modalConfirmBtn} onPress={() => executeFinalSubmission(false)} disabled={isSubmitting}>
                 {isSubmitting ? (
                   <ActivityIndicator color="#FFFFFF" />
                 ) : (
@@ -958,7 +1032,7 @@ export default function ExamEngineScreen() {
                 <Grid size={18} color="#4F46E5" />
                 <Text style={{ fontSize: 15, fontWeight: "800", color: "#0F172A" }}>Question Palette ({questions.length} Qs)</Text>
               </View>
-              <TouchableOpacity onPress={() => setMobilePaletteVisible(false)} activeOpacity={0.7} style={{ padding: 4 }}>
+              <TouchableOpacity onPress={() => setMobilePaletteVisible(false)} activeOpacity={0.7} style={{ padding: 10 }} accessibilityRole="button" accessibilityLabel="Close question palette">
                 <X size={20} color="#64748B" />
               </TouchableOpacity>
             </View>
@@ -1016,6 +1090,8 @@ export default function ExamEngineScreen() {
                       setMobilePaletteVisible(false);
                     }}
                     activeOpacity={0.8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Question ${idx + 1}, ${PALETTE_STATUS_LABEL[status]}${isCurrent ? ", current" : ""}`}
                   >
                     <Text
                       style={[
@@ -1046,6 +1122,27 @@ export default function ExamEngineScreen() {
 }
 
 const styles = StyleSheet.create({
+  numericalInput: {
+    marginTop: 10,
+    minHeight: 48,
+    borderWidth: 1.5,
+    borderColor: "#C7D2FE",
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    fontSize: 18,
+    fontWeight: "600",
+    color: "#0F172A",
+    backgroundColor: "#FFFFFF",
+  },
+  saveStatusText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#A5B4FC",
+    marginLeft: 8,
+  },
+  saveStatusOffline: {
+    color: "#FBBF24",
+  },
   ntaContainer: {
     flex: 1,
     width: "100%",

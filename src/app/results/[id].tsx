@@ -16,6 +16,7 @@ import { useAuthStore } from "../../stores/auth-store";
 import { showZeeAlert } from "../../stores/alert-store";
 import {
   getStudentReport,
+  ensureWeakTopicInsights,
   getStudyResources,
   saveTeacherReviewToReport,
   requestStudyResourceFromTeacher,
@@ -226,6 +227,7 @@ export default function ResultsScreen() {
         await new Promise((r) => setTimeout(r, (attempt + 1) * 1500));
       }
 
+      if (data) data = await ensureWeakTopicInsights(data, user ?? null);
       setReport(data);
       setLoading(false);
 

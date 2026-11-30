@@ -33,9 +33,15 @@
     "zustand": "^5.0.14"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@types/node": "^22.20.7",
     "@types/react": "~19.2.2",
     "basic-ftp": "^6.2.1",
-    "typescript": "~6.0.3"
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.58.2",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   },
   "scripts": {
     "start": "expo start",
@@ -58,7 +64,13 @@
     "preview:web": "expo export -p web && firebase hosting:channel:deploy preview",
     "deploy:web": "expo export -p web && firebase deploy --only hosting:zeeprep-app",
     "deploy:hostinger": "node scripts/deploy_hostinger_ftp.mjs",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run",
+    "test:emulator": "firebase emulators:exec --only firestore,auth --project demo-zeeprep \"vitest run --config vitest.emulator.config.mts\"",
+    "build:functions": "node functions/scripts/build-shared.mjs",
+    "test:load": "firebase emulators:exec --only firestore --project demo-zeeprep \"node tests/load/exam-load.mjs\"",
+    "test:e2e:web": "firebase emulators:exec --only auth,firestore,functions --project demo-zeeprep \"node tests/e2e/web-exam.e2e.mjs\""
   },
   "private": true
 }

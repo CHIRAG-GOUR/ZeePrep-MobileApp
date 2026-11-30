@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useAuthStore } from "../../stores/auth-store";
-import { getPlatformMetrics, getPendingTeacherApprovals } from "../../services/firestore";
+import { getPlatformInsights, getPendingTeacherApprovals } from "../../services/firestore";
 import { ZEEPREP_THEME } from "../../constants/theme";
 import {
   ShieldAlert,
@@ -48,22 +48,25 @@ export default function SuperAdminDashboardScreen() {
   const { width } = useWindowDimensions();
   const isDesktopWeb = Platform.OS === "web" && width >= 860;
 
-  const [metrics, setMetrics] = useState<any>({
-    totalSchools: 3,
-    teacherCount: 1,
-    studentCount: 1,
-    adminCount: 1,
-    totalExams: 1,
-    activeExams: 1,
-    totalReports: 1,
-    totalQuestions: 25,
-    passPercentage: 92,
-    storageUsageMb: 142.8,
-    apiCallsCount: 12450,
-    dailyLogins: 1,
-    weeklyLogins: 1,
-    averageScore: 78,
+  // Every value is loaded from Firestore aggregations; null renders as "—" (never a made-up number).
+  const [metrics, setMetrics] = useState<Record<string, number | null>>({
+    totalSchools: null,
+    teacherCount: null,
+    studentCount: null,
+    adminCount: null,
+    totalExams: null,
+    activeExams: null,
+    totalReports: null,
+    totalQuestions: null,
+    passPercentage: null,
+    storageUsageMb: null,
+    apiCallsCount: null,
+    dailyLogins: null,
+    weeklyLogins: null,
+    averageScore: null,
   });
+  const fmt = (v: number | null | undefined, suffix = "") =>
+    v === null || v === undefined || Number.isNaN(v) ? "—" : `${v.toLocaleString()}${suffix}`;
   const [pendingTeachers, setPendingTeachers] = useState<any[]>([]);
   const pendingApprovalsCount = pendingTeachers.length;
   const [loading, setLoading] = useState(true);
@@ -73,11 +76,11 @@ export default function SuperAdminDashboardScreen() {
     setLoading(true);
     try {
       const [m, teachers] = await Promise.all([
-        getPlatformMetrics(),
+        getPlatformInsights(),
         getPendingTeacherApprovals(),
       ]);
       if (m) {
-        setMetrics((prev: any) => ({ ...prev, ...m }));
+        setMetrics((prev) => ({ ...prev, ...m }));
       }
       if (teachers) setPendingTeachers(teachers);
     } catch (err) {
@@ -100,17 +103,17 @@ export default function SuperAdminDashboardScreen() {
   // 1. DESKTOP WEB VIEW (Exact Match to Original Screenshot)
   if (isDesktopWeb) {
     const statCardsRow1 = [
-      { label: "TOTAL SCHOOLS", value: metrics.totalSchools || 3, icon: Building2, color: "#2563EB", bg: "#EFF6FF", border: "#BFDBFE" },
-      { label: "TOTAL TEACHERS", value: metrics.teacherCount || 1, icon: UserCheck, color: "#059669", bg: "#ECFDF5", border: "#A7F3D0" },
-      { label: "TOTAL STUDENTS", value: metrics.studentCount || 1, icon: Users, color: "#7C3AED", bg: "#F5F3FF", border: "#DDD6FE" },
-      { label: "TOTAL EXAMS", value: metrics.totalExams || 1, icon: ClipboardList, color: "#4F46E5", bg: "#EEF2FF", border: "#C7D2FE" },
+      { label: "TOTAL SCHOOLS", value: fmt(metrics.totalSchools), icon: Building2, color: "#2563EB", bg: "#EFF6FF", border: "#BFDBFE" },
+      { label: "TOTAL TEACHERS", value: fmt(metrics.teacherCount), icon: UserCheck, color: "#059669", bg: "#ECFDF5", border: "#A7F3D0" },
+      { label: "TOTAL STUDENTS", value: fmt(metrics.studentCount), icon: Users, color: "#7C3AED", bg: "#F5F3FF", border: "#DDD6FE" },
+      { label: "TOTAL EXAMS", value: fmt(metrics.totalExams), icon: ClipboardList, color: "#4F46E5", bg: "#EEF2FF", border: "#C7D2FE" },
     ];
 
     const statCardsRow2 = [
-      { label: "ACTIVE EXAMS", value: metrics.activeExams || 1, icon: Zap, color: "#D97706", bg: "#FFFBEB", border: "#FDE68A" },
-      { label: "QUESTION BANKS", value: metrics.totalQuestions || 25, icon: HelpCircle, color: "#E11D48", bg: "#FFF1F2", border: "#FECDD3" },
-      { label: "REPORTS GENERATED", value: metrics.totalReports || 1, icon: FileCheck, color: "#0D9488", bg: "#F0FDFA", border: "#99F6E4" },
-      { label: "PASS PERCENTAGE", value: `${metrics.passPercentage || 92}%`, icon: Award, color: "#0284C7", bg: "#F0F9FF", border: "#BAE6FD" },
+      { label: "ACTIVE EXAMS", value: fmt(metrics.activeExams), icon: Zap, color: "#D97706", bg: "#FFFBEB", border: "#FDE68A" },
+      { label: "QUESTION BANKS", value: fmt(metrics.totalQuestions), icon: HelpCircle, color: "#E11D48", bg: "#FFF1F2", border: "#FECDD3" },
+      { label: "REPORTS GENERATED", value: fmt(metrics.totalReports), icon: FileCheck, color: "#0D9488", bg: "#F0FDFA", border: "#99F6E4" },
+      { label: "PASS PERCENTAGE", value: fmt(metrics.passPercentage, "%"), icon: Award, color: "#0284C7", bg: "#F0F9FF", border: "#BAE6FD" },
     ];
 
     return (
@@ -189,14 +192,14 @@ export default function SuperAdminDashboardScreen() {
               <View style={styles.telemetryDataRow}>
                 <Text style={styles.telemetryRowLabel}>Firestore Storage</Text>
                 <Text style={styles.telemetryRowVal}>
-                  {metrics.storageUsageMb || 142.8} MB <Text style={styles.telemetryRowValMuted}>/ 1 GB</Text>
+                  {fmt(metrics.storageUsageMb, " MB")} <Text style={styles.telemetryRowValMuted}>(view in Firebase console)</Text>
                 </Text>
               </View>
               <View style={styles.rowDivider} />
               <View style={styles.telemetryDataRow}>
                 <Text style={styles.telemetryRowLabel}>API Requests Executed</Text>
                 <Text style={styles.telemetryRowVal}>
-                  {metrics.apiCallsCount?.toLocaleString() || "12,450"}{" "}
+                  {fmt(metrics.apiCallsCount)}{" "}
                   <Text style={styles.telemetryRowValMuted}>Reads</Text>
                 </Text>
               </View>
@@ -223,12 +226,12 @@ export default function SuperAdminDashboardScreen() {
             <View style={styles.telemetryRowsList}>
               <View style={styles.telemetryDataRow}>
                 <Text style={styles.telemetryRowLabel}>Daily Active Logins</Text>
-                <Text style={styles.dailyLoginsVal}>{metrics.dailyLogins || 1} Users</Text>
+                <Text style={styles.dailyLoginsVal}>{fmt(metrics.dailyLogins)} Users</Text>
               </View>
               <View style={styles.rowDivider} />
               <View style={styles.telemetryDataRow}>
                 <Text style={styles.telemetryRowLabel}>Weekly Active Users</Text>
-                <Text style={styles.telemetryRowVal}>{metrics.weeklyLogins || 1} Users</Text>
+                <Text style={styles.telemetryRowVal}>{fmt(metrics.weeklyLogins)} Users</Text>
               </View>
               <View style={styles.rowDivider} />
               <View style={styles.telemetryDataRow}>
@@ -250,12 +253,12 @@ export default function SuperAdminDashboardScreen() {
             <View style={styles.telemetryRowsList}>
               <View style={styles.telemetryDataRow}>
                 <Text style={styles.telemetryRowLabel}>Platform Average Score</Text>
-                <Text style={styles.scoreValGreen}>{metrics.averageScore || 78}%</Text>
+                <Text style={styles.scoreValGreen}>{fmt(metrics.averageScore, "%")}</Text>
               </View>
               <View style={styles.rowDivider} />
               <View style={styles.telemetryDataRow}>
                 <Text style={styles.telemetryRowLabel}>Passing Ratio</Text>
-                <Text style={styles.passRatioValIndigo}>{metrics.passPercentage || 92}% Pass</Text>
+                <Text style={styles.passRatioValIndigo}>{fmt(metrics.passPercentage, "%")} Pass</Text>
               </View>
             </View>
           </View>
@@ -301,21 +304,21 @@ export default function SuperAdminDashboardScreen() {
         <View style={styles.gridRow}>
           <AdminStatTile
             icon={<School color={ZEEPREP_THEME.colors.primary} size={18} />}
-            value={metrics.totalSchools || 3}
+            value={fmt(metrics.totalSchools)}
             label="SCHOOLS"
             iconBgColor="#EEF2FF"
             accessibilityLabel="3 Total Schools"
           />
           <AdminStatTile
             icon={<UserCheck color="#059669" size={18} />}
-            value={metrics.teacherCount}
+            value={fmt(metrics.teacherCount)}
             label="TEACHERS"
             iconBgColor="#ECFDF5"
             accessibilityLabel={`${metrics.teacherCount} Total Teachers`}
           />
           <AdminStatTile
             icon={<Users color="#7C3AED" size={18} />}
-            value={metrics.studentCount}
+            value={fmt(metrics.studentCount)}
             label="STUDENTS"
             iconBgColor="#F3E8FF"
             accessibilityLabel={`${metrics.studentCount} Total Students`}
@@ -324,7 +327,7 @@ export default function SuperAdminDashboardScreen() {
         <View style={styles.gridRow}>
           <AdminStatTile
             icon={<FileCheck color="#D97706" size={18} />}
-            value={metrics.totalExams}
+            value={fmt(metrics.totalExams)}
             label="EXAMS"
             iconBgColor="#FEF3C7"
             accessibilityLabel={`${metrics.totalExams} Total Exams`}

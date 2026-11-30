@@ -15,7 +15,7 @@ import {
   Pressable,
 } from "react-native";
 import { useRouter } from "expo-router";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { auth } from "../../lib/firebase";
 import { getUserByLoginId, getUserProfile } from "../../services/firestore";
 import { useAuthStore } from "../../stores/auth-store";
@@ -180,15 +180,27 @@ export default function LoginScreen() {
 
       if (cred.user) {
         const userProf = await getUserProfile(cred.user.uid);
-        if (userProf) {
-          setUser(userProf);
-          if (userProf.role === "superadmin" || userProf.role === "admin") {
-            router.replace("/(superadmin)" as any);
-          } else if (userProf.role === "teacher") {
-            router.replace("/(teacher)" as any);
-          } else {
-            router.replace("/(tabs)" as any);
-          }
+        if (!userProf) {
+          await signOut(auth).catch(() => {});
+          setErrorMessage("No ZeePrep profile exists for this account. Please contact your school administrator.");
+          setLoading(false);
+          return;
+        }
+        if (userProf.status && userProf.status !== "active") {
+          await signOut(auth).catch(() => {});
+          setErrorMessage(
+            userProf.status === "pending"
+              ? "Your account is awaiting administrator approval."
+              : "Your account is disabled. Please contact your school administrator."
+          );
+          setLoading(false);
+          return;
+        }
+        setUser(userProf);
+        if (userProf.role === "superadmin" || userProf.role === "admin") {
+          router.replace("/(superadmin)" as any);
+        } else if (userProf.role === "teacher") {
+          router.replace("/(teacher)" as any);
         } else {
           router.replace("/(tabs)" as any);
         }
@@ -264,61 +276,6 @@ export default function LoginScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Demo Credentials Quick Switcher */}
-      <View style={{ marginBottom: 16, backgroundColor: "#F8FAFC", padding: 10, borderRadius: 12, borderWidth: 1, borderColor: "#E2E8F0" }}>
-        <Text style={{ fontSize: 11, fontWeight: "800", color: "#475569", letterSpacing: 0.4, textTransform: "uppercase", marginBottom: 6 }}>
-          ⚡ 1-Tap Demo Credentials (Class 11 Math & Faculty)
-        </Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={{ flexDirection: "row", gap: 6 }}>
-            {[
-              { label: "CCWS 1", id: "ZP-STU-1101", pass: "Password@123", role: "student" as const },
-              { label: "CCWS 2", id: "ZP-STU-1102", pass: "Password@123", role: "student" as const },
-              { label: "CCWS 3", id: "ZP-STU-1103", pass: "Password@123", role: "student" as const },
-              { label: "CCWS 4", id: "ZP-STU-1104", pass: "Password@123", role: "student" as const },
-              { label: "PA1 SuperAdmin & Faculty", id: "pa1@skillizee.io", pass: "787700", role: "teacher" as const },
-            ].map((acc) => (
-              <TouchableOpacity
-                key={acc.id}
-                style={{
-                  backgroundColor: identifier === acc.id ? (acc.role === "teacher" ? "#4F46E5" : "#7C3AED") : "#FFFFFF",
-                  paddingHorizontal: 8,
-                  paddingVertical: 5,
-                  borderRadius: 6,
-                  borderWidth: 1,
-                  borderColor: identifier === acc.id ? "transparent" : "#CBD5E1",
-                }}
-                onPress={() => {
-                  setActiveTab(acc.role);
-                  setIdentifier(acc.id);
-                  setPassword(acc.pass);
-                  setErrorMessage("");
-                }}
-                activeOpacity={0.8}
-              >
-                <Text
-                  style={{
-                    fontSize: 11,
-                    fontWeight: "800",
-                    color: identifier === acc.id ? "#FFFFFF" : "#1E293B",
-                  }}
-                >
-                  {acc.label}
-                </Text>
-                <Text
-                  style={{
-                    fontSize: 9,
-                    color: identifier === acc.id ? "#E0E7FF" : "#64748B",
-                  }}
-                >
-                  {acc.id}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </ScrollView>
-      </View>
-
       {/* 2. Portal Title & Instruction Subtitle */}
       <View style={styles.cardHeaderArea}>
         <Text style={styles.cardTitle}>
@@ -358,7 +315,7 @@ export default function LoginScreen() {
             placeholder={
               activeTab === "teacher"
                 ? "teacher@school.com or Login ID"
-                : "demostudent1@zeeprep.com or Login ID"
+                : "student@school.com or Login ID"
             }
             placeholderTextColor="#94A3B8"
             value={identifier}

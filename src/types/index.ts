@@ -94,6 +94,8 @@ export interface Exam {
   passingMarks: number;
   passingPercentage?: number;
   negativeMarkingEnabled?: boolean;
+  /** Default deduction per wrong answer when a question has no negativeMarks of its own. */
+  negativeMarksPerQuestion?: number;
   maxAttempts?: MaxAttemptsOption;
   instructions?: string[];
   questionIds: string[];
@@ -131,6 +133,12 @@ export interface ExamAttempt {
   passed?: boolean;
   startedAt?: any;
   submittedAt?: any;
+  /** Server-computed ISO deadline (startedAt + duration). */
+  deadlineAt?: any;
+  lastSavedAt?: any;
+  /** Set when the attempt was terminated by proctoring. */
+  disqualified?: boolean;
+  disqualificationReason?: string;
   syncedAt?: any;
   questions?: Question[];
 }
@@ -146,6 +154,8 @@ export interface DetailedQuestionAnalysis {
   marks?: number;
   maxMarks?: number;
   awardedMarks?: number;
+  negativeMarks?: number;
+  difficulty?: string | number | null;
   timeSpentSeconds: number;
   chapter?: string;
   topic?: string;
@@ -156,6 +166,8 @@ export interface DetailedQuestionAnalysis {
 
 export interface Report {
   id: string;
+  /** Report ids equal their attempt id (one report per attempt). */
+  attemptId?: string;
   examId: string;
   examTitle: string;
   studentId: string;
@@ -169,9 +181,12 @@ export interface Report {
   stream?: string;
   totalMarks: number;
   obtainedMarks: number;
+  negativeMarksApplied?: number;
+  negativeMarkingEnabled?: boolean;
   percentage: number;
   passed: boolean;
   totalQuestions: number;
+  attemptedQuestions?: number;
   correctAnswers: number;
   incorrectAnswers: number;
   unattempted: number;
@@ -197,6 +212,10 @@ export interface Report {
   aiAnalysisText?: string;
   teacherRemarks?: string;
   teacherReview?: TeacherReview;
+  disqualified?: boolean;
+  disqualificationReason?: string;
+  startedAt?: any;
+  submittedAt?: any;
   createdAt?: any;
 }
 

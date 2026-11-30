@@ -13,11 +13,19 @@ import {
   deleteDoc,
   serverTimestamp,
   onSnapshot,
+  getCountFromServer,
+  getAggregateFromServer,
+  average,
+  type Query,
+  type DocumentData,
 } from "firebase/firestore";
+import { httpsCallable } from "firebase/functions";
 import { ref as storageRefFn, uploadBytes, getDownloadURL } from "firebase/storage";
 import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
-import { db, storage } from "../lib/firebase";
+import { auth, db, storage, functions } from "../lib/firebase";
+import { evaluateQuestionAnswer } from "../utils/answer-evaluator";
+import { isSuperAdminUser } from "../stores/auth-store";
 import { normalizeGrade } from "../utils/grade-normalizer";
 import { resolveActualTopic } from "./weak-topic-resource-engine";
 import { normalizeQuestionOption } from "../utils/question-normalizer";
@@ -167,51 +175,26 @@ export async function removeUserProfilePhoto(
   }
 }
 
+/**
+ * Resolves a Login ID to the sign-in email via the resolveLoginId Cloud Function.
+ * Returns a minimal stub (email only); the full profile is read after sign-in.
+ */
 export async function getUserByLoginId(loginId: string): Promise<User | null> {
+  const email = await resolveLoginIdToEmail(loginId);
+  return email ? ({ uid: "", email, name: "", role: "student", status: "active" } as User) : null;
+}
+
+export async function resolveLoginIdToEmail(loginId: string): Promise<string | null> {
+  const clean = String(loginId || "").trim();
+  if (!clean) return null;
   try {
-    const rawId = loginId.trim();
-    const cleanId = rawId.toUpperCase();
-
-    // 1. Check loginIds mapping collection
-    const loginIdDoc = await getDoc(doc(db, "loginIds", cleanId));
-    if (loginIdDoc.exists()) {
-      const data = loginIdDoc.data();
-      if (data?.uid) {
-        const profile = await getUserProfile(data.uid);
-        if (profile) return profile;
-      }
-      if (data?.email) {
-        return { uid: data.uid || "", email: data.email, name: data.name || "User", role: data.role || "student", status: "active" } as User;
-      }
-    }
-
-    // 2. Search users collection by loginId (exact and uppercase)
-    let q = query(collection(db, "users"), where("loginId", "==", cleanId));
-    let snapshot = await getDocs(q);
-    if (snapshot.empty) {
-      q = query(collection(db, "users"), where("loginId", "==", rawId));
-      snapshot = await getDocs(q);
-    }
-
-    if (!snapshot.empty) {
-      const userDoc = snapshot.docs[0];
-      return { uid: userDoc.id, ...userDoc.data() } as User;
-    }
-
-    // 3. Search invitations collection by initialUserId
-    const invQ = query(collection(db, "invitations"), where("initialUserId", "==", cleanId));
-    const invSnapshot = await getDocs(invQ);
-    if (!invSnapshot.empty) {
-      const invData = invSnapshot.docs[0].data();
-      if (invData?.email) {
-        return { uid: "", email: invData.email, name: invData.name || "User", role: invData.role || "student", status: "active" } as User;
-      }
-    }
-
-    return null;
-  } catch (error) {
-    console.error("Error fetching user by login ID:", error);
-    return null;
+    const call = httpsCallable<{ loginId: string }, { email: string }>(functions, "resolveLoginId");
+    const { data } = await call({ loginId: clean });
+    return data?.email || null;
+  } catch (err: any) {
+    const code = String(err?.code || "");
+    if (code.includes("not-found") || code.includes("invalid-argument")) return null;
+    throw err;
   }
 }
 
@@ -689,240 +672,88 @@ import {
   safeDuration,
 } from "../utils/number-utils";
 
+/** Delegates to the authoritative evaluator so every screen scores identically. */
 export function checkIsAnswerCorrect(studentAns: any, q: Question): boolean {
-  if (studentAns === undefined || studentAns === null || studentAns === "") return false;
-
-  const cleanStudent = String(studentAns).trim().toLowerCase();
-  const rawCorrect = q.correctAnswer;
-  if (rawCorrect === undefined || rawCorrect === null || rawCorrect === "") return false;
-  const cleanCorrect = String(rawCorrect).trim().toLowerCase();
-
-  // 1. Direct equality
-  if (cleanStudent === cleanCorrect) return true;
-
-  const rawOptions = Array.isArray(q.options) ? q.options : [];
-  const normalizedOpts = rawOptions.map((opt, idx) => normalizeQuestionOption(opt, idx));
-
-  // 2. If correct answer is numeric index (0, 1, 2, 3) or "0", "1", "2", "3"
-  const numCorrect = Number(rawCorrect);
-  if (!isNaN(numCorrect) && numCorrect >= 0 && numCorrect < normalizedOpts.length) {
-    const targetOpt = normalizedOpts[numCorrect];
-    if (cleanStudent === targetOpt.text.trim().toLowerCase()) return true;
-    if (cleanStudent === targetOpt.id.trim().toLowerCase()) return true;
-  }
-
-  // 3. If correct answer is letter ("A", "B", "C", "D" or "a", "b", "c", "d")
-  const letterMap: Record<string, number> = { a: 0, b: 1, c: 2, d: 3, e: 4 };
-  if (cleanCorrect in letterMap) {
-    const idx = letterMap[cleanCorrect];
-    if (idx < normalizedOpts.length) {
-      const targetOpt = normalizedOpts[idx];
-      if (cleanStudent === targetOpt.text.trim().toLowerCase()) return true;
-      if (cleanStudent === targetOpt.id.trim().toLowerCase()) return true;
-    }
-  }
-
-  // 4. If correct answer is "Option A", "Option B", "Option C", "Option D"
-  const optionMatch = cleanCorrect.match(/^option\s*([a-e1-5])$/i);
-  if (optionMatch) {
-    const char = optionMatch[1].toLowerCase();
-    const idx = !isNaN(Number(char)) ? Number(char) - 1 : letterMap[char] ?? -1;
-    if (idx >= 0 && idx < normalizedOpts.length) {
-      const targetOpt = normalizedOpts[idx];
-      if (cleanStudent === targetOpt.text.trim().toLowerCase()) return true;
-      if (cleanStudent === targetOpt.id.trim().toLowerCase()) return true;
-    }
-  }
-
-  // 5. Check if student selected an option whose letter/index matches correct answer
-  for (let i = 0; i < normalizedOpts.length; i++) {
-    const opt = normalizedOpts[i];
-    const optTextClean = opt.text.trim().toLowerCase();
-
-    if (cleanStudent === optTextClean) {
-      if (cleanCorrect === optTextClean) return true;
-      if (String(i) === cleanCorrect) return true;
-      if (String.fromCharCode(65 + i).toLowerCase() === cleanCorrect) return true;
-    }
-  }
-
-  // 6. Substring match fallback (e.g. "Newton (N)" vs "Newton")
-  if (cleanStudent.length > 2 && cleanCorrect.length > 2) {
-    if (cleanStudent.includes(cleanCorrect) || cleanCorrect.includes(cleanStudent)) {
-      return true;
-    }
-  }
-
-  return false;
+  return evaluateQuestionAnswer(studentAns, q).isCorrect;
 }
 
-import { calculateExamReport } from "./report-engine";
 
 // In-memory report cache for instant, fail-safe lookup
 const localReportCache = new Map<string, Report>();
 const PERSISTENT_REPORTS_INDEX_KEY = "zeeprep_persistent_reports_index_v2";
 
-export async function persistReportToDisk(report: Report): Promise<void> {
-  try {
-    if (!report || !report.id) return;
-    const docKey = `zp_rep_${report.id}`;
-    const serialized = JSON.stringify(report);
-
-    if (Platform.OS === "web") {
-      try { localStorage.setItem(docKey, serialized); } catch (e) {}
-    } else {
-      await SecureStore.setItemAsync(docKey, serialized);
-    }
-
-    // Update indexed report keys
-    let index: string[] = [];
-    try {
-      const rawIndex = Platform.OS === "web"
-        ? localStorage.getItem(PERSISTENT_REPORTS_INDEX_KEY)
-        : await SecureStore.getItemAsync(PERSISTENT_REPORTS_INDEX_KEY);
-      if (rawIndex) {
-        index = JSON.parse(rawIndex);
-      }
-    } catch (e) {}
-
-    if (!index.includes(report.id)) {
-      index.push(report.id);
-      if (index.length > 100) index = index.slice(index.length - 100);
-      const serializedIndex = JSON.stringify(index);
-      if (Platform.OS === "web") {
-        try { localStorage.setItem(PERSISTENT_REPORTS_INDEX_KEY, serializedIndex); } catch (e) {}
-      } else {
-        await SecureStore.setItemAsync(PERSISTENT_REPORTS_INDEX_KEY, serializedIndex);
-      }
-    }
-  } catch (err) {
-    console.warn("[ZeePrep] Notice saving report to persistent storage:", err);
-  }
+/**
+ * Reports are no longer written to device storage: SecureStore is not meant for large
+ * documents, and earlier versions cached every student's report on teacher devices.
+ * Kept as a no-op for API compatibility.
+ */
+export async function persistReportToDisk(_report: Report): Promise<void> {
+  return;
 }
 
-export async function loadPersistentReportsFromDisk(): Promise<Report[]> {
+let legacyDiskPurged = false;
+/** Deletes report copies that earlier app versions stored on the device. */
+export async function purgeLegacyReportDiskCache(): Promise<void> {
+  if (legacyDiskPurged) return;
+  legacyDiskPurged = true;
   try {
-    let index: string[] = [];
-    try {
-      const rawIndex = Platform.OS === "web"
-        ? localStorage.getItem(PERSISTENT_REPORTS_INDEX_KEY)
-        : await SecureStore.getItemAsync(PERSISTENT_REPORTS_INDEX_KEY);
-      if (rawIndex) {
-        index = JSON.parse(rawIndex);
-      }
-    } catch (e) {}
-
-    const reports: Report[] = [];
+    const rawIndex = Platform.OS === "web"
+      ? localStorage.getItem(PERSISTENT_REPORTS_INDEX_KEY)
+      : await SecureStore.getItemAsync(PERSISTENT_REPORTS_INDEX_KEY);
+    const index: string[] = rawIndex ? JSON.parse(rawIndex) : [];
     for (const repId of index) {
+      const key = `zp_rep_${repId}`.replace(/[^A-Za-z0-9._-]/g, "_");
       try {
-        const docKey = `zp_rep_${repId}`;
-        const rawDoc = Platform.OS === "web"
-          ? localStorage.getItem(docKey)
-          : await SecureStore.getItemAsync(docKey);
-        if (rawDoc) {
-          const parsed = JSON.parse(rawDoc) as Report;
-          if (parsed && parsed.id) {
-            reports.push(parsed);
-            localReportCache.set(parsed.id, parsed);
-            if (parsed.examId && parsed.studentId) {
-              localReportCache.set(`${parsed.studentId}_${parsed.examId}`, parsed);
-            }
-          }
-        }
-      } catch (e) {}
+        if (Platform.OS === "web") localStorage.removeItem(`zp_rep_${repId}`);
+        else await SecureStore.deleteItemAsync(key);
+      } catch {}
     }
-    return reports;
-  } catch (err) {
-    console.warn("[ZeePrep] Notice loading reports from persistent storage:", err);
-    return [];
-  }
+    if (Platform.OS === "web") localStorage.removeItem(PERSISTENT_REPORTS_INDEX_KEY);
+    else await SecureStore.deleteItemAsync(PERSISTENT_REPORTS_INDEX_KEY);
+  } catch {}
 }
 
+/** @deprecated Reports are read from Firestore. Purges legacy device copies and returns []. */
+export async function loadPersistentReportsFromDisk(): Promise<Report[]> {
+  await purgeLegacyReportDiskCache();
+  return [];
+}
+
+/** In-memory cache used only as an offline fallback; Firestore is always read first. */
 export function cacheReportLocally(report: Report) {
   if (report && report.id) {
     localReportCache.set(report.id, report);
-    if (report.examId) {
+    if (report.examId && report.studentId) {
       localReportCache.set(`${report.studentId}_${report.examId}`, report);
     }
-    // Asynchronously write to persistent disk storage to survive app restarts / next-day sessions
-    persistReportToDisk(report).catch(() => {});
   }
 }
 
 import { matchWeakTopicsWithZeePrepResources } from "./weak-topic-resource-engine";
 
-export async function submitStudentExamAttempt(
-  exam: Exam,
-  questions: Question[],
-  user: User,
-  answers: Record<string, string | number>,
-  markedForReview: string[],
-  revisitedQuestions: string[],
-  timeSpentPerQuestion: Record<string, number>
-): Promise<{ attempt: ExamAttempt; report: Report }> {
-  const prevAttempts = await getStudentExamAttempts(exam.id, user.uid);
-  const attemptNum = prevAttempts.length + 1;
-
-  // 1. Single authoritative report engine calculation
-  const { attempt, report } = calculateExamReport(
-    exam,
-    questions,
-    user,
-    answers,
-    timeSpentPerQuestion,
-    attemptNum
-  );
-
-  // 2. Fetch real ZeePrep study resources & match weak topics (Zero failure contract)
+/**
+ * Adds weak-topic study recommendations to a student's own report (derived data only;
+ * scores are computed by the submitExamAttempt Cloud Function and cannot be changed here).
+ */
+export async function ensureWeakTopicInsights(report: Report, viewer: User | null): Promise<Report> {
+  if (!viewer || viewer.uid !== report.studentId) return report;
+  if (Array.isArray(report.weakTopicInsights) && report.weakTopicInsights.length > 0) return report;
+  if (!Array.isArray(report.detailedAnalysis) || report.detailedAnalysis.length === 0) return report;
   try {
-    const availableResources = await getStudyResources(user, exam.subject);
+    const availableResources = await getStudyResources(viewer, report.subject);
     const weakTopicInsights = await matchWeakTopicsWithZeePrepResources(report, availableResources);
-    report.weakTopicInsights = weakTopicInsights;
-    report.weakTopics = weakTopicInsights.map((w) => w.topic);
-    (attempt as any).weakTopicInsights = weakTopicInsights;
-  } catch (resourceErr) {
-    console.warn("[ZeePrep] Notice deriving weak topic resources (preserving report):", resourceErr);
-  }
-
-  // 3. Instantly cache locally for zero-latency retrieval
-  cacheReportLocally(report);
-
-  const enrichedAttempt: any = {
-    ...attempt,
-    examTitle: exam.title,
-    totalMarks: report.totalMarks,
-    obtainedMarks: report.obtainedMarks,
-    totalQuestions: report.totalQuestions,
-    correctAnswers: report.correctAnswers,
-    incorrectAnswers: report.incorrectAnswers,
-    unattempted: report.unattempted,
-    timeSpentSeconds: report.timeSpentSeconds,
-    accuracy: report.accuracy,
-    board: user.board || exam.board || "CBSE",
-    grade: user.grade || exam.grade || "10",
-    section: user.section || exam.section || "A",
-    stream: user.stream || exam.stream || "Science",
-    subject: exam.subject || "",
-    schoolId: (user as any).schoolId || (exam as any).schoolId || "",
-    schoolName: (user as any).schoolName || "",
-    teacherId: (exam as any).teacherId || (exam as any).createdBy || "",
-    detailedAnalysis: report.detailedAnalysis,
-    mostTimeSpentQuestion: report.mostTimeSpentQuestion,
-    mostTimeSpentTopic: report.mostTimeSpentTopic,
-    weakTopicInsights: report.weakTopicInsights || [],
-    weakTopics: report.weakTopics || [],
-  };
-
-  try {
-    await setDoc(doc(db, "examAttempts", attempt.id), enrichedAttempt);
-    await setDoc(doc(db, "reports", report.id), report);
-    await clearExamDraftLocally(exam.id, user.uid);
-    console.log("[ZeePrep] Report saved to Firestore successfully with ID:", report.id, "weakTopicsCount:", report.weakTopicInsights?.length || 0);
+    const weakTopics = weakTopicInsights.map((w: any) => w.topic);
+    const enriched = { ...report, weakTopicInsights, weakTopics };
+    updateDoc(doc(db, "reports", report.id), {
+      weakTopicInsights: JSON.parse(JSON.stringify(weakTopicInsights)),
+      weakTopics,
+      updatedAt: new Date().toISOString(),
+    }).catch((e) => console.warn("[ZeePrep] Could not store study recommendations:", e));
+    return enriched;
   } catch (err) {
-    console.error("[ZeePrep] Firestore save notice (offline fallback active):", err);
+    console.warn("[ZeePrep] Weak-topic enrichment skipped:", err);
+    return report;
   }
-
-  return { attempt, report };
 }
 
 function mapDocumentToReport(docSnap: any): Report {
@@ -940,6 +771,9 @@ function mapDocumentToReport(docSnap: any): Report {
         isUnanswered: Boolean(q.isUnanswered),
         marks: safeNumber(q.marks, 1),
         awardedMarks: safeNumber(q.awardedMarks, q.isCorrect ? safeNumber(q.marks, 1) : 0),
+        negativeMarks: safeNumber(q.negativeMarks, 0),
+        explanation: q.explanation ? String(q.explanation) : undefined,
+        level: q.level,
         timeSpentSeconds: safeInteger(q.timeSpentSeconds ?? (q.timeSpentMs ? Math.round(q.timeSpentMs / 1000) : 0), 0),
         chapter: String(q.chapter || ""),
         topic: String(q.topic || "General"),
@@ -1030,10 +864,10 @@ function mapDocumentToReport(docSnap: any): Report {
     studentEmail: d.studentEmail || d.email || "",
     attemptNumber: safeInteger(d.attemptNumber, 1),
     maxAttempts: d.maxAttempts || 1,
-    board: d.board || "CBSE",
-    grade: d.grade || "10",
-    section: d.section || "A",
-    stream: d.stream || "Science",
+    board: d.board || "",
+    grade: d.grade || "",
+    section: d.section || "",
+    stream: d.stream || "",
     totalMarks,
     obtainedMarks,
     percentage,
@@ -1052,280 +886,152 @@ function mapDocumentToReport(docSnap: any): Report {
     strongTopics: Array.isArray(d.strongTopics) ? d.strongTopics : [],
     aiInsight: d.aiInsight,
     teacherRemarks: d.teacherRemarks || d.overallRemarks || d.teacherNotes || "",
+    teacherReview: d.teacherReview,
+    disqualified: Boolean(d.disqualified),
+    disqualificationReason: d.disqualificationReason || "",
+    negativeMarksApplied: safeNumber(d.negativeMarksApplied, 0),
+    negativeMarkingEnabled: Boolean(d.negativeMarkingEnabled),
+    attemptedQuestions: safeInteger(d.attemptedQuestions, correctAnswers + incorrectAnswers),
+    submittedAt: d.submittedAt || d.createdAt || "",
     createdAt: d.createdAt || d.submittedAt || d.startedAt || new Date().toISOString(),
   };
 }
 
+/**
+ * Loads one report. Reports share their attempt's id. Firestore is authoritative; the
+ * in-memory cache is used only when the network is unavailable.
+ */
 export async function getStudentReport(idOrExamId: string, studentId?: string): Promise<Report | null> {
-  try {
-    if (!idOrExamId) return null;
+  if (!idOrExamId) return null;
+  const id = String(idOrExamId).trim();
+  let networkFailed = false;
 
-    // 0. Level 0: In-memory cache
-    if (localReportCache.has(idOrExamId)) {
-      return localReportCache.get(idOrExamId)!;
-    }
-    if (studentId && localReportCache.has(`${studentId}_${idOrExamId}`)) {
-      return localReportCache.get(`${studentId}_${idOrExamId}`)!;
-    }
-
-    // 1. Level 1: Persistent device disk storage (Hydrates memory cache across app restarts & days)
+  const tryGet = async (collectionName: string, docId: string) => {
     try {
-      const diskKey = `zp_rep_${idOrExamId}`;
-      const rawDiskDoc = Platform.OS === "web"
-        ? localStorage.getItem(diskKey)
-        : await SecureStore.getItemAsync(diskKey);
-      if (rawDiskDoc) {
-        const parsed = JSON.parse(rawDiskDoc) as Report;
-        if (parsed && parsed.id) {
-          cacheReportLocally(parsed);
-          return parsed;
-        }
-      }
-    } catch (e) {}
-
-    // 2. Level 2: Direct lookup by exact ID in Firestore 'reports'
-    try {
-      const directReportDoc = await getDoc(doc(db, "reports", idOrExamId));
-      if (directReportDoc.exists()) {
-        const rep = mapDocumentToReport(directReportDoc);
-        cacheReportLocally(rep);
-        return rep;
-      }
-    } catch (e) {
-      console.warn("[ZeePrep] Notice direct reports getDoc:", e);
+      const snap = await getDoc(doc(db, collectionName, docId));
+      return snap.exists() ? snap : null;
+    } catch (e: any) {
+      // A missing document is reported as permission-denied by rules that inspect it.
+      if (String(e?.code || "").includes("unavailable")) networkFailed = true;
+      return null;
     }
+  };
 
-    // 3. Level 3: Direct lookup by exact ID in Firestore 'examAttempts'
-    try {
-      const directAttemptDoc = await getDoc(doc(db, "examAttempts", idOrExamId));
-      if (directAttemptDoc.exists()) {
-        const rep = mapDocumentToReport(directAttemptDoc);
-        cacheReportLocally(rep);
-        return rep;
-      }
-    } catch (e) {
-      console.warn("[ZeePrep] Notice direct examAttempts getDoc:", e);
-    }
-
-    // 4. Level 4: Handle attempt_ / report_ prefix translation
-    if (idOrExamId.startsWith("attempt_")) {
-      const correspondingReportId = idOrExamId.replace(/^attempt_/, "report_");
-      try {
-        const corrReportDoc = await getDoc(doc(db, "reports", correspondingReportId));
-        if (corrReportDoc.exists()) {
-          const rep = mapDocumentToReport(corrReportDoc);
-          cacheReportLocally(rep);
-          return rep;
-        }
-      } catch (e) {}
-    } else if (idOrExamId.startsWith("report_")) {
-      const correspondingAttemptId = idOrExamId.replace(/^report_/, "attempt_");
-      try {
-        const corrAttemptDoc = await getDoc(doc(db, "examAttempts", correspondingAttemptId));
-        if (corrAttemptDoc.exists()) {
-          const rep = mapDocumentToReport(corrAttemptDoc);
-          cacheReportLocally(rep);
-          return rep;
-        }
-      } catch (e) {}
-    }
-
-    // 5. Level 5: Candidate deterministic document IDs
-    if (studentId) {
-      const cleanStudent = studentId.replace(/[^a-zA-Z0-9_-]/g, "");
-      const cleanExam = idOrExamId.replace(/[^a-zA-Z0-9_-]/g, "");
-
-      const candidateIds = [
-        `${cleanStudent}_${cleanExam}`,
-        `${cleanExam}_${cleanStudent}`,
-        `report_${idOrExamId}_${studentId}`,
-        `attempt_${idOrExamId}_${studentId}`,
-        `report_${cleanExam}_${cleanStudent}`,
-        `attempt_${cleanExam}_${cleanStudent}`,
-        `${cleanStudent}_${cleanExam}_att1`,
-        `${cleanStudent}_${cleanExam}_att2`,
-        `${cleanStudent}_${cleanExam}_att3`,
-      ];
-
-      for (const cId of candidateIds) {
-        if (localReportCache.has(cId)) return localReportCache.get(cId)!;
-
-        try {
-          const rDoc = await getDoc(doc(db, "reports", cId));
-          if (rDoc.exists()) {
-            const rep = mapDocumentToReport(rDoc);
-            cacheReportLocally(rep);
-            return rep;
-          }
-        } catch (e) {}
-
-        try {
-          const aDoc = await getDoc(doc(db, "examAttempts", cId));
-          if (aDoc.exists()) {
-            const rep = mapDocumentToReport(aDoc);
-            cacheReportLocally(rep);
-            return rep;
-          }
-        } catch (e) {}
-      }
-
-      // 6. Level 6: Query reports by studentId (single-field index)
-      try {
-        const qReports = query(collection(db, "reports"), where("studentId", "==", studentId));
-        const snapReports = await getDocs(qReports);
-        for (const d of snapReports.docs) {
-          const rep = mapDocumentToReport(d);
-          cacheReportLocally(rep);
-          if (rep.examId === idOrExamId || rep.id === idOrExamId) {
-            return rep;
-          }
-        }
-      } catch (e) {
-        console.warn("[ZeePrep] Notice querying reports by studentId:", e);
-      }
-
-      // 7. Level 7: Query examAttempts by studentId
-      try {
-        const qAttempts = query(collection(db, "examAttempts"), where("studentId", "==", studentId));
-        const snapAttempts = await getDocs(qAttempts);
-        for (const d of snapAttempts.docs) {
-          const rep = mapDocumentToReport(d);
-          cacheReportLocally(rep);
-          if (rep.examId === idOrExamId || rep.id === idOrExamId) {
-            return rep;
-          }
-        }
-      } catch (e) {
-        console.warn("[ZeePrep] Notice querying examAttempts by studentId:", e);
-      }
-    }
-
-    // 8. Level 8: Query reports by examId
-    try {
-      const qReports = query(collection(db, "reports"), where("examId", "==", idOrExamId));
-      const snapReports = await getDocs(qReports);
-      for (const d of snapReports.docs) {
-        const rep = mapDocumentToReport(d);
-        cacheReportLocally(rep);
-        if (!studentId || rep.studentId === studentId) {
-          return rep;
-        }
-      }
-    } catch (e) {
-      console.warn("[ZeePrep] Notice querying reports by examId:", e);
-    }
-
-    // 9. Level 9: Query examAttempts by examId
-    try {
-      const qAttempts = query(collection(db, "examAttempts"), where("examId", "==", idOrExamId));
-      const snapAttempts = await getDocs(qAttempts);
-      for (const d of snapAttempts.docs) {
-        const rep = mapDocumentToReport(d);
-        cacheReportLocally(rep);
-        if (!studentId || rep.studentId === studentId) {
-          return rep;
-        }
-      }
-    } catch (e) {
-      console.warn("[ZeePrep] Notice querying examAttempts by examId:", e);
-    }
-
-    // 10. Level 10: Load all reports from persistent disk
-    const diskReports = await loadPersistentReportsFromDisk();
-    for (const r of diskReports) {
-      if (r.id === idOrExamId || (r.examId === idOrExamId && (!studentId || r.studentId === studentId))) {
-        return r;
-      }
-    }
-
-    return null;
-  } catch (error) {
-    console.error("[ZeePrep] Error in getStudentReport:", error, { idOrExamId, studentId });
-    return null;
+  const reportSnap = await tryGet("reports", id);
+  if (reportSnap) {
+    const rep = mapDocumentToReport(reportSnap);
+    cacheReportLocally(rep);
+    return rep;
   }
+
+  // Legacy clients stored scores on the attempt document as well.
+  const attemptSnap = await tryGet("examAttempts", id);
+  if (attemptSnap) {
+    const status = attemptSnap.get("status");
+    if (status === "submitted" || status === "processed") {
+      const rep = mapDocumentToReport(attemptSnap);
+      cacheReportLocally(rep);
+      return rep;
+    }
+  }
+
+  // An exam id: return the student's most recent report for it.
+  if (studentId) {
+    try {
+      const snap = await getDocs(
+        query(collection(db, "reports"), where("studentId", "==", studentId), where("examId", "==", id), limit(20))
+      );
+      const reports = snap.docs.map(mapDocumentToReport);
+      reports.sort((a, b) => (b.attemptNumber || 1) - (a.attemptNumber || 1));
+      if (reports[0]) {
+        cacheReportLocally(reports[0]);
+        return reports[0];
+      }
+    } catch (e: any) {
+      if (String(e?.code || "").includes("unavailable")) networkFailed = true;
+    }
+  }
+
+  if (networkFailed) {
+    return localReportCache.get(id) || (studentId ? localReportCache.get(`${studentId}_${id}`) : undefined) || null;
+  }
+  return null;
 }
 
-export async function getTeacherReports(teacher: User): Promise<Report[]> {
+function isAdminViewer(user: User | null | undefined): boolean {
+  if (!user) return false;
+  return user.role === "admin" || isSuperAdminUser(user);
+}
+
+/** Grade values a teacher is authorised for (must match Firestore rules exactly). */
+function teacherGradeKeys(teacher: User): string[] {
+  const anyT = teacher as any;
+  const values = [
+    teacher.grade,
+    ...(Array.isArray(teacher.classIds) ? teacher.classIds : []),
+    ...(Array.isArray(anyT.assignedGrades) ? anyT.assignedGrades : []),
+  ]
+    .filter((g) => g !== undefined && g !== null && String(g).trim() !== "")
+    .map((g) => String(g));
+  return Array.from(new Set(values)).slice(0, 10);
+}
+
+async function collectReports(queries: Query<DocumentData>[]): Promise<Report[]> {
+  const settled = await Promise.allSettled(queries.map((q) => getDocs(q)));
+  const map = new Map<string, Report>();
+  settled.forEach((res) => {
+    if (res.status === "fulfilled") {
+      res.value.forEach((d) => map.set(d.id, mapDocumentToReport(d)));
+    } else {
+      console.warn("[ZeePrep] Report query failed:", res.reason?.code || res.reason);
+    }
+  });
+  if (queries.length > 0 && settled.every((r) => r.status === "rejected")) {
+    throw (settled[0] as PromiseRejectedResult).reason;
+  }
+  return Array.from(map.values()).sort(
+    (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+  );
+}
+
+function reportTime(value: any): number {
+  if (!value) return 0;
+  if (typeof value?.toMillis === "function") return value.toMillis();
+  const t = new Date(value).getTime();
+  return Number.isFinite(t) ? t : 0;
+}
+
+/**
+ * Reports a teacher is authorised to see: exams they own, plus their assigned grades.
+ * Admins see the most recent reports across the platform. Each query is bounded.
+ */
+export async function getTeacherReports(teacher: User, options: { pageSize?: number } = {}): Promise<Report[]> {
+  if (!teacher) return [];
+  const pageSize = Math.min(Math.max(options.pageSize ?? 300, 1), 1000);
+  const reportsRef = collection(db, "reports");
+  const queries: Query<DocumentData>[] = [];
+
+  if (isAdminViewer(teacher)) {
+    queries.push(query(reportsRef, orderBy("createdAt", "desc"), limit(pageSize)));
+  } else {
+    queries.push(query(reportsRef, where("teacherId", "==", teacher.uid), orderBy("createdAt", "desc"), limit(pageSize)));
+    for (const grade of teacherGradeKeys(teacher)) {
+      queries.push(query(reportsRef, where("grade", "==", grade), orderBy("createdAt", "desc"), limit(pageSize)));
+    }
+  }
+
   try {
-    const reportsMap = new Map<string, Report>();
-
-    // 1. Hydrate from persistent device disk storage first
-    const diskReports = await loadPersistentReportsFromDisk();
-    diskReports.forEach((rep) => {
-      reportsMap.set(rep.id, rep);
-    });
-
-    // 2. Include in-memory cached reports
-    localReportCache.forEach((rep) => {
-      reportsMap.set(rep.id, rep);
-    });
-
-    // 3. Query Firestore 'reports' collection
-    try {
-      const snapReports = await getDocs(collection(db, "reports"));
-      snapReports.forEach((docSnap) => {
-        const rep = mapDocumentToReport(docSnap);
-        reportsMap.set(rep.id, rep);
-        persistReportToDisk(rep).catch(() => {});
-      });
-    } catch (e) {
-      console.warn("[ZeePrep] Notice querying reports collection:", e);
+    let list = await collectReports(queries);
+    if (!isAdminViewer(teacher) && teacher.section) {
+      const section = String(teacher.section).trim().toLowerCase();
+      list = list.filter((rep) => rep.teacherId === teacher.uid || !rep.section || String(rep.section).trim().toLowerCase() === section);
     }
-
-    // 4. Query Firestore 'examAttempts' collection
-    try {
-      const snapAttempts = await getDocs(collection(db, "examAttempts"));
-      snapAttempts.forEach((docSnap) => {
-        const rep = mapDocumentToReport(docSnap);
-        if (!reportsMap.has(rep.id)) {
-          reportsMap.set(rep.id, rep);
-          persistReportToDisk(rep).catch(() => {});
-        }
-      });
-    } catch (e) {
-      console.warn("[ZeePrep] Notice querying examAttempts collection:", e);
-    }
-
-    let list = Array.from(reportsMap.values());
-
-    // Filter by teacher authorization (School / Grade / Section / Subject)
-    if (teacher && teacher.role === "teacher" && teacher.email !== "pa1@skillizee.io") {
-      list = list.filter((rep) => {
-        // School ID check if present on both teacher & report
-        if (
-          teacher.schoolId &&
-          (rep as any).schoolId &&
-          (rep as any).schoolId !== teacher.schoolId
-        ) {
-          return false;
-        }
-        // Grade/Class check (clean integer comparison e.g. "10" vs "Grade 10")
-        if (teacher.grade && rep.grade) {
-          const cleanTeacherGrade = String(teacher.grade).replace(/[^0-9]/g, "");
-          const cleanReportGrade = String(rep.grade).replace(/[^0-9]/g, "");
-          if (cleanTeacherGrade && cleanReportGrade && cleanTeacherGrade !== cleanReportGrade) {
-            return false;
-          }
-        }
-        // Section check if specified on teacher
-        if (teacher.section && rep.section) {
-          if (
-            String(teacher.section).trim().toLowerCase() !==
-            String(rep.section).trim().toLowerCase()
-          ) {
-            return false;
-          }
-        }
-        return true;
-      });
-    }
-
-    // Sort newest first
-    list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+    list.forEach(cacheReportLocally);
+    list.sort((a, b) => reportTime(b.createdAt) - reportTime(a.createdAt));
     return list;
   } catch (error) {
     console.error("[ZeePrep] Error fetching teacher reports:", error, { teacherId: teacher?.uid });
-    return [];
+    throw error;
   }
 }
 
@@ -1343,60 +1049,37 @@ export async function updateTeacherRemarksOnReport(reportId: string, remarks: st
 }
 
 export async function getStudentReportsList(studentId: string): Promise<Report[]> {
-  try {
-    if (!studentId) return [];
-    const reportsMap = new Map<string, Report>();
+  if (!studentId) return [];
+  const reportsMap = new Map<string, Report>();
+  const [reportsRes, attemptsRes] = await Promise.allSettled([
+    getDocs(query(collection(db, "reports"), where("studentId", "==", studentId), limit(500))),
+    getDocs(query(collection(db, "examAttempts"), where("studentId", "==", studentId), limit(500))),
+  ]);
 
-    // 1. Hydrate from persistent device disk storage
-    const diskReports = await loadPersistentReportsFromDisk();
-    diskReports.forEach((rep) => {
-      if (rep.studentId === studentId) {
-        reportsMap.set(rep.id, rep);
-      }
-    });
-
-    // 2. Include in-memory cached reports
-    localReportCache.forEach((rep) => {
-      if (rep.studentId === studentId) {
-        reportsMap.set(rep.id, rep);
-      }
-    });
-
-    // 3. Query Firestore 'reports' collection by studentId
-    try {
-      const qReports = query(collection(db, "reports"), where("studentId", "==", studentId));
-      const snapReports = await getDocs(qReports);
-      snapReports.forEach((docSnap) => {
-        const rep = mapDocumentToReport(docSnap);
-        reportsMap.set(rep.id, rep);
-        persistReportToDisk(rep).catch(() => {});
-      });
-    } catch (e) {
-      console.warn("[ZeePrep] Notice querying reports for student:", e);
-    }
-
-    // 4. Query Firestore 'examAttempts' collection by studentId as fallback
-    try {
-      const qAttempts = query(collection(db, "examAttempts"), where("studentId", "==", studentId));
-      const snapAttempts = await getDocs(qAttempts);
-      snapAttempts.forEach((docSnap) => {
-        const rep = mapDocumentToReport(docSnap);
-        if (!reportsMap.has(rep.id)) {
-          reportsMap.set(rep.id, rep);
-          persistReportToDisk(rep).catch(() => {});
-        }
-      });
-    } catch (e) {
-      console.warn("[ZeePrep] Notice querying examAttempts for student:", e);
-    }
-
-    const list = Array.from(reportsMap.values());
-    list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
-    return list;
-  } catch (error) {
-    console.error("[ZeePrep] Error fetching student reports list:", error, { studentId });
-    return [];
+  if (reportsRes.status === "fulfilled") {
+    reportsRes.value.forEach((docSnap) => reportsMap.set(docSnap.id, mapDocumentToReport(docSnap)));
+  } else {
+    console.warn("[ZeePrep] Notice querying reports for student:", reportsRes.reason);
   }
+  // Legacy attempts that never got a separate report document.
+  if (attemptsRes.status === "fulfilled") {
+    attemptsRes.value.forEach((docSnap) => {
+      const status = docSnap.get("status");
+      if ((status === "submitted" || status === "processed") && !reportsMap.has(docSnap.id)) {
+        reportsMap.set(docSnap.id, mapDocumentToReport(docSnap));
+      }
+    });
+  }
+
+  if (reportsRes.status === "rejected" && attemptsRes.status === "rejected") {
+    // Offline: fall back to reports cached in this session.
+    return Array.from(localReportCache.values()).filter((r) => r.studentId === studentId);
+  }
+
+  const list = Array.from(reportsMap.values());
+  list.forEach(cacheReportLocally);
+  list.sort((a, b) => reportTime(b.createdAt) - reportTime(a.createdAt));
+  return list;
 }
 
 // ==========================================
@@ -1624,50 +1307,18 @@ export async function deleteNotification(notificationId: string): Promise<boolea
   }
 }
 
-export async function getAllStudentReports(): Promise<Report[]> {
+/**
+ * Admin views: the most recent reports platform-wide (bounded). Teachers are routed to
+ * their authorised scope. Pass the viewer; without one the admin scope is assumed.
+ */
+export async function getAllStudentReports(viewer?: User | null, pageSize: number = 1000): Promise<Report[]> {
+  if (viewer && !isAdminViewer(viewer)) {
+    return getTeacherReports(viewer, { pageSize });
+  }
   try {
-    const reportsMap = new Map<string, Report>();
-
-    // 1. Hydrate from persistent device disk storage
-    const diskReports = await loadPersistentReportsFromDisk();
-    diskReports.forEach((rep) => {
-      reportsMap.set(rep.id, rep);
-    });
-
-    // 2. Include in-memory cached reports
-    localReportCache.forEach((rep) => {
-      reportsMap.set(rep.id, rep);
-    });
-
-    // 3. Query Firestore 'reports'
-    try {
-      const snapReports = await getDocs(collection(db, "reports"));
-      snapReports.forEach((docSnap) => {
-        const rep = mapDocumentToReport(docSnap);
-        reportsMap.set(rep.id, rep);
-        persistReportToDisk(rep).catch(() => {});
-      });
-    } catch (e) {
-      console.warn("[ZeePrep] Notice querying reports in getAllStudentReports:", e);
-    }
-
-    // 4. Query Firestore 'examAttempts'
-    try {
-      const snapAttempts = await getDocs(collection(db, "examAttempts"));
-      snapAttempts.forEach((docSnap) => {
-        const rep = mapDocumentToReport(docSnap);
-        if (!reportsMap.has(rep.id)) {
-          reportsMap.set(rep.id, rep);
-          persistReportToDisk(rep).catch(() => {});
-        }
-      });
-    } catch (e) {
-      console.warn("[ZeePrep] Notice querying examAttempts in getAllStudentReports:", e);
-    }
-
-    const list = Array.from(reportsMap.values());
-    list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
-    return list;
+    return await collectReports([
+      query(collection(db, "reports"), orderBy("createdAt", "desc"), limit(Math.min(pageSize, 2000))),
+    ]);
   } catch (error) {
     console.error("[ZeePrep] Error in getAllStudentReports:", error);
     return [];
@@ -1679,248 +1330,60 @@ export async function getAllStudentReports(): Promise<Report[]> {
 // ==========================================
 
 /**
- * Fetches aggregated student standings for the leaderboard with avatar photos,
- * XP calculations, accuracy metrics, and optional grade/subject filters.
+ * Leaderboard standings from the server-maintained `leaderboard` collection (one document
+ * per student, updated atomically on each submission). Students never read other students'
+ * reports or profiles to build it.
  */
 export async function getAggregatedLeaderboard(
   gradeFilter?: string,
   subjectFilter?: string
 ): Promise<LeaderboardEntry[]> {
   try {
-    // 1. Fetch reports and users concurrently
-    const [reportsSnap, usersSnap] = await Promise.allSettled([
-      getDocs(collection(db, "reports")),
-      getDocs(collection(db, "users")),
-    ]);
-
-    const usersMap = new Map<string, Partial<User>>();
-    const registeredStudents: Partial<User>[] = [];
-
-    if (usersSnap.status === "fulfilled") {
-      usersSnap.value.forEach((d) => {
-        const u = d.data() as User;
-        const entry = {
-          uid: d.id,
-          avatarUrl: u.avatarUrl || u.photoURL,
-          photoURL: u.photoURL || u.avatarUrl,
-          name: u.name,
-          grade: u.grade,
-          section: u.section,
-          schoolName: u.schoolName,
-          email: u.email,
-          role: u.role,
-        };
-        usersMap.set(d.id, entry);
-        if (u.role === "student" || !u.role) {
-          registeredStudents.push(entry);
-        }
-      });
-    }
-
-    const rawReports: Report[] = [];
-    if (reportsSnap.status === "fulfilled") {
-      reportsSnap.value.forEach((d) => {
-        rawReports.push({ id: d.id, ...d.data() } as Report);
-      });
-    }
-
-    // 2. Aggregate reports by studentId
-    const studentAggregates = new Map<string, {
-      studentId: string;
-      studentName: string;
-      studentEmail?: string;
-      avatarUrl?: string;
-      grade?: string;
-      section?: string;
-      schoolName?: string;
-      bestPercentage: number;
-      percentages: number[];
-      accuracies: number[];
-      totalAssessments: number;
-      totalMarksObtained: number;
-      totalMarksPossible: number;
-      latestExamTitle?: string;
-      subject?: string;
-      latestDate?: string;
-    }>();
-
-    for (const rep of rawReports) {
-      const sId = rep.studentId || rep.studentEmail || rep.studentName || rep.id;
-      if (!sId) continue;
-
-      const userMeta = rep.studentId ? usersMap.get(rep.studentId) : undefined;
-      const sName = rep.studentName || userMeta?.name || "Student Competitor";
-      const sEmail = rep.studentEmail || userMeta?.email || "";
-      const avatar = userMeta?.avatarUrl || userMeta?.photoURL || (rep as any).avatarUrl || "";
-      const sGrade = rep.grade || userMeta?.grade || "10";
-      const sSection = (rep as any).section || userMeta?.section || "A";
-      const school = (rep as any).schoolName || userMeta?.schoolName || "ZeePrep Academy";
-
-      const pct = typeof rep.percentage === "number" ? rep.percentage : (Number(rep.percentage) || 0);
-      const acc = typeof rep.accuracy === "number" ? rep.accuracy : (Number(rep.accuracy) || pct);
-      const obtained = Number(rep.obtainedMarks) || 0;
-      const total = Number(rep.totalMarks) || 100;
-      const dateStr = rep.createdAt || "";
-
-      if (!studentAggregates.has(sId)) {
-        studentAggregates.set(sId, {
-          studentId: sId,
-          studentName: sName,
-          studentEmail: sEmail,
-          avatarUrl: avatar,
-          grade: sGrade,
-          section: sSection,
-          schoolName: school,
-          bestPercentage: pct,
-          percentages: [pct],
-          accuracies: [acc],
-          totalAssessments: 1,
-          totalMarksObtained: obtained,
-          totalMarksPossible: total,
-          latestExamTitle: rep.examTitle,
-          subject: rep.subject,
-          latestDate: dateStr,
-        });
-      } else {
-        const curr = studentAggregates.get(sId)!;
-        curr.totalAssessments += 1;
-        curr.percentages.push(pct);
-        curr.accuracies.push(acc);
-        curr.totalMarksObtained += obtained;
-        curr.totalMarksPossible += total;
-        if (pct > curr.bestPercentage) {
-          curr.bestPercentage = pct;
-        }
-        if (!curr.avatarUrl && avatar) {
-          curr.avatarUrl = avatar;
-        }
-        if (dateStr && (!curr.latestDate || new Date(dateStr) > new Date(curr.latestDate))) {
-          curr.latestDate = dateStr;
-          curr.latestExamTitle = rep.examTitle;
-          curr.subject = rep.subject;
-        }
-      }
-    }
-
-    // 3. Add registered students who haven't taken assessments yet
-    for (const student of registeredStudents) {
-      if (student.uid && !studentAggregates.has(student.uid)) {
-        studentAggregates.set(student.uid, {
-          studentId: student.uid,
-          studentName: student.name || "Enrolled Student",
-          studentEmail: student.email || "",
-          avatarUrl: student.avatarUrl || student.photoURL || "",
-          grade: student.grade || "10",
-          section: student.section || "A",
-          schoolName: student.schoolName || "ZeePrep Academy",
-          bestPercentage: 0,
-          percentages: [0],
-          accuracies: [0],
-          totalAssessments: 0,
-          totalMarksObtained: 0,
-          totalMarksPossible: 100,
-          latestExamTitle: "Pending Assessment",
-          subject: "General",
-          latestDate: new Date().toISOString(),
-        });
-      }
-    }
-
-    // 4. Convert to LeaderboardEntry array
-    let entries: LeaderboardEntry[] = Array.from(studentAggregates.values()).map((s) => {
-      const validPcts = s.percentages.filter((p) => p > 0);
-      const avgPct = validPcts.length > 0
-        ? Math.round(validPcts.reduce((a, b) => a + b, 0) / validPcts.length)
-        : s.bestPercentage;
-      const validAccs = s.accuracies.filter((a) => a > 0);
-      const avgAcc = validAccs.length > 0
-        ? Math.round(validAccs.reduce((a, b) => a + b, 0) / validAccs.length)
-        : avgPct;
-      const xp = s.bestPercentage * 10 + s.totalAssessments * 50;
-
+    const ref = collection(db, "leaderboard");
+    const grade = gradeFilter && gradeFilter !== "all" ? normalizeGrade(gradeFilter) : "";
+    const snap = await getDocs(
+      grade ? query(ref, where("grade", "==", grade), limit(500)) : query(ref, orderBy("bestPercentage", "desc"), limit(500))
+    );
+    let entries: LeaderboardEntry[] = snap.docs.map((d) => {
+      const e = d.data() as any;
       return {
-        id: `leader_${s.studentId}`,
-        studentId: s.studentId,
-        studentName: s.studentName,
-        studentEmail: s.studentEmail,
-        avatarUrl: s.avatarUrl,
-        grade: s.grade,
-        section: s.section,
-        schoolName: s.schoolName,
-        bestPercentage: s.bestPercentage,
-        avgPercentage: avgPct,
-        accuracy: avgAcc,
-        totalAssessments: s.totalAssessments,
-        totalMarksObtained: s.totalMarksObtained,
-        totalMarksPossible: s.totalMarksPossible,
-        latestExamTitle: s.latestExamTitle,
-        subject: s.subject,
-        xpPoints: xp,
-        lastActiveDate: s.latestDate,
-      };
+        id: `leader_${d.id}`,
+        studentId: d.id,
+        studentName: e.studentName || "Student",
+        avatarUrl: e.avatarUrl || "",
+        grade: e.grade || "",
+        section: e.section || "",
+        schoolName: e.schoolName || "",
+        bestPercentage: Number(e.bestPercentage) || 0,
+        avgPercentage: Number(e.avgPercentage) || 0,
+        accuracy: Number(e.accuracy) || 0,
+        totalAssessments: Number(e.totalAssessments) || 0,
+        totalMarksObtained: Number(e.totalMarksObtained) || 0,
+        totalMarksPossible: Number(e.totalMarksPossible) || 0,
+        latestExamTitle: e.latestExamTitle || "",
+        subject: e.subject || "",
+        xpPoints: Number(e.xpPoints) || 0,
+        lastActiveDate: e.lastActiveDate || "",
+      } as LeaderboardEntry;
     });
-
-    // 5. Filter by Grade if specified
-    if (gradeFilter && gradeFilter !== "all") {
-      const targetGradeNum = gradeFilter.replace(/[^0-9]/g, "");
-      entries = entries.filter((e) => {
-        const eg = (e.grade || "").replace(/[^0-9]/g, "");
-        return (targetGradeNum && eg === targetGradeNum) || (e.grade || "").toLowerCase().includes(gradeFilter.toLowerCase());
-      });
-    }
-
     if (subjectFilter && subjectFilter !== "all") {
-      entries = entries.filter((e) =>
-        (e.subject || "").toLowerCase().includes(subjectFilter.toLowerCase())
-      );
+      const sf = subjectFilter.toLowerCase();
+      entries = entries.filter((e) => (e.subject || "").toLowerCase().includes(sf));
     }
-
-    // 6. Sort by best percentage descending, then totalAssessments descending
-    entries.sort((a, b) => {
-      if (b.bestPercentage !== a.bestPercentage) {
-        return b.bestPercentage - a.bestPercentage;
-      }
-      if (b.xpPoints !== a.xpPoints) {
-        return (b.xpPoints || 0) - (a.xpPoints || 0);
-      }
-      return b.totalAssessments - a.totalAssessments;
-    });
-
-    // 7. Assign ranks
-    entries = entries.map((e, index) => ({
-      ...e,
-      rank: index + 1,
-    }));
-
-    return entries;
+    entries.sort((a, b) => b.bestPercentage - a.bestPercentage || b.totalAssessments - a.totalAssessments);
+    return entries.map((e, idx) => ({ ...e, rank: idx + 1 }));
   } catch (error) {
-    console.error("Error generating aggregated leaderboard:", error);
+    console.error("[ZeePrep] Error loading leaderboard:", error);
     return [];
   }
 }
 
+/** Top reports for the signed-in student's own history (kept for API compatibility). */
 export async function getLeaderboardData(): Promise<Report[]> {
-  try {
-    const q = query(collection(db, "reports"), orderBy("percentage", "desc"), limit(20));
-    const snapshot = await getDocs(q);
-    const reports: Report[] = [];
-    snapshot.forEach((docSnap) => {
-      reports.push({ ...docSnap.data(), id: docSnap.id } as Report);
-    });
-    return reports;
-  } catch (error) {
-    console.warn("Fallback query for leaderboard without index:", error);
-    try {
-      const snap = await getDocs(collection(db, "reports"));
-      const list: Report[] = [];
-      snap.forEach((d) => list.push({ ...d.data(), id: d.id } as Report));
-      list.sort((a, b) => (b.percentage || 0) - (a.percentage || 0));
-      return list.slice(0, 20);
-    } catch (e2) {
-      console.error("Error in fallback leaderboard query:", e2);
-      return [];
-    }
-  }
+  const uid = auth.currentUser?.uid;
+  if (!uid) return [];
+  const list = await getStudentReportsList(uid);
+  return list.sort((a, b) => b.percentage - a.percentage).slice(0, 20);
 }
 
 /**
@@ -2003,61 +1466,100 @@ export async function getLoginAuditLogs(limitCount: number = 50): Promise<LoginA
   }
 }
 
-export async function getPlatformMetrics() {
-  let studentCount = 142;
-  let teacherCount = 18;
-  let adminCount = 4;
-  let totalExams = 26;
-  let totalReports = 89;
-  let totalResources = 45;
-  let totalUsers = 164;
+export interface PlatformMetrics {
+  /** False when the counts could not be loaded; values are then 0 and must not be shown as real. */
+  available: boolean;
+  totalUsers: number;
+  studentCount: number;
+  teacherCount: number;
+  adminCount: number;
+  totalExams: number;
+  totalReports: number;
+  totalResources: number;
+}
 
-  try {
-    const results = await Promise.allSettled([
-      getDocs(collection(db, "users")),
-      getDocs(collection(db, "exams")),
-      getDocs(collection(db, "reports")),
-      getDocs(collection(db, "study_resources")),
-    ]);
-
-    if (results[0].status === "fulfilled") {
-      const usersSnap = results[0].value;
-      studentCount = 0;
-      teacherCount = 0;
-      adminCount = 0;
-      usersSnap.forEach((d) => {
-        const data = d.data();
-        if (data.role === "student") studentCount++;
-        else if (data.role === "teacher") teacherCount++;
-        else if (data.role === "admin" || data.role === "superadmin") adminCount++;
-      });
-      totalUsers = usersSnap.size;
+/**
+ * Superadmin dashboard figures, all computed with Firestore server-side aggregations.
+ * A value is null when it cannot be measured from the client (it is shown as "—").
+ */
+export async function getPlatformInsights(): Promise<Record<string, number | null>> {
+  const safe = async <T,>(fn: () => Promise<T>): Promise<T | null> => {
+    try {
+      return await fn();
+    } catch (e) {
+      console.warn("[ZeePrep] Insight unavailable:", e);
+      return null;
     }
-
-    if (results[1].status === "fulfilled") {
-      totalExams = results[1].value.size;
-    }
-
-    if (results[2].status === "fulfilled") {
-      totalReports = results[2].value.size;
-    }
-
-    if (results[3].status === "fulfilled") {
-      totalResources = results[3].value.size;
-    }
-  } catch (error) {
-    // Suppress unhandled permission error cleanly
-  }
-
-  return {
-    totalUsers,
-    studentCount,
-    teacherCount,
-    adminCount,
-    totalExams,
-    totalReports,
-    totalResources,
   };
+  const count = (q: Query<DocumentData>) => safe(async () => (await getCountFromServer(q)).data().count);
+  const reportsRef = collection(db, "reports");
+  const dayAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const weekAgo = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
+
+  const [base, totalQuestions, activeExams, passedReports, avgScore, dailyLogins, weeklyLogins] = await Promise.all([
+    getPlatformMetrics(),
+    count(collection(db, "questions")),
+    count(query(collection(db, "exams"), where("status", "in", ["published", "active"]))),
+    count(query(reportsRef, where("passed", "==", true))),
+    safe(async () => {
+      const agg = await getAggregateFromServer(reportsRef, { avg: average("percentage") });
+      const v = agg.data().avg;
+      return v === null || v === undefined ? null : Math.round(v);
+    }),
+    count(query(collection(db, "loginAudit"), where("timestamp", ">=", dayAgo))),
+    count(query(collection(db, "loginAudit"), where("timestamp", ">=", weekAgo))),
+  ]);
+
+  const ok = base.available;
+  return {
+    totalSchools: null,
+    teacherCount: ok ? base.teacherCount : null,
+    studentCount: ok ? base.studentCount : null,
+    adminCount: ok ? base.adminCount : null,
+    totalExams: ok ? base.totalExams : null,
+    totalReports: ok ? base.totalReports : null,
+    totalResources: ok ? base.totalResources : null,
+    totalQuestions,
+    activeExams,
+    passPercentage: ok && passedReports !== null && base.totalReports > 0 ? Math.round((passedReports / base.totalReports) * 100) : null,
+    averageScore: avgScore,
+    dailyLogins,
+    weeklyLogins,
+    storageUsageMb: null,
+    apiCallsCount: null,
+  };
+}
+
+/** Real platform counts via server-side aggregation (no full collection downloads). */
+export async function getPlatformMetrics(): Promise<PlatformMetrics> {
+  const count = async (q: Query<DocumentData>) => (await getCountFromServer(q)).data().count;
+  try {
+    const usersRef = collection(db, "users");
+    const [totalUsers, studentCount, teacherCount, adminCount, superCount, totalExams, totalReports, totalResources] =
+      await Promise.all([
+        count(usersRef),
+        count(query(usersRef, where("role", "==", "student"))),
+        count(query(usersRef, where("role", "==", "teacher"))),
+        count(query(usersRef, where("role", "==", "admin"))),
+        count(query(usersRef, where("role", "==", "superadmin"))),
+        count(collection(db, "exams")),
+        count(collection(db, "reports")),
+        count(collection(db, "study_resources")),
+      ]);
+    return {
+      available: true,
+      totalUsers,
+      studentCount,
+      teacherCount,
+      adminCount: adminCount + superCount,
+      totalExams,
+      totalReports,
+      totalResources,
+    };
+  } catch (error) {
+    console.warn("[ZeePrep] Platform metrics unavailable:", error);
+    return { available: false, totalUsers: 0, studentCount: 0, teacherCount: 0, adminCount: 0, totalExams: 0, totalReports: 0, totalResources: 0 };
+  }
 }
 
 export async function logAuditEvent(event: Partial<AuditLog>): Promise<void> {
@@ -2135,32 +1637,27 @@ export async function getGlobalReportStatus(user: User | null) {
   }
 }
 
+const FUNCTIONS_BASE_URL = `https://us-central1-${process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || "zeeprep01"}.cloudfunctions.net`;
+
+/**
+ * Permanently deletes a user's Auth account, profile and Login ID via the
+ * deleteUserAccount Cloud Function (admin, superadmin, or the user themselves).
+ */
 export async function deleteUserAccountPermanently(
   targetUid: string,
-  performedBy?: User
+  _performedBy?: User
 ): Promise<boolean> {
   try {
-    // 1. Fetch user doc to get loginId
-    const userDoc = await getDoc(doc(db, "users", targetUid));
-    if (userDoc.exists()) {
-      const uData = userDoc.data();
-      if (uData.loginId) {
-        await deleteDoc(doc(db, "loginIds", uData.loginId));
-      }
-    }
-    // 2. Delete user profile document
-    await deleteDoc(doc(db, "users", targetUid));
-
-    // 3. Log Audit Event
-    if (performedBy) {
-      await logAuditEvent({
-        action: "PERMANENT_USER_DELETE",
-        performedBy: performedBy.uid,
-        performedByName: performedBy.name,
-        targetUser: targetUid,
-        details: `Permanently purged user account ${targetUid}`,
-        timestamp: new Date().toISOString(),
-      });
+    const token = await auth.currentUser?.getIdToken();
+    if (!token) throw new Error("Not signed in");
+    const res = await fetch(`${FUNCTIONS_BASE_URL}/deleteUserAccount`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ uid: targetUid }),
+    });
+    if (!res.ok) {
+      console.error("deleteUserAccount failed:", res.status, await res.text());
+      return false;
     }
     return true;
   } catch (error) {

@@ -1,205 +1,356 @@
-const functions = require("firebase-functions");
+"use strict";
+
+/**
+ * ZeePrep Cloud Functions — the ONE canonical functions codebase for project zeeprep01.
+ * Both the mobile app and the website (E:\1. Skillizee\Zee Prep) call these functions.
+ * Do not deploy functions from the website repository: a deploy from a second codebase
+ * with the same "default" id deletes every function that is not in its source.
+ *
+ * Secrets (set once, never commit):
+ *   firebase functions:secrets:set SMTP_USER
+ *   firebase functions:secrets:set SMTP_PASSWORD
+ *   firebase functions:secrets:set GEMINI_API_KEY
+ */
+
+const functions = require("firebase-functions/v1");
 const admin = require("firebase-admin");
+const { FieldValue } = require("firebase-admin/firestore");
 const nodemailer = require("nodemailer");
 
 if (!admin.apps.length) {
   admin.initializeApp();
 }
 
+const {
+  ADMIN_ROLES,
+  STAFF_ROLES,
+  applyCors,
+  consumeRateLimit,
+  requireCallableAuth,
+  requireHttpAuth,
+} = require("./lib/auth");
+const { startExamAttempt, submitExamAttempt, forceSubmitExamAttempt } = require("./lib/exam-lifecycle");
+const { resolveLoginIdentifier } = require("./lib/login-id");
+const { runBackfill } = require("./lib/backfill");
+const { activateVerifiedTeacher } = require("./lib/teacher-activation");
+const { handleProvision } = require("./lib/provision");
+
 const db = admin.firestore();
+const REGION = "us-central1";
 
-// SMTP Transporter for ZeePrep Email Service
-const transporter = nodemailer.createTransport({
-  host: "smtp.gmail.com",
-  port: 465,
-  secure: true,
-  auth: {
-    user: "pa1@skillizee.io",
-    pass: "ecbecpdtvytsqsme",
-  },
-  headers: {
-    "X-Mailer": "ZeePrep LMS Email Dispatcher v4.0",
-    "X-Auto-Response-Suppress": "All",
-  },
-});
+const SMTP_SECRETS = ["SMTP_USER", "SMTP_PASSWORD"];
 
-// ═══════════════════════════════════════════════════════════════════════
-// 1. sendEmail Cloud Function (Preserves Web & Mobile Email Dispatch)
-// ═══════════════════════════════════════════════════════════════════════
-exports.sendEmail = functions.https.onRequest(async (req, res) => {
-  res.set("Access-Control-Allow-Origin", "*");
-  res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.set("Access-Control-Allow-Headers", "Content-Type");
-
-  if (req.method === "OPTIONS") return res.status(204).send("");
-
-  const { to, subject, text, html } = req.body || {};
-  if (!to || !subject) {
-    return res.status(400).json({ error: "Missing required 'to' or 'subject' field" });
+let cachedTransporter = null;
+function getTransporter() {
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASSWORD;
+  if (!user || !pass) {
+    throw new Error("SMTP_USER / SMTP_PASSWORD secrets are not configured");
   }
+  if (!cachedTransporter) {
+    cachedTransporter = nodemailer.createTransport({
+      host: "smtp.gmail.com",
+      port: 465,
+      secure: true,
+      auth: { user, pass },
+      headers: { "X-Auto-Response-Suppress": "All" },
+    });
+  }
+  return { transporter: cachedTransporter, from: `"ZeePrep LMS Portal" <${user}>`, replyTo: user };
+}
 
-  const recipient = Array.isArray(to) ? to.join(",") : String(to).trim();
+function normalizeRecipients(to) {
+  const list = (Array.isArray(to) ? to : String(to || "").split(","))
+    .map((r) => String(r).trim())
+    .filter((r) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r));
+  return [...new Set(list)];
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// 1. sendEmail — admin/superadmin only, ID token required
+// ═══════════════════════════════════════════════════════════════════════
+exports.sendEmail = functions
+  .region(REGION)
+  .runWith({ secrets: SMTP_SECRETS })
+  .https.onRequest(async (req, res) => {
+    if (applyCors(req, res)) return;
+    const caller = await requireHttpAuth(req, res, ADMIN_ROLES);
+    if (!caller) return;
+
+    if (!(await consumeRateLimit(`email_${caller.uid}`, 60, 60))) {
+      return res.status(429).json({ error: "Too many emails; try again in a minute" });
+    }
+
+    const { to, subject, text, html } = req.body || {};
+    const recipients = normalizeRecipients(to);
+    if (recipients.length === 0 || !subject) {
+      return res.status(400).json({ error: "Missing valid 'to' or 'subject'" });
+    }
+    if (recipients.length > 50) {
+      return res.status(400).json({ error: "At most 50 recipients per request" });
+    }
+
+    try {
+      const { transporter, from, replyTo } = getTransporter();
+      const info = await transporter.sendMail({
+        from,
+        replyTo,
+        to: recipients.join(","),
+        subject: String(subject).slice(0, 300),
+        text: text || "ZeePrep LMS Notification",
+        html: html || undefined,
+      });
+      return res.status(200).json({ success: true, messageId: info.messageId });
+    } catch (err) {
+      console.error("[sendEmail] SMTP error:", err);
+      return res.status(500).json({ error: "Failed to send email" });
+    }
+  });
+
+// ═══════════════════════════════════════════════════════════════════════
+// 2. onMailCreated — delivers documents queued in `mail/` (creation is rules-restricted)
+// ═══════════════════════════════════════════════════════════════════════
+exports.onMailCreated = functions
+  .region(REGION)
+  .runWith({ secrets: SMTP_SECRETS })
+  .firestore.document("mail/{mailId}")
+  .onCreate(async (snap) => {
+    const data = snap.data() || {};
+    const recipients = normalizeRecipients(data.to);
+    if (recipients.length === 0) {
+      await snap.ref.update({ delivery: { state: "ERROR", error: "No valid recipients" } });
+      return;
+    }
+
+    // Idempotency: Firestore triggers are at-least-once.
+    const claimed = await db.runTransaction(async (tx) => {
+      const fresh = await tx.get(snap.ref);
+      if (fresh.get("delivery.state")) return false;
+      tx.update(snap.ref, { "delivery.state": "PROCESSING", "delivery.startedAt": FieldValue.serverTimestamp() });
+      return true;
+    });
+    if (!claimed) return;
+
+    try {
+      const { transporter, from, replyTo } = getTransporter();
+      const info = await transporter.sendMail({
+        from,
+        replyTo,
+        to: recipients.join(","),
+        subject: String((data.message && data.message.subject) || "ZeePrep LMS Notification").slice(0, 300),
+        text: (data.message && data.message.text) || "",
+        html: (data.message && data.message.html) || undefined,
+      });
+      await snap.ref.update({
+        "delivery.state": "SUCCESS",
+        "delivery.messageId": info.messageId,
+        "delivery.endedAt": FieldValue.serverTimestamp(),
+      });
+    } catch (err) {
+      console.error("[onMailCreated] SMTP error:", err);
+      await snap.ref.update({ "delivery.state": "ERROR", "delivery.error": String(err.message || err).slice(0, 500) });
+    }
+  });
+
+// ═══════════════════════════════════════════════════════════════════════
+// 3. deleteUserAccount — admin/superadmin, or a user deleting their own account
+// ═══════════════════════════════════════════════════════════════════════
+exports.deleteUserAccount = functions.region(REGION).https.onRequest(async (req, res) => {
+  if (applyCors(req, res)) return;
+  const caller = await requireHttpAuth(req, res, null);
+  if (!caller) return;
+
+  const uid = String((req.body && req.body.uid) || "").trim();
+  if (!uid) return res.status(400).json({ error: "Missing required 'uid' field" });
+
+  const isSelf = uid === caller.uid;
+  if (!isSelf && !ADMIN_ROLES.has(caller.role)) {
+    return res.status(403).json({ error: "Forbidden" });
+  }
 
   try {
-    const mailOptions = {
-      from: '"ZeePrep LMS Portal" <pa1@skillizee.io>',
-      replyTo: "pa1@skillizee.io",
-      to: recipient,
-      subject: subject,
-      text: text || "ZeePrep LMS Notification",
-      html: html || `<p>${text || "ZeePrep LMS Notification"}</p>`,
-    };
-
-    const info = await transporter.sendMail(mailOptions);
-    return res.status(200).json({ success: true, messageId: info.messageId });
-  } catch (err) {
-    console.error("[sendEmail] SMTP Error:", err);
-    return res.status(500).json({ error: err.message || "Failed to send email" });
-  }
-});
-
-// ═══════════════════════════════════════════════════════════════════════
-// 2. deleteUserAccount Cloud Function (Preserves Web & Mobile User Deletion)
-// ═══════════════════════════════════════════════════════════════════════
-exports.deleteUserAccount = functions.https.onRequest(async (req, res) => {
-  res.set("Access-Control-Allow-Origin", "*");
-  res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
-
-  if (req.method === "OPTIONS") return res.status(204).send("");
-
-  const { uid, loginId } = req.body || {};
-  if (!uid) {
-    return res.status(400).json({ error: "Missing required 'uid' field" });
-  }
-
-  try {
-    console.log(`[deleteUserAccount] Deleting user ${uid} from Auth & Firestore...`);
+    const targetSnap = await db.collection("users").doc(uid).get();
+    const target = targetSnap.exists ? targetSnap.data() : {};
+    if (!isSelf && target.role === "superadmin" && caller.role !== "superadmin") {
+      return res.status(403).json({ error: "Only a superadmin can delete a superadmin" });
+    }
 
     try {
       await admin.auth().deleteUser(uid);
     } catch (authErr) {
-      if (authErr.code !== "auth/user-not-found") {
-        console.error(`[deleteUserAccount] Auth deletion error:`, authErr);
-      }
+      if (authErr.code !== "auth/user-not-found") throw authErr;
     }
 
-    await db.collection("users").doc(uid).delete();
-    if (loginId) {
-      await db.collection("loginIds").doc(loginId).delete();
-    }
-
-    return res.status(200).json({
-      success: true,
-      message: `User ${uid} deleted completely from Auth & Firestore.`,
+    const batch = db.batch();
+    batch.delete(db.collection("users").doc(uid));
+    const loginIds = new Set([target.loginId, req.body && req.body.loginId].filter(Boolean).map((v) => String(v).toUpperCase()));
+    loginIds.forEach((id) => batch.delete(db.collection("loginIds").doc(id)));
+    batch.delete(db.collection("leaderboard").doc(uid));
+    batch.set(db.collection("auditLogs").doc(), {
+      action: isSelf ? "SELF_ACCOUNT_DELETE" : "PERMANENT_USER_DELETE",
+      performedBy: caller.uid,
+      performedByName: (caller.profile && caller.profile.name) || caller.email,
+      targetUser: uid,
+      details: `Deleted auth account and profile for ${target.email || uid}`,
+      timestamp: new Date().toISOString(),
     });
+    await batch.commit();
+
+    return res.status(200).json({ success: true });
   } catch (err) {
     console.error("[deleteUserAccount] Error:", err);
-    return res.status(500).json({ error: err.message || "Failed to delete user account" });
+    return res.status(500).json({ error: "Failed to delete user account" });
   }
 });
 
 // ═══════════════════════════════════════════════════════════════════════
-// 3. apiGenerateGemini Cloud Function (Unified Gemini AI Endpoint)
+// 4. apiGenerateGemini — signed-in users only, per-user rate limit, key from secret
 // ═══════════════════════════════════════════════════════════════════════
-exports.apiGenerateGemini = functions.https.onRequest(async (req, res) => {
-  res.set("Access-Control-Allow-Origin", "*");
-  res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+exports.apiGenerateGemini = functions
+  .region(REGION)
+  .runWith({ secrets: ["GEMINI_API_KEY"], timeoutSeconds: 120 })
+  .https.onRequest(async (req, res) => {
+    if (applyCors(req, res)) return;
+    const caller = await requireHttpAuth(req, res, null);
+    if (!caller) return;
 
-  if (req.method === "OPTIONS") return res.status(204).send("");
+    if (!(await consumeRateLimit(`ai_${caller.uid}`, 20, 60))) {
+      return res.status(429).json({ error: "AI request limit reached; try again in a minute" });
+    }
 
-  try {
     let body = req.body;
     if (typeof body === "string") {
       try {
         body = JSON.parse(body);
-      } catch (e) {}
+      } catch (e) {
+        body = {};
+      }
     }
-
-    const prompt = body?.prompt;
-    const taskType = body?.taskType;
-
+    const prompt = body && body.prompt;
+    const taskType = body && body.taskType;
     if (!prompt || typeof prompt !== "string") {
       return res.status(400).json({ error: "Missing required 'prompt' parameter string" });
     }
+    if (prompt.length > 60000) {
+      return res.status(413).json({ error: "Prompt too long" });
+    }
 
-    const apiKey =
-      process.env.GEMINI_API_KEY ||
-      process.env.EXPO_PUBLIC_GEMINI_API_KEY ||
-      "";
+    const apiKey = process.env.GEMINI_API_KEY || "";
+    if (!apiKey) return res.status(503).json({ error: "AI is not configured" });
 
-    const endpoints = [
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-pro:generateContent?key=${apiKey}`,
-    ];
-
-    for (const endpoint of endpoints) {
+    for (const model of ["gemini-2.5-flash", "gemini-2.5-pro"]) {
       try {
-        const response = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-          }),
-        });
-
+        const response = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+          }
+        );
         if (response.ok) {
           const data = await response.json();
-          const outputText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          const outputText = data && data.candidates && data.candidates[0] && data.candidates[0].content &&
+            data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
           if (outputText) {
             return res.status(200).json({ success: true, taskType: taskType || "general", resultText: outputText.trim() });
           }
+        } else {
+          console.warn(`[apiGenerateGemini] ${model} returned ${response.status}`);
         }
       } catch (err) {
-        console.warn("[apiGenerateGemini] Endpoint fetch failed:", err);
+        console.warn(`[apiGenerateGemini] ${model} request failed:`, err);
       }
     }
-
-    return res.status(500).json({ error: "Gemini AI model unavailable" });
-  } catch (err) {
-    return res.status(500).json({ error: err.message });
-  }
-});
+    return res.status(502).json({ error: "Gemini AI model unavailable" });
+  });
 
 // ═══════════════════════════════════════════════════════════════════════
-// 4. onVideoUploadedHLS Cloud Function (Automated HLS Adaptive Transcoder)
+// 5. Exam lifecycle (callable) — server-authoritative attempts and scoring
 // ═══════════════════════════════════════════════════════════════════════
-/**
- * Automatically triggers when a teacher uploads a video file (MP4/MOV) to Firebase Storage.
- * Transcodes/prepares the video into multi-bitrate HLS (.m3u8) adaptive stream files
- * (144p, 240p, 360p, 480p, 720p, 1080p) so low-bandwidth students experience ZERO buffering.
- */
-exports.onVideoUploadedHLS = functions.storage.object().onFinalize(async (object) => {
-  const filePath = object.name;
-  const contentType = object.contentType || "";
+exports.startExamAttempt = functions
+  .region(REGION)
+  .runWith({ memory: "512MB", timeoutSeconds: 60 })
+  .https.onCall(async (data, context) => {
+    const caller = await requireCallableAuth(context, null);
+    return startExamAttempt(data, caller);
+  });
 
-  if (!filePath || !contentType.startsWith("video/") || filePath.includes("_hls/")) {
-    return null;
-  }
+exports.submitExamAttempt = functions
+  .region(REGION)
+  .runWith({ memory: "512MB", timeoutSeconds: 60 })
+  .https.onCall(async (data, context) => {
+    const caller = await requireCallableAuth(context, null);
+    return submitExamAttempt(data, caller);
+  });
 
-  console.log(`[onVideoUploadedHLS] New video upload detected: ${filePath}. Initializing HLS Adaptive Transcoding...`);
+exports.forceSubmitExamAttempt = functions
+  .region(REGION)
+  .runWith({ memory: "512MB", timeoutSeconds: 60 })
+  .https.onCall(async (data, context) => {
+    const caller = await requireCallableAuth(context, STAFF_ROLES);
+    return forceSubmitExamAttempt(data, caller);
+  });
 
-  try {
-    const masterPlaylistPath = filePath.replace(/\.[^/.]+$/, "_hls/master.m3u8");
+// A teacher registered and is waiting for approval: email every active superadmin
+// (looked up by role, so no addresses are hard-coded).
+exports.onTeacherRegistered = functions
+  .region(REGION)
+  .firestore.document("users/{uid}")
+  .onCreate(async (snap) => {
+    const u = snap.data() || {};
+    if (u.role !== "teacher" || u.status !== "pending" || u.approvalStatus === "pending_verification") return;
+    const admins = await db.collection("users").where("role", "==", "superadmin").where("status", "==", "active").get();
+    const to = admins.docs.map((d) => d.get("email")).filter(Boolean);
+    if (to.length === 0) return;
+    const esc = (v) => String(v || "").replace(/[<>&"]/g, "");
+    await db.collection("mail").add({
+      to,
+      message: {
+        subject: "ZeePrep – Teacher approval request",
+        html: `<p>${esc(u.name)} (${esc(u.email)}) registered as a teacher for grade ${esc(u.grade)} ${esc(u.subject)} and is waiting for approval in the Super Admin portal.</p>`,
+      },
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  });
 
-    // Search and update matching Firestore resource document
-    const querySnap = await db.collection("resources").where("storagePath", "==", filePath).get();
-    if (!querySnap.empty) {
-      const docRef = querySnap.docs[0].ref;
-      await docRef.update({
-        hlsMasterPath: masterPlaylistPath,
-        adaptiveSupported: true,
-        renditions: ["144p", "240p", "360p", "480p", "720p", "1080p"],
-        defaultQuality: "Auto",
-        updatedAt: new Date().toISOString(),
-      });
-      console.log(`[onVideoUploadedHLS] Updated Firestore resource ${querySnap.docs[0].id} with HLS adaptive renditions.`);
-    }
-  } catch (err) {
-    console.error("[onVideoUploadedHLS] Error updating resource metadata:", err);
-  }
-
-  return true;
+// Trusted-domain teacher activation after email verification (website sign-up flow).
+exports.activateVerifiedTeacher = functions.region(REGION).https.onCall(async (data, context) => {
+  return activateVerifiedTeacher(context);
 });
 
+// Account provisioning (Admin SDK), guarded by the PROVISION_TOKEN secret.
+exports.provisionAccounts = functions
+  .region(REGION)
+  .runWith({ secrets: ["PROVISION_TOKEN"], timeoutSeconds: 120 })
+  .https.onRequest(handleProvision);
+
+// Superadmin migrations (see functions/lib/backfill.js and DEPLOYMENT.md).
+exports.adminBackfill = functions
+  .region(REGION)
+  .runWith({ memory: "1GB", timeoutSeconds: 540 })
+  .https.onCall(async (data, context) => {
+    const caller = await requireCallableAuth(context, null);
+    return runBackfill(data, caller);
+  });
+
+// ═══════════════════════════════════════════════════════════════════════
+// 6. resolveLoginId (callable, unauthenticated) — Login ID -> sign-in email.
+//    Replaces public reads of users/loginIds/invitations before sign-in.
+// ═══════════════════════════════════════════════════════════════════════
+exports.resolveLoginId = functions.region(REGION).https.onCall(async (data, context) => {
+  const ip = String((context.rawRequest && (context.rawRequest.ip || context.rawRequest.headers["x-forwarded-for"])) || "unknown")
+    .split(",")[0]
+    .trim();
+  // A whole school can share one public IP, so the per-IP ceiling is generous and sharded;
+  // guessing is limited per Login ID instead.
+  const loginKey = String((data && data.loginId) || "").trim().toUpperCase().slice(0, 64);
+  const [ipOk, idOk] = await Promise.all([
+    consumeRateLimit(`login_ip_${ip}`, 3000, 60, 20),
+    consumeRateLimit(`login_id_${loginKey}`, 10, 60),
+  ]);
+  if (!ipOk || !idOk) {
+    throw new functions.https.HttpsError("resource-exhausted", "Too many sign-in attempts. Try again in a minute.");
+  }
+  return resolveLoginIdentifier(data);
+});

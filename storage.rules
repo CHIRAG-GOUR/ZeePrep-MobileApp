@@ -1,0 +1,38 @@
+rules_version = '2';
+
+// ZeePrep Storage rules — canonical copy (deployed from the mobile repository only).
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function signedIn() { return request.auth != null; }
+    function profile() { return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data; }
+    function isStaff() {
+      return signedIn()
+        && profile().get('status', 'active') == 'active'
+        && profile().get('role', 'student') in ['teacher', 'admin', 'superadmin'];
+    }
+    function underMb(mb) { return request.resource.size < mb * 1024 * 1024; }
+
+    // Study resources (videos, PDFs, images, audio, documents): staff upload, signed-in read.
+    match /study_resources/{allPaths=**} {
+      allow read: if signedIn();
+      allow write: if isStaff() && (request.resource == null || underMb(500));
+    }
+
+    // Question sheets uploaded by teachers for import.
+    match /question-uploads/{fileName} {
+      allow read, write: if isStaff() && (request.resource == null || underMb(25));
+    }
+
+    // Profile photos: owner writes images only.
+    match /user-profiles/{userId}/{allPaths=**} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == userId
+        && (request.resource == null || (underMb(5) && request.resource.contentType.matches('image/.*')));
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
