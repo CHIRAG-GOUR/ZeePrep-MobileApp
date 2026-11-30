@@ -24,6 +24,7 @@ export default function TeacherReportsScreen() {
 
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedClassFilter, setSelectedClassFilter] = useState<string>("all");
@@ -32,10 +33,16 @@ export default function TeacherReportsScreen() {
     if (!user) return;
     setLoading(true);
     try {
+      setLoadError(null);
       const data = await getTeacherReports(user);
       setReports(data);
-    } catch (err) {
+    } catch (err: any) {
       console.error("Error loading teacher reports:", err);
+      setLoadError(
+        String(err?.code || "").includes("permission-denied")
+          ? "Your account is not authorised to view these reports. Ask an administrator to check your assigned classes."
+          : "Could not load submissions. Check your connection and pull down to retry."
+      );
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -103,6 +110,17 @@ export default function TeacherReportsScreen() {
             : "Class-wise student scorecards & predicted exam levels"
         }
       />
+      {loadError && (
+        <View
+          accessibilityRole="alert"
+          style={{ marginHorizontal: 16, marginTop: 12, padding: 12, borderRadius: 10, backgroundColor: "#FEF2F2", borderWidth: 1, borderColor: "#FECACA" }}
+        >
+          <Text style={{ color: "#991B1B", fontSize: 13, fontWeight: "600" }}>{loadError}</Text>
+          <TouchableOpacity onPress={() => fetchReports()} accessibilityRole="button" style={{ marginTop: 8, alignSelf: "flex-start", paddingVertical: 6, paddingHorizontal: 12, borderRadius: 8, backgroundColor: "#991B1B" }}>
+            <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 12 }}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       {/* Class Filter Bar */}
       <View style={styles.classFilterBar}>

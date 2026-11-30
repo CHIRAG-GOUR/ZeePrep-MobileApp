@@ -5,7 +5,7 @@ import {
   sendPasswordResetEmail,
 } from "firebase/auth";
 import { auth } from "../lib/firebase";
-import { getUserByLoginId, getUserProfile, recordUserLoginAudit } from "./firestore";
+import { getUserByLoginId, getUserProfile, recordUserLoginAudit, purgeLegacyReportDiskCache } from "./firestore";
 import { useAuthStore } from "../stores/auth-store";
 import type { User } from "../types";
 
@@ -151,36 +151,36 @@ export async function logoutUser(): Promise<void> {
     console.error("Firebase signout error:", e);
   }
   useAuthStore.getState().logout();
+  // Remove report copies earlier app versions stored on this device.
+  purgeLegacyReportDiskCache().catch(() => {});
 }
 
-// Restore session listener — guards against wiping SecureStore session
+/**
+ * Keeps the UI session in step with Firebase Auth, which is the source of truth.
+ *
+ * Firebase Auth is persisted (see lib/firebase.ts), and onAuthStateChanged fires only after
+ * the persisted session has been restored, so `null` means "not signed in". A profile cached
+ * in SecureStore without a Firebase session would show a signed-in UI whose every request is
+ * rejected by Firestore rules, so it is cleared and the user signs in again.
+ */
 export function initAuthListener() {
-  let isFirstEvent = true;
-
   return onAuthStateChanged(auth, async (firebaseUser) => {
-    if (firebaseUser) {
-      // Firebase has a valid session — sync profile from Firestore
-      isFirstEvent = false;
-      try {
-        const profile = await getUserProfile(firebaseUser.uid);
-        if (profile && profile.status === "active") {
-          useAuthStore.getState().setUser(profile);
-        }
-        // If profile is inactive/missing, don't clear — let existing session stand
-      } catch (err) {
-        console.warn("ZeePrep: Failed to refresh profile from listener:", err);
-        // Network error — keep existing SecureStore session intact
-      }
-    } else {
-      // firebaseUser is null
-      if (isFirstEvent) {
-        // First event is always null before Firebase restores the token.
-        // Do NOT wipe the SecureStore-restored session.
-        isFirstEvent = false;
+    if (!firebaseUser) {
+      useAuthStore.getState().setUser(null);
+      return;
+    }
+    try {
+      const profile = await getUserProfile(firebaseUser.uid);
+      if (!profile || (profile.status && profile.status !== "active")) {
+        // Pending, disabled, rejected or deleted accounts must not keep a session.
+        await firebaseSignOut(auth).catch(() => {});
+        useAuthStore.getState().setUser(null);
         return;
       }
-      // Subsequent null = explicit sign-out or token expiry
-      useAuthStore.getState().setUser(null);
+      useAuthStore.getState().setUser(profile);
+    } catch (err) {
+      // Offline: keep the cached profile; Firebase still holds a valid session.
+      console.warn("ZeePrep: Failed to refresh profile from listener:", err);
     }
   });
 }

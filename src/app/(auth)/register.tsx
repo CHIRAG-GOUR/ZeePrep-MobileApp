@@ -85,10 +85,29 @@ export default function RegisterScreen() {
       const userCredential = await createUserWithEmailAndPassword(auth, email.trim(), password);
       const uid = userCredential.user.uid;
 
-      // 2. Derive Login ID (e.g. ZP-STU-XXXX or ZP-TCH-XXXX)
+      // 2. Claim a unique Login ID (ZP-STU-XXXXXX / ZP-TCH-XXXXXX, same format as the website).
+      // Firestore rules only allow creating a loginIds document that does not exist yet, so a
+      // collision fails instead of overwriting another user's mapping; we then retry.
       const prefix = role === "teacher" ? "ZP-TCH" : "ZP-STU";
-      const randomCode = Math.floor(1000 + Math.random() * 9000);
-      const loginId = `${prefix}-${randomCode}`;
+      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let loginId = "";
+      for (let attempt = 0; attempt < 6 && !loginId; attempt++) {
+        let code = "";
+        for (let i = 0; i < 6; i++) code += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+        const candidate = `${prefix}-${code}`;
+        try {
+          await setDoc(doc(db, "loginIds", candidate), {
+            email: email.trim().toLowerCase(),
+            uid,
+            role,
+            createdAt: new Date().toISOString(),
+          });
+          loginId = candidate;
+        } catch (claimErr: any) {
+          if (!String(claimErr?.code || "").includes("permission-denied")) throw claimErr;
+        }
+      }
+      if (!loginId) throw new Error("Could not allocate a Login ID. Please try again.");
 
       // 3. Create Firestore User Profile Document
       const newUserProfile = {
@@ -108,13 +127,6 @@ export default function RegisterScreen() {
       };
 
       await setDoc(doc(db, "users", uid), newUserProfile);
-
-      // Create Login ID index mapping
-      await setDoc(doc(db, "loginIds", loginId), {
-        email: email.trim().toLowerCase(),
-        uid,
-        role,
-      });
 
       if (role === "teacher") {
         setSuccessMessage(`Account created! Your Faculty Login ID is: ${loginId}. Approval pending.`);

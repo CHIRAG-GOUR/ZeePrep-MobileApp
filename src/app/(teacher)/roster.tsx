@@ -52,7 +52,7 @@ export default function TeacherRosterScreen() {
     try {
       const [allStudents, allReports] = await Promise.all([
         getAllUsers("student"),
-        getAllStudentReports(),
+        getAllStudentReports(teacher),
       ]);
       setStudents(allStudents);
       setReports(allReports);

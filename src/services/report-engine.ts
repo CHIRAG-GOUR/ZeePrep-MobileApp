@@ -7,6 +7,23 @@ import type {
   DetailedQuestionAnalysis,
 } from "../types";
 import { evaluateQuestionAnswer } from "../utils/answer-evaluator";
+import { normalizeGrade } from "../utils/grade-normalizer";
+
+/**
+ * Authoritative Single-Source Report Engine for ZeePrep.
+ *
+ * Pure and deterministic: no I/O, no clock reads except through `timing`.
+ * The same module is bundled into Cloud Functions (functions/shared/report-engine.js),
+ * which is where production scores are computed. Clients may run it for previews only.
+ *
+ * Scoring rules:
+ *  - The attempt's questionsSnapshot is the only source of truth for questions.
+ *  - Correct answer: +marks (default 1).
+ *  - Wrong answer: -negativeMarks, only when exam.negativeMarkingEnabled is true
+ *    (question.negativeMarks, falling back to exam.negativeMarksPerQuestion, else 0).
+ *  - Unanswered: 0.
+ *  - Final obtained marks are clamped to [0, totalMarks] (non-negative dynamic marks).
+ */
 
 export class ReportIntegrityError extends Error {
   constructor(message: string, public details: any) {
@@ -21,19 +38,47 @@ export interface CalculatedReportResult {
   integrityValid: boolean;
 }
 
-/**
- * Authoritative Single-Source Report Engine for ZeePrep Mobile.
- * Enforces all 25 integrity requirements deterministically.
- */
+export interface ReportTiming {
+  /** ISO timestamp when the attempt started (server time when available). */
+  startedAt?: string;
+  /** ISO timestamp when the attempt was submitted (server time when available). */
+  submittedAt?: string;
+}
+
+export interface ReportOptions {
+  timing?: ReportTiming;
+  /** Explicit attempt/report document id. Defaults to buildAttemptId(). */
+  attemptId?: string;
+  markedForReview?: string[];
+  revisitedQuestions?: string[];
+}
+
+function safeMarks(value: unknown, fallback: number): number {
+  const n = Number(value);
+  return value !== undefined && value !== null && value !== "" && Number.isFinite(n) ? n : fallback;
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+/** Deterministic attempt/report document id: `${uid}_${examId}` then `_att2`, `_att3`... */
+export function buildAttemptId(studentId: string, examId: string, attemptNumber: number): string {
+  const cleanStudent = (studentId || "student").replace(/[^a-zA-Z0-9_-]/g, "");
+  const cleanExam = (examId || "exam").replace(/[^a-zA-Z0-9_-]/g, "");
+  const suffix = attemptNumber <= 1 ? "" : `_att${attemptNumber}`;
+  return `${cleanStudent}_${cleanExam}${suffix}`;
+}
+
 export function calculateExamReport(
   exam: Exam,
   questionsSnapshot: Question[],
   user: User,
-  answers: Record<string, string | number>,
+  answers: Record<string, any>,
   timeSpentPerQuestion: Record<string, number> = {},
-  attemptNum: number = 1
+  attemptNum: number = 1,
+  options: ReportOptions = {}
 ): CalculatedReportResult {
-  // 1. ABSOLUTE SOURCE OF TRUTH: The snapshot questions are the ONLY source of truth
   const totalQuestions = questionsSnapshot.length;
 
   if (totalQuestions === 0) {
@@ -43,35 +88,46 @@ export function calculateExamReport(
     });
   }
 
+  const negativeMarkingOn = Boolean((exam as any).negativeMarkingEnabled);
+  const examNegative = safeMarks((exam as any).negativeMarksPerQuestion, 0);
+  const safeAnswers = answers || {};
+  const safeTimes = timeSpentPerQuestion || {};
+
   let correctCount = 0;
   let wrongCount = 0;
   let unansweredCount = 0;
-  let obtainedMarks = 0;
+  let rawObtained = 0;
+  let negativeTotal = 0;
   let maxTimeSecs = -1;
-  let maxTimeQuestionObj: any = undefined;
+  let maxTimeQuestionObj = undefined as Report["mostTimeSpentQuestion"];
+  let totalTimeSpentSeconds = 0;
 
-  // 2. Build 1-to-1 Detailed Analysis Records for EVERY snapshot question
   const detailedAnalysis: DetailedQuestionAnalysis[] = questionsSnapshot.map((q, idx) => {
-    const studentAns = answers[q.id];
+    const studentAns = safeAnswers[q.id];
     const evaluation = evaluateQuestionAnswer(studentAns, q);
 
-    const qMarks = q.marks !== undefined && q.marks !== null && !isNaN(Number(q.marks)) ? Number(q.marks) : 1;
-    const awardedMarks = evaluation.isCorrect ? qMarks : 0;
-    const tSpent = Math.max(0, Math.round(Number(timeSpentPerQuestion[q.id] || 0)));
+    const qMarks = Math.max(0, safeMarks(q.marks, 1));
+    const qNegative = negativeMarkingOn ? Math.max(0, safeMarks(q.negativeMarks, examNegative)) : 0;
 
+    let awardedMarks = 0;
     if (evaluation.isCorrect) {
       correctCount++;
-      obtainedMarks += awardedMarks;
+      awardedMarks = qMarks;
     } else if (evaluation.isAnswered) {
       wrongCount++;
+      awardedMarks = -qNegative;
+      negativeTotal += qNegative;
     } else {
       unansweredCount++;
     }
+    rawObtained += awardedMarks;
 
-    const qText = String(
-      (q as any).text || (q as any).questionText || (q as any).question || `Question ${idx + 1}`
-    ).trim();
-    const topicStr = String(q.topic || exam.subject || "General").trim();
+    const tSpent = Math.max(0, Math.round(safeMarks(safeTimes[q.id], 0)));
+    totalTimeSpentSeconds += tSpent;
+
+    const anyQ = q as any;
+    const qText = String(anyQ.text || anyQ.questionText || anyQ.question || `Question ${idx + 1}`).trim();
+    const topicStr = String(q.topic || anyQ.topicId || exam.subject || "General").trim();
 
     if (tSpent > maxTimeSecs) {
       maxTimeSecs = tSpent;
@@ -93,15 +149,18 @@ export function calculateExamReport(
       isCorrect: evaluation.isCorrect,
       isUnanswered: !evaluation.isAnswered,
       marks: qMarks,
-      awardedMarks,
+      maxMarks: qMarks,
+      negativeMarks: qNegative,
+      awardedMarks: round2(awardedMarks),
       timeSpentSeconds: tSpent,
-      chapter: q.chapter || "",
+      chapter: q.chapter || anyQ.chapterId || "",
       topic: topicStr,
       level: q.level || "level1",
-    };
+      difficulty: (q as any).difficulty ?? null,
+      explanation: q.explanation || "",
+    } as DetailedQuestionAnalysis;
   });
 
-  // 3. INVARIANT CHECK (Requirement 11)
   const invariantSum = correctCount + wrongCount + unansweredCount;
   if (invariantSum !== totalQuestions || detailedAnalysis.length !== totalQuestions) {
     throw new ReportIntegrityError("Report Invariant Violation: correct + wrong + unanswered != totalQuestions", {
@@ -111,95 +170,104 @@ export function calculateExamReport(
       correctCount,
       wrongCount,
       unansweredCount,
-      invariantSum,
-      analysisCount: detailedAnalysis.length,
     });
   }
 
-  // 4. Calculate total possible marks & percentage
-  const totalPossibleMarks = questionsSnapshot.reduce(
-    (sum, q) => sum + (q.marks !== undefined && q.marks !== null && !isNaN(Number(q.marks)) ? Number(q.marks) : 1),
-    0
+  const totalPossibleMarks = round2(
+    questionsSnapshot.reduce((sum, q) => sum + Math.max(0, safeMarks(q.marks, 1)), 0)
   );
-
-  obtainedMarks = Math.max(0, obtainedMarks);
+  const obtainedMarks = round2(Math.min(totalPossibleMarks, Math.max(0, rawObtained)));
   const percentage = totalPossibleMarks > 0 ? Math.round((obtainedMarks / totalPossibleMarks) * 100) : 0;
-  const passed = obtainedMarks >= (exam.passingMarks || Math.ceil(totalPossibleMarks * 0.33));
 
-  const totalTimeSpentSeconds = Object.values(timeSpentPerQuestion).reduce(
-    (acc, curr) => acc + Math.max(0, Math.round(Number(curr || 0))),
-    0
-  );
+  const passingPct = safeMarks((exam as any).passingPercentage, NaN);
+  const passMark = Number.isFinite(passingPct) && passingPct > 0
+    ? (totalPossibleMarks * passingPct) / 100
+    : safeMarks(exam.passingMarks, 0) > 0
+    ? safeMarks(exam.passingMarks, 0)
+    : Math.ceil(totalPossibleMarks * 0.33);
+  const passed = obtainedMarks >= passMark;
+
   const accuracy = Math.round((correctCount / Math.max(1, correctCount + wrongCount)) * 100);
 
-  // 5. Build ID
-  const cleanStudent = (user.uid || "student").replace(/[^a-zA-Z0-9_-]/g, "");
-  const cleanExam = (exam.id || "exam").replace(/[^a-zA-Z0-9_-]/g, "");
-  const suffix = attemptNum === 1 ? "" : `_att${attemptNum}`;
-  const docId = `${cleanStudent}_${cleanExam}${suffix}`;
+  // Elapsed wall-clock time is authoritative when both timestamps are known; the
+  // per-question tally (client-measured) is kept for question-level analysis.
+  const startedAt = options.timing?.startedAt || new Date().toISOString();
+  const submittedAt = options.timing?.submittedAt || new Date().toISOString();
+  const elapsed = Math.round((Date.parse(submittedAt) - Date.parse(startedAt)) / 1000);
+  const timeSpentSeconds = options.timing?.startedAt && options.timing?.submittedAt && Number.isFinite(elapsed) && elapsed >= 0
+    ? elapsed
+    : totalTimeSpentSeconds;
+
+  const docId = options.attemptId || buildAttemptId(user.uid, exam.id, attemptNum);
 
   const mostTimeSpentQuestion = maxTimeQuestionObj && maxTimeSecs > 0 ? maxTimeQuestionObj : undefined;
-  const mostTimeSpentTopic = mostTimeSpentQuestion?.topic || (exam.subject || "General");
+  const mostTimeSpentTopic = mostTimeSpentQuestion?.topic || exam.subject || "General";
+  const anyUser = user as any;
+  const anyExam = exam as any;
+  const grade = normalizeGrade(user.grade || exam.grade) || "";
 
   const attempt: ExamAttempt = {
     id: docId,
     examId: exam.id,
     studentId: user.uid,
-    studentName: user.name,
-    studentEmail: user.email,
+    studentName: user.name || "Student",
+    studentEmail: user.email || "",
     status: "submitted",
     attemptNumber: attemptNum,
     maxAttempts: exam.maxAttempts || 1,
-    answers,
-    markedForReview: [],
-    revisitedQuestions: [],
-    timeSpentPerQuestion,
+    answers: safeAnswers,
+    markedForReview: options.markedForReview || [],
+    revisitedQuestions: options.revisitedQuestions || [],
+    timeSpentPerQuestion: safeTimes,
+    totalTimeSpentSeconds: timeSpentSeconds,
     score: obtainedMarks,
     percentage,
     passed,
-    startedAt: new Date().toISOString(),
-    submittedAt: new Date().toISOString(),
-    // Snapshot exact question list into attempt
-    questions: questionsSnapshot as any,
+    startedAt,
+    submittedAt,
   };
 
   const report: Report = {
     id: docId,
+    attemptId: docId,
     examId: exam.id,
-    examTitle: exam.title,
+    examTitle: exam.title || "Assessment",
     subject: exam.subject || "",
-    schoolId: (user as any).schoolId || (exam as any).schoolId || "",
-    schoolName: (user as any).schoolName || "",
-    teacherId: (exam as any).teacherId || (exam as any).createdBy || "",
+    schoolId: anyUser.schoolId || anyExam.schoolId || "",
+    schoolName: anyUser.schoolName || "",
+    teacherId: anyExam.teacherId || exam.createdBy || "",
     studentId: user.uid,
-    studentName: user.name,
-    studentEmail: user.email,
+    studentName: user.name || "Student",
+    studentEmail: user.email || "",
     attemptNumber: attemptNum,
     maxAttempts: exam.maxAttempts || 1,
-    board: user.board || "CBSE",
-    grade: user.grade || "10",
-    section: user.section || "A",
-    stream: user.stream || "Science",
+    board: user.board || exam.board || "",
+    grade,
+    section: user.section || exam.section || "",
+    stream: user.stream || exam.stream || "",
     totalMarks: totalPossibleMarks,
     obtainedMarks,
+    negativeMarksApplied: round2(negativeTotal),
+    negativeMarkingEnabled: negativeMarkingOn,
     percentage,
     passed,
     totalQuestions,
     correctAnswers: correctCount,
     incorrectAnswers: wrongCount,
     unattempted: unansweredCount,
-    timeSpentSeconds: totalTimeSpentSeconds,
+    attemptedQuestions: correctCount + wrongCount,
+    timeSpentSeconds,
     accuracy,
     detailedAnalysis,
     mostTimeSpentQuestion,
     mostTimeSpentTopic,
-    createdAt: new Date().toISOString(),
-  };
+    startedAt,
+    submittedAt,
+    createdAt: submittedAt,
+  } as Report;
 
-  // 6. VALIDATE REPORT INTEGRITY BEFORE RETURNING
   if (
-    isNaN(percentage) ||
-    !isFinite(percentage) ||
+    !Number.isFinite(percentage) ||
     percentage < 0 ||
     percentage > 100 ||
     obtainedMarks > totalPossibleMarks ||
@@ -212,19 +280,22 @@ export function calculateExamReport(
     });
   }
 
-  console.log(`[ReportEngine] Calculated Report ${docId}:`, {
-    totalQuestions,
-    correctCount,
-    wrongCount,
-    unansweredCount,
-    obtainedMarks,
-    totalPossibleMarks,
-    percentage,
-  });
+  // Firestore rejects `undefined` field values (the web SDK throws on setDoc). Remove them so
+  // a report can always be persisted, e.g. when no per-question time was recorded.
+  return { attempt: stripUndefined(attempt), report: stripUndefined(report), integrityValid: true };
+}
 
-  return {
-    attempt,
-    report,
-    integrityValid: true,
-  };
+/** Recursively removes keys whose value is undefined (arrays and plain objects only). */
+export function stripUndefined<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((v) => stripUndefined(v)) as unknown as T;
+  }
+  if (value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) out[k] = stripUndefined(v);
+    }
+    return out as T;
+  }
+  return value;
 }

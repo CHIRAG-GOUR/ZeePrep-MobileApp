@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { Exam, Question, ExamAttempt } from "../types";
+import { remainingSecondsFor, type ExamSessionState } from "../services/exam-session";
 
 interface ExamEngineState {
   currentExam: Exam | null;
@@ -12,9 +13,15 @@ interface ExamEngineState {
   remainingSeconds: number;
   isExamActive: boolean;
   isSubmitting: boolean;
+  /** Server attempt id (examAttempts/{attemptId}); null for legacy local-only sessions. */
+  attemptId: string | null;
+  /** Authoritative server deadline (ISO) and the measured server-client clock offset. */
+  deadlineAt: string | null;
+  clockOffsetMs: number;
 
   // Actions
   startExam: (exam: Exam, questions: Question[], attempt?: ExamAttempt) => void;
+  startSession: (exam: Exam, session: ExamSessionState) => void;
   selectAnswer: (questionId: string, answer: string | number) => void;
   clearAnswer: (questionId: string) => void;
   toggleMarkForReview: (questionId: string) => void;
@@ -23,7 +30,6 @@ interface ExamEngineState {
   goToQuestion: (index: number) => void;
   tickTimer: () => void;
   recordQuestionTime: (questionId: string, seconds: number) => void;
-  submitExam: () => Promise<ExamAttempt | null>;
   resetExamEngine: () => void;
 }
 
@@ -38,6 +44,27 @@ export const useExamStore = create<ExamEngineState>((set, get) => ({
   remainingSeconds: 0,
   isExamActive: false,
   isSubmitting: false,
+  attemptId: null,
+  deadlineAt: null,
+  clockOffsetMs: 0,
+
+  startSession: (exam, session) => {
+    set({
+      currentExam: exam,
+      questions: session.questions,
+      currentQuestionIndex: 0,
+      answers: session.answers || {},
+      markedForReview: session.markedForReview || [],
+      revisitedQuestions: session.revisitedQuestions || [],
+      timeSpentPerQuestion: session.timeSpentPerQuestion || {},
+      remainingSeconds: remainingSecondsFor(session),
+      isExamActive: true,
+      isSubmitting: false,
+      attemptId: session.attemptId,
+      deadlineAt: session.deadlineAt,
+      clockOffsetMs: session.clockOffsetMs,
+    });
+  },
 
   startExam: (exam, questions, attempt) => {
     const rawMins = exam?.durationMinutes;
@@ -139,7 +166,7 @@ export const useExamStore = create<ExamEngineState>((set, get) => ({
   },
 
   tickTimer: () => {
-    const { remainingSeconds, isExamActive, questions, currentQuestionIndex } = get();
+    const { remainingSeconds, isExamActive, questions, currentQuestionIndex, deadlineAt, clockOffsetMs } = get();
     if (!isExamActive) return;
 
     // Track 1 second for active question
@@ -148,35 +175,15 @@ export const useExamStore = create<ExamEngineState>((set, get) => ({
       get().recordQuestionTime(currentQId, 1);
     }
 
-    if (isNaN(remainingSeconds) || remainingSeconds <= 1) {
+    // Server sessions derive the remaining time from the deadline, so the timer cannot drift
+    // or reset when the app is backgrounded, killed or the interval is throttled.
+    if (deadlineAt) {
+      set({ remainingSeconds: remainingSecondsFor({ deadlineAt, clockOffsetMs }) });
+    } else if (isNaN(remainingSeconds) || remainingSeconds <= 1) {
       set({ remainingSeconds: 0 });
     } else {
       set({ remainingSeconds: remainingSeconds - 1 });
     }
-  },
-
-  submitExam: async () => {
-    set({ isSubmitting: true });
-    const { currentExam, answers, markedForReview, revisitedQuestions, timeSpentPerQuestion } = get();
-    if (!currentExam) return null;
-
-    // Simulated Attempt Submission Object
-    const attempt: ExamAttempt = {
-      id: `attempt_${currentExam.id}_${Date.now()}`,
-      examId: currentExam.id,
-      studentId: "student_uid",
-      studentName: "Student",
-      studentEmail: "student@zeeprep.com",
-      status: "submitted",
-      answers,
-      markedForReview,
-      revisitedQuestions,
-      timeSpentPerQuestion,
-      submittedAt: new Date().toISOString(),
-    };
-
-    set({ isExamActive: false, isSubmitting: false });
-    return attempt;
   },
 
   resetExamEngine: () => {
@@ -191,6 +198,9 @@ export const useExamStore = create<ExamEngineState>((set, get) => ({
       remainingSeconds: 0,
       isExamActive: false,
       isSubmitting: false,
+      attemptId: null,
+      deadlineAt: null,
+      clockOffsetMs: 0,
     });
   },
 }));

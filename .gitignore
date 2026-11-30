@@ -43,3 +43,7 @@ Thumbs.db
 
 expo-env.d.ts
 # @end expo-cli
+# Emulator logs
+firestore-debug.log
+firebase-debug.log
+ui-debug.log

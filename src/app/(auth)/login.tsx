@@ -15,7 +15,7 @@ import {
   Pressable,
 } from "react-native";
 import { useRouter } from "expo-router";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { auth } from "../../lib/firebase";
 import { getUserByLoginId, getUserProfile } from "../../services/firestore";
 import { useAuthStore } from "../../stores/auth-store";
@@ -180,15 +180,27 @@ export default function LoginScreen() {
 
       if (cred.user) {
         const userProf = await getUserProfile(cred.user.uid);
-        if (userProf) {
-          setUser(userProf);
-          if (userProf.role === "superadmin" || userProf.role === "admin") {
-            router.replace("/(superadmin)" as any);
-          } else if (userProf.role === "teacher") {
-            router.replace("/(teacher)" as any);
-          } else {
-            router.replace("/(tabs)" as any);
-          }
+        if (!userProf) {
+          await signOut(auth).catch(() => {});
+          setErrorMessage("No ZeePrep profile exists for this account. Please contact your school administrator.");
+          setLoading(false);
+          return;
+        }
+        if (userProf.status && userProf.status !== "active") {
+          await signOut(auth).catch(() => {});
+          setErrorMessage(
+            userProf.status === "pending"
+              ? "Your account is awaiting administrator approval."
+              : "Your account is disabled. Please contact your school administrator."
+          );
+          setLoading(false);
+          return;
+        }
+        setUser(userProf);
+        if (userProf.role === "superadmin" || userProf.role === "admin") {
+          router.replace("/(superadmin)" as any);
+        } else if (userProf.role === "teacher") {
+          router.replace("/(teacher)" as any);
         } else {
           router.replace("/(tabs)" as any);
         }
