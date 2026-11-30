@@ -33,6 +33,7 @@ const { startExamAttempt, submitExamAttempt, forceSubmitExamAttempt } = require(
 const { resolveLoginIdentifier } = require("./lib/login-id");
 const { runBackfill } = require("./lib/backfill");
 const { activateVerifiedTeacher } = require("./lib/teacher-activation");
+const { handleProvision } = require("./lib/provision");
 
 const db = admin.firestore();
 const REGION = "us-central1";
@@ -291,10 +292,38 @@ exports.forceSubmitExamAttempt = functions
     return forceSubmitExamAttempt(data, caller);
   });
 
+// A teacher registered and is waiting for approval: email every active superadmin
+// (looked up by role, so no addresses are hard-coded).
+exports.onTeacherRegistered = functions
+  .region(REGION)
+  .firestore.document("users/{uid}")
+  .onCreate(async (snap) => {
+    const u = snap.data() || {};
+    if (u.role !== "teacher" || u.status !== "pending" || u.approvalStatus === "pending_verification") return;
+    const admins = await db.collection("users").where("role", "==", "superadmin").where("status", "==", "active").get();
+    const to = admins.docs.map((d) => d.get("email")).filter(Boolean);
+    if (to.length === 0) return;
+    const esc = (v) => String(v || "").replace(/[<>&"]/g, "");
+    await db.collection("mail").add({
+      to,
+      message: {
+        subject: "ZeePrep – Teacher approval request",
+        html: `<p>${esc(u.name)} (${esc(u.email)}) registered as a teacher for grade ${esc(u.grade)} ${esc(u.subject)} and is waiting for approval in the Super Admin portal.</p>`,
+      },
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  });
+
 // Trusted-domain teacher activation after email verification (website sign-up flow).
 exports.activateVerifiedTeacher = functions.region(REGION).https.onCall(async (data, context) => {
   return activateVerifiedTeacher(context);
 });
+
+// Account provisioning (Admin SDK), guarded by the PROVISION_TOKEN secret.
+exports.provisionAccounts = functions
+  .region(REGION)
+  .runWith({ secrets: ["PROVISION_TOKEN"], timeoutSeconds: 120 })
+  .https.onRequest(handleProvision);
 
 // Superadmin migrations (see functions/lib/backfill.js and DEPLOYMENT.md).
 exports.adminBackfill = functions

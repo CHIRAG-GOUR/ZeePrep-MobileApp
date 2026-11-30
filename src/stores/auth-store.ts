@@ -54,15 +54,9 @@ async function deleteItem(key: string): Promise<void> {
   }
 }
 
+/** Superadmin status comes only from the role stored in users/{uid} (set by an admin). */
 export function isSuperAdminUser(user: User | null): boolean {
-  if (!user) return false;
-  if (user.role === "superadmin") return true;
-  const email = (user.email || "").toLowerCase();
-  return (
-    email === "pa1@skillizee.io" ||
-    email === "tech@skillizee.io" ||
-    email === "superadmin@zeeprep.com"
-  );
+  return user?.role === "superadmin";
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({

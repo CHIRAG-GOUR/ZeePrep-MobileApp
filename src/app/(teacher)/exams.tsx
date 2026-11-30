@@ -19,7 +19,7 @@ import { AppHeader } from "../../components/AppHeader";
 export default function TeacherExamsScreen() {
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
-  const isSuperAdmin = user?.role === "superadmin" || user?.role === "admin" || user?.email === "pa1@skillizee.io";
+  const isSuperAdmin = user?.role === "superadmin" || user?.role === "admin";
 
   const [exams, setExams] = useState<Exam[]>([]);
   const [loading, setLoading] = useState(true);

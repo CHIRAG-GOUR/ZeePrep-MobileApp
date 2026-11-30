@@ -20,7 +20,7 @@ import { AppHeader } from "../../components/AppHeader";
 export default function TeacherReportsScreen() {
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
-  const isSuperAdmin = user?.role === "superadmin" || user?.role === "admin" || user?.email === "pa1@skillizee.io";
+  const isSuperAdmin = user?.role === "superadmin" || user?.role === "admin";
 
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);

@@ -217,9 +217,24 @@ describe("leaderboard, counters, mail", () => {
     await assertFails(setDoc(doc(as(STUDENT), "rateLimits", "x"), { count: 0 }));
   });
 
-  it("only lets non-admins queue mail to the superadmin inbox", async () => {
-    await assertSucceeds(setDoc(doc(as(STUDENT), "mail", "m1"), { to: ["pa1@skillizee.io", "tech@skillizee.io"], message: { subject: "s" } }));
+  it("only lets admins queue mail", async () => {
     await assertFails(setDoc(doc(as(STUDENT), "mail", "m2"), { to: ["victim@example.com"], message: { subject: "spam" } }));
     await assertSucceeds(setDoc(doc(as(ADMIN), "mail", "m3"), { to: ["anyone@example.com"], message: { subject: "invite" } }));
+  });
+});
+
+describe("no email allowlists", () => {
+  it("gives no privileges to an account just because of its email", async () => {
+    const formerAllowlisted = as("someone", "admin-lookalike@school.test");
+    await assertFails(getDocs(collection(formerAllowlisted, "reports")));
+    await assertFails(setDoc(doc(formerAllowlisted, "users", "someone"), { role: "superadmin", status: "active", email: "admin-lookalike@school.test" }));
+  });
+
+  it("treats a profile with role superadmin as superadmin", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "users", "sa_1"), { uid: "sa_1", role: "superadmin", status: "active", email: "sa@school.test" });
+    });
+    await assertSucceeds(getDocs(collection(as("sa_1", "sa@school.test"), "reports")));
+    await assertSucceeds(updateDoc(doc(as("sa_1", "sa@school.test"), "users", STUDENT), { role: "admin" }));
   });
 });

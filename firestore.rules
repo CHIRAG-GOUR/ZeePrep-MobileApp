@@ -27,9 +27,9 @@ service cloud.firestore {
     function isActive() { return hasProfile() && me().get('status', 'active') == 'active'; }
     function myEmail() { return signedIn() ? request.auth.token.get('email', '') : ''; }
 
-    // Seed superadmins are recognised by their (already registered) sign-in email.
-    function isBootstrapSuperadmin() { return signedIn() && myEmail() in ['pa1@skillizee.io', 'tech@skillizee.io']; }
-    function isSuperadmin() { return isBootstrapSuperadmin() || (isActive() && myRole() == 'superadmin'); }
+    // No email allowlists: superadmins are users whose profile role is "superadmin"
+    // (created with scripts/provision-accounts.mjs or by another superadmin).
+    function isSuperadmin() { return isActive() && myRole() == 'superadmin'; }
     function isAdmin() { return isSuperadmin() || (isActive() && myRole() == 'admin'); }
     function isTeacher() { return isActive() && myRole() == 'teacher'; }
     function isStaff() { return isAdmin() || isTeacher(); }
@@ -72,7 +72,6 @@ service cloud.firestore {
                 status == 'pending'
                 || (status == 'active' && isTrustedTeacherEmail() && request.auth.token.get('email_verified', false) == true)
              ))
-          || (role == 'superadmin' && isBootstrapSuperadmin())
         );
     }
 
@@ -275,10 +274,10 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // Outbound email queue processed by the onMailCreated Cloud Function.
+    // Outbound email queue processed by the onMailCreated Cloud Function. Teacher-approval
+    // emails to superadmins are queued server-side by onTeacherRegistered.
     match /mail/{mailId} {
-      allow create: if isAdmin()
-        || (signedIn() && request.resource.data.to == ['pa1@skillizee.io', 'tech@skillizee.io']);
+      allow create: if isAdmin();
       allow read, update, delete: if isAdmin();
     }
 

@@ -67,7 +67,7 @@
     "lint": "tsc --noEmit",
     "test": "vitest run",
     "test:unit": "vitest run",
-    "test:emulator": "firebase emulators:exec --only firestore --project demo-zeeprep \"vitest run --config vitest.emulator.config.mts\"",
+    "test:emulator": "firebase emulators:exec --only firestore,auth --project demo-zeeprep \"vitest run --config vitest.emulator.config.mts\"",
     "build:functions": "node functions/scripts/build-shared.mjs",
     "test:load": "firebase emulators:exec --only firestore --project demo-zeeprep \"node tests/load/exam-load.mjs\"",
     "test:e2e:web": "firebase emulators:exec --only auth,firestore,functions --project demo-zeeprep \"node tests/e2e/web-exam.e2e.mjs\""

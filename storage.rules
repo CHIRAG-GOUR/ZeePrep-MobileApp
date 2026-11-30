@@ -7,10 +7,9 @@ service firebase.storage {
     function signedIn() { return request.auth != null; }
     function profile() { return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data; }
     function isStaff() {
-      return signedIn() && (
-        request.auth.token.get('email', '') in ['pa1@skillizee.io', 'tech@skillizee.io'] ||
-        (profile().get('status', 'active') == 'active' && profile().get('role', 'student') in ['teacher', 'admin', 'superadmin'])
-      );
+      return signedIn()
+        && profile().get('status', 'active') == 'active'
+        && profile().get('role', 'student') in ['teacher', 'admin', 'superadmin'];
     }
     function underMb(mb) { return request.resource.size < mb * 1024 * 1024; }
 

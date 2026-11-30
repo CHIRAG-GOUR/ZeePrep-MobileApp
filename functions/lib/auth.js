@@ -9,7 +9,6 @@ const functions = require("firebase-functions/v1");
 const admin = require("firebase-admin");
 const { Timestamp } = require("firebase-admin/firestore");
 
-const SUPERADMIN_EMAILS = new Set(["pa1@skillizee.io", "tech@skillizee.io"]);
 const STAFF_ROLES = new Set(["teacher", "admin", "superadmin"]);
 const ADMIN_ROLES = new Set(["admin", "superadmin"]);
 
@@ -17,13 +16,12 @@ function db() {
   return admin.firestore();
 }
 
-/** Loads the caller's profile and derives an effective role. */
+/** Loads the caller's profile; the role comes only from users/{uid}.role. */
 async function loadCaller(uid, email) {
   const snap = await db().collection("users").doc(uid).get();
   const profile = snap.exists ? { uid, ...snap.data() } : null;
-  let role = profile && typeof profile.role === "string" ? profile.role : null;
+  const role = profile && typeof profile.role === "string" ? profile.role : null;
   const normalizedEmail = String(email || (profile && profile.email) || "").toLowerCase().trim();
-  if (SUPERADMIN_EMAILS.has(normalizedEmail)) role = "superadmin";
   const status = profile ? profile.status || "active" : null;
   return { uid, email: normalizedEmail, role, status, profile };
 }
@@ -34,10 +32,10 @@ async function requireCallableAuth(context, allowedRoles) {
     throw new functions.https.HttpsError("unauthenticated", "Sign in to continue.");
   }
   const caller = await loadCaller(context.auth.uid, context.auth.token && context.auth.token.email);
-  if (!caller.profile && caller.role !== "superadmin") {
+  if (!caller.profile) {
     throw new functions.https.HttpsError("permission-denied", "No ZeePrep profile exists for this account.");
   }
-  if (caller.status && caller.status !== "active" && caller.role !== "superadmin") {
+  if (caller.status && caller.status !== "active") {
     throw new functions.https.HttpsError("permission-denied", "This account is not active.");
   }
   if (allowedRoles && !allowedRoles.has(caller.role)) {
@@ -62,7 +60,7 @@ async function requireHttpAuth(req, res, allowedRoles) {
     return null;
   }
   const caller = await loadCaller(decoded.uid, decoded.email);
-  if (caller.status && caller.status !== "active" && caller.role !== "superadmin") {
+  if (caller.status && caller.status !== "active") {
     res.status(403).json({ error: "Account is not active" });
     return null;
   }
@@ -132,7 +130,6 @@ async function consumeRateLimit(key, maxPerWindow, windowSeconds, shards = 1) {
 module.exports = {
   ADMIN_ROLES,
   STAFF_ROLES,
-  SUPERADMIN_EMAILS,
   applyCors,
   consumeRateLimit,
   loadCaller,

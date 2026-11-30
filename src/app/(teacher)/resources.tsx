@@ -66,7 +66,7 @@ const { width: screenWidth } = Dimensions.get("window");
 export default function TeacherResourcesScreen() {
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
-  const isSuperAdmin = user?.role === "superadmin" || user?.role === "admin" || user?.email === "pa1@skillizee.io";
+  const isSuperAdmin = user?.role === "superadmin" || user?.role === "admin";
 
   const [resources, setResources] = useState<NormalizedResource[]>([]);
   const [loading, setLoading] = useState(true);

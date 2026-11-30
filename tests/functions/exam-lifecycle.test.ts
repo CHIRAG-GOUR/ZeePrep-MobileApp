@@ -324,3 +324,36 @@ describe("consumeRateLimit", () => {
     expect(results.every(Boolean)).toBe(true);
   });
 });
+
+describe("provisionAccounts", () => {
+  const { handleProvision } = require("../../functions/lib/provision.js");
+  const TOKEN = "t".repeat(40);
+  function call(body: unknown, auth = `Bearer ${TOKEN}`) {
+    process.env.PROVISION_TOKEN = TOKEN;
+    return new Promise<{ status: number; json: any }>((resolve) => {
+      const res = { statusCode: 200, status(c: number) { this.statusCode = c; return this; }, json(j: any) { resolve({ status: this.statusCode, json: j }); } };
+      handleProvision({ method: "POST", body, get: (h: string) => (h === "Authorization" ? auth : "") }, res);
+    });
+  }
+  const acct = { email: "sa.test@zeeprep.test", password: "Str0ng-Pass-123", name: "Super Admin", role: "superadmin", loginId: "ZP-SUP-0001" };
+
+  it("rejects calls without the token", async () => {
+    const r = await call({ accounts: [acct] }, "Bearer wrong");
+    expect(r.status).toBe(401);
+  });
+
+  it("validates accounts", async () => {
+    const r = await call({ accounts: [{ ...acct, role: "god" }] });
+    expect(r.status).toBe(400);
+  });
+
+  it.skipIf(!process.env.FIREBASE_AUTH_EMULATOR_HOST)("creates the auth user, profile role and login id; re-running updates", async () => {
+    const r1 = await call({ accounts: [acct] });
+    expect(r1.json.results[0].action).toBe("created");
+    const uid = r1.json.results[0].uid;
+    expect((await db.collection("users").doc(uid).get()).get("role")).toBe("superadmin");
+    expect((await db.collection("loginIds").doc("ZP-SUP-0001").get()).get("uid")).toBe(uid);
+    const r2 = await call({ accounts: [{ ...acct, password: "An0ther-Pass-456" }] });
+    expect(r2.json.results[0]).toMatchObject({ action: "updated", uid });
+  });
+});

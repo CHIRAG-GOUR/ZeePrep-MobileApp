@@ -261,7 +261,7 @@ export function canUserAccessResource(resource: NormalizedResource, user: User |
 
   // Teacher permissions: ONLY the author faculty who uploaded can see their own resources
   if (user.role === "teacher") {
-    if (resource.uploadedBy === user.uid || (user.email && user.email === "pa1@skillizee.io")) {
+    if (resource.uploadedBy === user.uid) {
       return { allowed: true };
     }
     return { allowed: false, reason: "Resources are restricted to the author faculty and enrolled class students." };
