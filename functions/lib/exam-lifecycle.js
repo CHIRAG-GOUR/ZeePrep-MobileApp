@@ -345,6 +345,23 @@ async function startExamAttempt(data, caller, nowMs = Date.now()) {
   });
 }
 
+/** Teachers may end attempts for exams they own or grades they are assigned; admins always. */
+function staffCanSupervise(caller, attempt) {
+  if (caller.role === "admin" || caller.role === "superadmin") return true;
+  if (caller.role !== "teacher") return false;
+  if (attempt.teacherId && attempt.teacherId === caller.uid) return true;
+  const p = caller.profile || {};
+  const grades = [p.grade, ...(Array.isArray(p.classIds) ? p.classIds : []), ...(Array.isArray(p.assignedGrades) ? p.assignedGrades : [])]
+    .filter(Boolean)
+    .map(String);
+  return Boolean(attempt.grade) && grades.includes(String(attempt.grade));
+}
+
+/** forceSubmitExamAttempt({ attemptId, reason }) — staff ends an in-progress attempt. */
+async function forceSubmitExamAttempt(data, caller, nowMs = Date.now()) {
+  return submitExamAttempt(data, caller, nowMs, { staffForce: true });
+}
+
 function leaderboardUpdate(prev, report, profile) {
   const p = prev || {};
   const totalAssessments = Number(p.totalAssessments || 0) + 1;
@@ -368,7 +385,9 @@ function leaderboardUpdate(prev, report, profile) {
     accuracy: attempted > 0 ? Math.round((correct / attempted) * 100) : 0,
     totalMarksObtained: Math.round((Number(p.totalMarksObtained || 0) + report.obtainedMarks) * 100) / 100,
     totalMarksPossible: Math.round((Number(p.totalMarksPossible || 0) + report.totalMarks) * 100) / 100,
-    xpPoints: Number(p.xpPoints || 0) + report.correctAnswers * 10 + (report.passed ? 50 : 0),
+    totalTimeSeconds: Number(p.totalTimeSeconds || 0) + (Number(report.timeSpentSeconds) || 0),
+    // Same formula the mobile leaderboard used: best percentage x10 + 50 per assessment.
+    xpPoints: Math.max(Number(p.bestPercentage || 0), report.percentage) * 10 + totalAssessments * 50,
     latestExamTitle: report.examTitle,
     subject: report.subject || "",
     lastActiveDate: report.submittedAt,
@@ -380,7 +399,9 @@ function leaderboardUpdate(prev, report, profile) {
  * submitExamAttempt({ attemptId, answers, markedForReview, revisitedQuestions,
  *                     timeSpentPerQuestion, disqualified, disqualificationReason })
  */
-async function submitExamAttempt(data, caller, nowMs = Date.now()) {
+async function submitExamAttempt(data, caller, nowMs = Date.now(), options = {}) {
+  // options.staffForce: a teacher/admin ends a student's attempt; graded on the last autosave.
+  const staffForce = Boolean(options.staffForce);
   const attemptId = String((data && data.attemptId) || "").trim();
   if (!attemptId || attemptId.length > 300 || attemptId.includes("/")) {
     throw new HttpsError("invalid-argument", "A valid attemptId is required.");
@@ -393,9 +414,14 @@ async function submitExamAttempt(data, caller, nowMs = Date.now()) {
     const attemptSnap = await tx.get(attemptRef);
     if (!attemptSnap.exists) throw new HttpsError("not-found", "Attempt not found.");
     const attempt = attemptSnap.data();
-    if (attempt.studentId !== caller.uid) {
+    if (staffForce) {
+      if (!staffCanSupervise(caller, attempt)) {
+        throw new HttpsError("permission-denied", "You do not supervise this student's exam.");
+      }
+    } else if (attempt.studentId !== caller.uid) {
       throw new HttpsError("permission-denied", "This attempt belongs to another user.");
     }
+    const studentUid = attempt.studentId;
     if (attempt.status === "submitted" || attempt.status === "processed") {
       return { reportId: attemptId, alreadySubmitted: true };
     }
@@ -405,9 +431,9 @@ async function submitExamAttempt(data, caller, nowMs = Date.now()) {
     if (questions.length === 0) {
       throw new HttpsError("failed-precondition", "The question snapshot for this attempt is missing.");
     }
-    const counterRef = db().collection("examAttemptCounters").doc(`${caller.uid}_${attempt.examId}`.replace(/[^a-zA-Z0-9_-]/g, ""));
+    const counterRef = db().collection("examAttemptCounters").doc(`${studentUid}_${attempt.examId}`.replace(/[^a-zA-Z0-9_-]/g, ""));
     const counterSnap = await tx.get(counterRef);
-    const leaderboardRef = db().collection("leaderboard").doc(caller.uid);
+    const leaderboardRef = db().collection("leaderboard").doc(studentUid);
     const leaderboardSnap = await tx.get(leaderboardRef);
 
     const allowedIds = questions.map((q) => q.id);
@@ -415,8 +441,8 @@ async function submitExamAttempt(data, caller, nowMs = Date.now()) {
     const late = Number.isFinite(deadlineMs) && nowMs > deadlineMs + SUBMIT_GRACE_MS;
 
     // Late submissions are graded on the last autosaved state only.
-    const source = late ? attempt : data || {};
-    const disqualified = Boolean(data && data.disqualified);
+    const source = late || staffForce ? attempt : data || {};
+    const disqualified = !staffForce && Boolean(data && data.disqualified);
     const answers = disqualified ? {} : sanitizeAnswers(source.answers ?? attempt.answers, allowedIds);
     const times = sanitizeTimes(source.timeSpentPerQuestion ?? attempt.timeSpentPerQuestion, allowedIds);
     const marked = sanitizeIdList(source.markedForReview ?? attempt.markedForReview, allowedIds);
@@ -424,9 +450,9 @@ async function submitExamAttempt(data, caller, nowMs = Date.now()) {
 
     const settings = attempt.examSettings || (snapDoc.get("examSettings") || {});
     const examForScoring = { ...settings, id: attempt.examId };
-    const profile = caller.profile || {};
+    const profile = staffForce ? {} : caller.profile || {};
     const userForScoring = {
-      uid: caller.uid,
+      uid: studentUid,
       name: attempt.studentName || profile.name || "Student",
       email: attempt.studentEmail || profile.email || "",
       role: "student",
@@ -459,6 +485,10 @@ async function submitExamAttempt(data, caller, nowMs = Date.now()) {
       report.disqualified = true;
       report.disqualificationReason = String((data && data.disqualificationReason) || "Proctoring violation").slice(0, 300);
       report.passed = false;
+    }
+    if (staffForce) {
+      report.terminatedBy = caller.uid;
+      report.terminationReason = String((data && data.reason) || "Ended by supervising teacher").slice(0, 300);
     }
     report.submittedLate = late;
     report.receivedAt = new Date(nowMs).toISOString();
@@ -499,7 +529,7 @@ async function submitExamAttempt(data, caller, nowMs = Date.now()) {
     tx.set(
       counterRef,
       {
-        studentId: caller.uid,
+        studentId: studentUid,
         examId: attempt.examId,
         activeAttemptId: null,
         submittedCount: prevSubmitted + 1,
@@ -520,4 +550,6 @@ module.exports = {
   sanitizeQuestionForStudent,
   startExamAttempt,
   submitExamAttempt,
+  forceSubmitExamAttempt,
+  staffCanSupervise,
 };

@@ -22,13 +22,16 @@ if (!admin.apps.length) {
 
 const {
   ADMIN_ROLES,
+  STAFF_ROLES,
   applyCors,
   consumeRateLimit,
   requireCallableAuth,
   requireHttpAuth,
 } = require("./lib/auth");
-const { startExamAttempt, submitExamAttempt } = require("./lib/exam-lifecycle");
+const { startExamAttempt, submitExamAttempt, forceSubmitExamAttempt } = require("./lib/exam-lifecycle");
 const { resolveLoginIdentifier } = require("./lib/login-id");
+const { runBackfill } = require("./lib/backfill");
+const { activateVerifiedTeacher } = require("./lib/teacher-activation");
 
 const db = admin.firestore();
 const REGION = "us-central1";
@@ -277,6 +280,28 @@ exports.submitExamAttempt = functions
   .https.onCall(async (data, context) => {
     const caller = await requireCallableAuth(context, null);
     return submitExamAttempt(data, caller);
+  });
+
+exports.forceSubmitExamAttempt = functions
+  .region(REGION)
+  .runWith({ memory: "512MB", timeoutSeconds: 60 })
+  .https.onCall(async (data, context) => {
+    const caller = await requireCallableAuth(context, STAFF_ROLES);
+    return forceSubmitExamAttempt(data, caller);
+  });
+
+// Trusted-domain teacher activation after email verification (website sign-up flow).
+exports.activateVerifiedTeacher = functions.region(REGION).https.onCall(async (data, context) => {
+  return activateVerifiedTeacher(context);
+});
+
+// Superadmin migrations (see functions/lib/backfill.js and DEPLOYMENT.md).
+exports.adminBackfill = functions
+  .region(REGION)
+  .runWith({ memory: "1GB", timeoutSeconds: 540 })
+  .https.onCall(async (data, context) => {
+    const caller = await requireCallableAuth(context, null);
+    return runBackfill(data, caller);
   });
 
 // ═══════════════════════════════════════════════════════════════════════

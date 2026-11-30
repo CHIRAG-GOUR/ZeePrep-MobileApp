@@ -225,3 +225,89 @@ describe("submitExamAttempt", () => {
     await expect(lifecycle.submitExamAttempt({ attemptId, answers: {} }, student("s2"))).rejects.toMatchObject({ code: "permission-denied" });
   });
 });
+
+describe("forceSubmitExamAttempt (staff)", () => {
+  const teacher = (uid: string, grade: string) => ({
+    uid, email: `${uid}@x.test`, role: "teacher", status: "active",
+    profile: { uid, role: "teacher", status: "active", grade, classIds: [grade] },
+  });
+
+  it("lets the supervising teacher end an attempt, grading the last autosave", async () => {
+    await seedExam("e1");
+    const { attemptId } = await lifecycle.startExamAttempt({ examId: "e1" }, student("s1"));
+    await db.collection("examAttempts").doc(attemptId).update({ answers: { e1_q1: "2" } });
+    await lifecycle.forceSubmitExamAttempt({ attemptId, reason: "Left the hall" }, teacher("teacher_x", "10"));
+    const report = (await db.collection("reports").doc(attemptId).get()).data();
+    expect(report.studentId).toBe("s1");
+    expect(report.correctAnswers).toBe(1);
+    expect(report.terminatedBy).toBe("teacher_x");
+    expect(report.terminationReason).toBe("Left the hall");
+    const lb = (await db.collection("leaderboard").doc("s1").get()).data();
+    expect(lb.totalAssessments).toBe(1);
+    expect((await db.collection("leaderboard").doc("teacher_x").get()).exists).toBe(false);
+  });
+
+  it("refuses teachers outside the exam's grade and ownership", async () => {
+    await seedExam("e1");
+    const { attemptId } = await lifecycle.startExamAttempt({ examId: "e1" }, student("s1"));
+    await expect(lifecycle.forceSubmitExamAttempt({ attemptId }, teacher("teacher_7", "7"))).rejects.toMatchObject({ code: "permission-denied" });
+  });
+});
+
+describe("adminBackfill", () => {
+  const backfill = require("../../functions/lib/backfill.js");
+  const superadmin = { uid: "sa", role: "superadmin", status: "active", profile: {} };
+
+  it("adds grade/teacherId scoping to legacy reports without touching scores", async () => {
+    await seedExam("e1");
+    await db.collection("users").doc("s9").set({ role: "student", grade: "Grade 10" });
+    await db.collection("reports").doc("legacy1").set({ studentId: "s9", examId: "e1", grade: "Grade 10", percentage: 77 });
+    let res = await backfill.runBackfill({ mode: "scopes", pageSize: 1 }, superadmin);
+    expect(res.scanned).toBe(1);
+    expect(res.nextCursor).toBe("legacy1");
+    res = await backfill.runBackfill({ mode: "scopes", pageSize: 1, cursor: res.nextCursor }, superadmin);
+    expect(res.nextCursor).toBeNull();
+    const r = (await db.collection("reports").doc("legacy1").get()).data();
+    expect(r.grade).toBe("10");
+    expect(r.teacherId).toBe("teacher_1");
+    expect(r.percentage).toBe(77);
+  });
+
+  it("rebuilds the leaderboard from reports", async () => {
+    await db.collection("reports").doc("r1").set({ studentId: "s1", studentName: "A", percentage: 40, correctAnswers: 2, incorrectAnswers: 2, grade: "10" });
+    await db.collection("reports").doc("r2").set({ studentId: "s1", studentName: "A", percentage: 80, correctAnswers: 4, incorrectAnswers: 1, grade: "10" });
+    const res = await backfill.runBackfill({ mode: "leaderboard" }, superadmin);
+    expect(res).toEqual({ reports: 2, students: 1 });
+    const lb = (await db.collection("leaderboard").doc("s1").get()).data();
+    expect(lb.totalAssessments).toBe(2);
+    expect(lb.avgPercentage).toBe(60);
+    expect(lb.bestPercentage).toBe(80);
+    expect(lb.accuracy).toBe(67);
+  });
+
+  it("is superadmin-only", async () => {
+    await expect(backfill.runBackfill({ mode: "leaderboard" }, { uid: "t", role: "teacher", profile: {} })).rejects.toMatchObject({ code: "permission-denied" });
+  });
+});
+
+describe("activateVerifiedTeacher", () => {
+  const { activateVerifiedTeacher } = require("../../functions/lib/teacher-activation.js");
+  const ctx = (uid: string, email: string, verified: boolean) => ({ auth: { uid, token: { email, email_verified: verified } } });
+
+  it("activates a verified trusted-domain teacher awaiting verification", async () => {
+    await db.collection("users").doc("t1").set({ role: "teacher", status: "pending", approvalStatus: "pending_verification" });
+    const res = await activateVerifiedTeacher(ctx("t1", "t1@ccischool.org", true));
+    expect(res.activated).toBe(true);
+    expect((await db.collection("users").doc("t1").get()).get("status")).toBe("active");
+  });
+
+  it("refuses unverified emails, untrusted domains and accounts awaiting manual approval", async () => {
+    await db.collection("users").doc("t2").set({ role: "teacher", status: "pending", approvalStatus: "pending_verification" });
+    await expect(activateVerifiedTeacher(ctx("t2", "t2@ccischool.org", false))).rejects.toMatchObject({ code: "failed-precondition" });
+    await expect(activateVerifiedTeacher(ctx("t2", "t2@gmail.com", true))).rejects.toMatchObject({ code: "permission-denied" });
+    await db.collection("users").doc("t3").set({ role: "teacher", status: "pending", approvalStatus: "pending" });
+    await expect(activateVerifiedTeacher(ctx("t3", "t3@ccischool.org", true))).rejects.toMatchObject({ code: "failed-precondition" });
+    await db.collection("users").doc("t4").set({ role: "teacher", status: "rejected", approvalStatus: "pending_verification" });
+    await expect(activateVerifiedTeacher(ctx("t4", "t4@ccischool.org", true))).rejects.toMatchObject({ code: "failed-precondition" });
+  });
+});
