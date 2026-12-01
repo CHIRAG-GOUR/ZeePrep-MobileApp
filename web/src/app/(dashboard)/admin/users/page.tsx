@@ -299,7 +299,7 @@ export default function SuperAdminUsersPage() {
         currentAdmin?.uid || "superadmin"
       );
 
-      showToast(`Invitation created for ${invEmail}! Link generated.`, "success");
+      showToast(`Invitation emailed to ${invEmail}.`, "success");
       setShowInviteModal(false);
       setInvName("");
       setInvEmail("");

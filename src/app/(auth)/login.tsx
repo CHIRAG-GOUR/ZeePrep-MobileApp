@@ -18,6 +18,7 @@ import { useRouter } from "expo-router";
 import { signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { auth } from "../../lib/firebase";
 import { getUserByLoginId, getUserProfile } from "../../services/firestore";
+import { sendPasswordReset } from "../../services/auth";
 import { useAuthStore } from "../../stores/auth-store";
 import { ZEEPREP_THEME } from "../../constants/theme";
 import {
@@ -134,6 +135,8 @@ export default function LoginScreen() {
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotSuccess, setForgotSuccess] = useState(false);
+  const [forgotSending, setForgotSending] = useState(false);
+  const [forgotError, setForgotError] = useState("");
 
   useEffect(() => {
     const showSub = Keyboard.addListener(
@@ -609,11 +612,10 @@ export default function LoginScreen() {
               Intelligent Productivity & Diagnostic Portal
             </Text>
 
-            {!isKeyboardVisible ? (
-              <View style={{ width: "100%", alignItems: "center", justifyContent: "center", alignSelf: "center", marginVertical: 6 }}>
-                <AnimatedExamIllustration isFormActive={isFormActive} />
-              </View>
-            ) : null}
+            {/* Stays visible (compact) while typing so the character's reaction can be seen. */}
+            <View style={{ width: "100%", alignItems: "center", justifyContent: "center", alignSelf: "center", marginVertical: 4 }}>
+              <AnimatedExamIllustration isFormActive={isFormActive} compact={isKeyboardVisible} />
+            </View>
           </View>
 
           {/* Form Card */}
@@ -674,11 +676,24 @@ export default function LoginScreen() {
                     keyboardType="email-address"
                   />
                 </View>
+                {forgotError ? <Text style={{ color: "#DC2626", fontSize: 13, marginTop: 8 }}>{forgotError}</Text> : null}
                 <TouchableOpacity
                   style={styles.sendResetBtn}
-                  onPress={() => setForgotSuccess(true)}
+                  disabled={forgotSending}
+                  onPress={async () => {
+                    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(forgotEmail.trim())) {
+                      setForgotError("Enter the email address you registered with.");
+                      return;
+                    }
+                    setForgotSending(true);
+                    setForgotError("");
+                    const res = await sendPasswordReset(forgotEmail);
+                    setForgotSending(false);
+                    if (res.success) setForgotSuccess(true);
+                    else setForgotError(res.message || "Could not send the reset email. Try again.");
+                  }}
                 >
-                  <Text style={styles.sendResetBtnText}>Send Reset Link</Text>
+                  <Text style={styles.sendResetBtnText}>{forgotSending ? "Sending…" : "Send Reset Link"}</Text>
                 </TouchableOpacity>
               </View>
             )}

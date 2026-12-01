@@ -1,5 +1,6 @@
-import React from "react";
-import { View, StyleSheet, useWindowDimensions, Platform } from "react-native";
+import React, { useEffect, useRef } from "react";
+import { View, StyleSheet, useWindowDimensions, Platform, Animated, Easing } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 import Svg, {
   Defs,
   LinearGradient,
@@ -11,15 +12,36 @@ import Svg, {
   G,
 } from "react-native-svg";
 
+const AnimatedG = Animated.createAnimatedComponent(G);
+
 interface AnimatedExamIllustrationProps {
   isFormActive?: boolean;
+  /** Smaller variant while the keyboard is open, so the form still fits on screen. */
+  compact?: boolean;
 }
 
-export function AnimatedExamIllustration({ isFormActive = false }: AnimatedExamIllustrationProps) {
+export function AnimatedExamIllustration({ isFormActive = false, compact = false }: AnimatedExamIllustrationProps) {
   const { width } = useWindowDimensions();
+  const reduceMotion = useReducedMotion();
+  const bob = useRef(new Animated.Value(0)).current;
 
-  // Dynamic responsive maxHeight scaling
-  const maxIllustrationHeight = width < 360 ? 150 : width > 860 ? 760 : width > 600 ? 450 : 260;
+  // Native character: gentle idle bob; quick excited bounce while a form field is active.
+  useEffect(() => {
+    if (Platform.OS === "web" || reduceMotion) {
+      bob.setValue(0);
+      return;
+    }
+    const lift = isFormActive ? -16 : -7;
+    const duration = isFormActive ? 320 : 1300;
+    const step = (toValue: number) =>
+      Animated.timing(bob, { toValue, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: false });
+    const loop = Animated.loop(Animated.sequence([step(lift), step(0)]));
+    loop.start();
+    return () => loop.stop();
+  }, [isFormActive, reduceMotion, bob]);
+
+  // Phones get a short illustration so the whole login form fits on one screen.
+  const maxIllustrationHeight = compact ? 96 : width < 360 ? 130 : width > 860 ? 760 : width > 600 ? 450 : 170;
 
   // On Web, we can render pure SVG with CSS animation classes for butter-smooth 60fps movement
   if (Platform.OS === "web") {
@@ -288,9 +310,9 @@ export function AnimatedExamIllustration({ isFormActive = false }: AnimatedExamI
     );
   }
 
-  // Mobile Native Fallback for APK
+  // Native: an explicit height (aspectRatio would override maxHeight on Android); the SVG scales to fit.
   return (
-    <View style={[styles.container, { maxHeight: maxIllustrationHeight }]}>
+    <View style={[styles.container, { height: maxIllustrationHeight, aspectRatio: undefined }]}>
       <Svg viewBox="20 40 740 530" preserveAspectRatio="xMidYMid meet" style={styles.svg}>
         <Defs>
           <LinearGradient id="sandGradientNative" x1="0%" y1="0%" x2="0%" y2="100%">
@@ -382,8 +404,8 @@ export function AnimatedExamIllustration({ isFormActive = false }: AnimatedExamI
         <Rect x="330" y="502" width="40" height="10" rx="2" fill="#FFFFFF" />
         <Rect x="330" y="518" width="40" height="10" rx="2" fill="#FFFFFF" />
 
-        {/* Character */}
-        <G id="character-native">
+        {/* Character (animated; reacts to the login form like the web version) */}
+        <AnimatedG id="character-native" translateY={bob}>
           <Path d="M 125 350 L 105 530" stroke="#4F46E5" strokeWidth="32" strokeLinecap="round" />
           <Path d="M 120 350 L 100 530" stroke="#FFFFFF" strokeWidth="2" strokeDasharray="5 5" opacity={0.8} />
           <Path d="M 175 350 L 175 530" stroke="#4F46E5" strokeWidth="32" strokeLinecap="round" />
@@ -397,8 +419,17 @@ export function AnimatedExamIllustration({ isFormActive = false }: AnimatedExamI
           <Path d="M 175 200 L 165 300" stroke="#22C55E" strokeWidth="2.5" />
           <Path d="M 115 220 L 85 290 L 155 310" stroke="#4ADE80" strokeWidth="20" strokeLinecap="round" strokeLinejoin="round" />
           <Path d="M 155 310 L 170 310" stroke="#FDBA74" strokeWidth="12" strokeLinecap="round" />
-          <Path d="M 185 220 L 225 285 L 185 310" stroke="#4ADE80" strokeWidth="20" strokeLinecap="round" strokeLinejoin="round" />
-          <Path d="M 185 310 L 195 315" stroke="#FDBA74" strokeWidth="12" strokeLinecap="round" />
+          {isFormActive ? (
+            <G>
+              <Path d="M 185 210 L 265 180" stroke="#4ADE80" strokeWidth="22" strokeLinecap="round" />
+              <Path d="M 265 180 L 290 170" stroke="#FDBA74" strokeWidth="12" strokeLinecap="round" />
+            </G>
+          ) : (
+            <G>
+              <Path d="M 185 220 L 225 285 L 185 310" stroke="#4ADE80" strokeWidth="20" strokeLinecap="round" strokeLinejoin="round" />
+              <Path d="M 185 310 L 195 315" stroke="#FDBA74" strokeWidth="12" strokeLinecap="round" />
+            </G>
+          )}
           <Path d="M 240 305 L 180 240 L 188 234 L 248 299 Z" fill="#22242A" />
           <Path d="M 235 303 L 182 244 L 176 250 L 229 307 Z" fill="#38BDF8" />
           <Path d="M 225 298 L 186 252 L 182 256 L 221 302 Z" fill="#7DD3FC" />
@@ -409,16 +440,28 @@ export function AnimatedExamIllustration({ isFormActive = false }: AnimatedExamI
           <Circle cx="122" cy="140" r="6" fill="#FDBA74" />
           <Circle cx="178" cy="140" r="6" fill="#FDBA74" />
           <Path d="M 152 138 L 158 143 L 152 145" stroke="#1E293B" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          <Path d="M 142 158 C 146 150 156 150 160 158" stroke="#1E293B" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-          <Circle cx="140" cy="132" r="3" fill="#1E293B" />
-          <Circle cx="160" cy="132" r="3" fill="#1E293B" />
-          <Path d="M 134 124 L 144 127" stroke="#1E293B" strokeWidth="2" strokeLinecap="round" />
-          <Path d="M 166 124 L 156 127" stroke="#1E293B" strokeWidth="2" strokeLinecap="round" />
+          {isFormActive ? (
+            <G>
+              <Path d="M 142 150 C 142 165 164 165 164 150 Z" fill="#EF4444" stroke="#1E293B" strokeWidth="1.5" />
+              <Path d="M 136 136 L 142 130 L 136 124" stroke="#1E293B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              <Path d="M 164 136 L 158 130 L 164 124" stroke="#1E293B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              <Path d="M 136 126 Q 142 120 148 126" stroke="#1E293B" strokeWidth="2" strokeLinecap="round" fill="none" />
+              <Path d="M 152 126 Q 158 120 164 126" stroke="#1E293B" strokeWidth="2" strokeLinecap="round" fill="none" />
+            </G>
+          ) : (
+            <G>
+              <Path d="M 142 158 C 146 150 156 150 160 158" stroke="#1E293B" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+              <Circle cx="140" cy="132" r="3" fill="#1E293B" />
+              <Circle cx="160" cy="132" r="3" fill="#1E293B" />
+              <Path d="M 134 124 L 144 127" stroke="#1E293B" strokeWidth="2" strokeLinecap="round" />
+              <Path d="M 166 124 L 156 127" stroke="#1E293B" strokeWidth="2" strokeLinecap="round" />
+            </G>
+          )}
           <Path
             d="M 120 135 C 115 105 140 95 160 95 C 180 95 185 110 182 135 C 178 118 168 112 155 115 C 142 118 130 115 120 135 Z"
             fill="#1E293B"
           />
-        </G>
+        </AnimatedG>
       </Svg>
     </View>
   );

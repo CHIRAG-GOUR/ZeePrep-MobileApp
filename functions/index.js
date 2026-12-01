@@ -33,6 +33,7 @@ const { runBackfill } = require("./lib/backfill");
 const { activateVerifiedTeacher } = require("./lib/teacher-activation");
 const { handleProvision } = require("./lib/provision");
 const { setUserRole, acceptInvitation } = require("./lib/rbac");
+const { renderTemplate, SITE } = require("./lib/email");
 
 const db = admin.firestore();
 const REGION = "us-central1";
@@ -88,13 +89,15 @@ exports.sendEmail = functions
 
     try {
       const { transporter, from, replyTo } = getTransporter();
+      // Plain-text messages get the ZeePrep layout; callers may still send their own HTML.
+      const rendered = html ? null : renderTemplate("notice", { subject, text });
       const info = await transporter.sendMail({
         from,
         replyTo,
         to: recipients.join(","),
         subject: String(subject).slice(0, 300),
-        text: text || "ZeePrep LMS Notification",
-        html: html || undefined,
+        text: text || (rendered && rendered.text) || "ZeePrep LMS Notification",
+        html: html || rendered.html,
       });
       return res.status(200).json({ success: true, messageId: info.messageId });
     } catch (err) {
@@ -128,13 +131,19 @@ exports.onMailCreated = functions
 
     try {
       const { transporter, from, replyTo } = getTransporter();
+      // Server-side templates ({ template: { name, data } }) keep every email on the same design.
+      const msg = data.template
+        ? renderTemplate(data.template.name, data.template.data)
+        : (data.message && data.message.html)
+          ? data.message
+          : renderTemplate("notice", data.message || {});
       const info = await transporter.sendMail({
         from,
         replyTo,
         to: recipients.join(","),
-        subject: String((data.message && data.message.subject) || "ZeePrep LMS Notification").slice(0, 300),
-        text: (data.message && data.message.text) || "",
-        html: (data.message && data.message.html) || undefined,
+        subject: String(msg.subject || "ZeePrep LMS Notification").slice(0, 300),
+        text: msg.text || "",
+        html: msg.html || undefined,
       });
       await snap.ref.update({
         "delivery.state": "SUCCESS",
@@ -298,12 +307,58 @@ exports.onTeacherRegistered = functions
     const admins = await db.collection("users").where("role", "==", "superadmin").where("status", "==", "active").get();
     const to = admins.docs.map((d) => d.get("email")).filter(Boolean);
     if (to.length === 0) return;
-    const esc = (v) => String(v || "").replace(/[<>&"]/g, "");
     await db.collection("mail").add({
       to,
-      message: {
-        subject: "ZeePrep – Teacher approval request",
-        html: `<p>${esc(u.name)} (${esc(u.email)}) registered as a teacher for grade ${esc(u.grade)} ${esc(u.subject)} and is waiting for approval in the Super Admin portal.</p>`,
+      template: { name: "teacherApprovalRequest", data: { name: u.name || "", email: u.email || "", subject: u.subject || "", grade: u.grade || "" } },
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  });
+
+// A teacher's request was decided (pending -> active / rejected): tell the teacher.
+exports.onTeacherStatusChanged = functions
+  .region(REGION)
+  .firestore.document("users/{uid}")
+  .onUpdate(async (change) => {
+    const before = change.before.data() || {};
+    const after = change.after.data() || {};
+    if (after.role !== "teacher" || before.status !== "pending" || !after.email) return;
+    const name = after.status === "active" ? "teacherApproved" : after.status === "rejected" ? "teacherRejected" : null;
+    if (!name) return;
+    await db.collection("mail").add({
+      to: [after.email],
+      template: { name, data: { name: after.name || "", email: after.email, loginId: after.loginId || "" } },
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  });
+
+// Invitation created (or resent with a new expiry): email the activation link.
+exports.onInvitationWritten = functions
+  .region(REGION)
+  .firestore.document("invitations/{token}")
+  .onWrite(async (change, context) => {
+    if (!change.after.exists) return;
+    const inv = change.after.data() || {};
+    const prev = change.before.exists ? change.before.data() || {} : null;
+    const isNew = !prev;
+    const isResend = prev && String(prev.expiresAt && prev.expiresAt.toMillis ? prev.expiresAt.toMillis() : prev.expiresAt) !==
+      String(inv.expiresAt && inv.expiresAt.toMillis ? inv.expiresAt.toMillis() : inv.expiresAt);
+    if (!(isNew || isResend) || (inv.status && inv.status !== "pending") || !inv.email) return;
+    const issuer = inv.createdBy ? await db.collection("users").doc(String(inv.createdBy)).get() : null;
+    const expires = inv.expiresAt && inv.expiresAt.toDate ? inv.expiresAt.toDate() : null;
+    await db.collection("mail").add({
+      to: [inv.email],
+      template: {
+        name: "invitation",
+        data: {
+          name: inv.name || "",
+          email: inv.email,
+          role: inv.role || "student",
+          grade: inv.grade || "",
+          schoolName: inv.schoolName || "",
+          invitedByName: (issuer && issuer.exists && issuer.get("name")) || "",
+          expiresOn: expires ? expires.toDateString() : "",
+          url: `${SITE}/invite/${context.params.token}`,
+        },
       },
       createdAt: FieldValue.serverTimestamp(),
     });

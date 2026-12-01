@@ -1,0 +1,94 @@
+name: Test and deploy (zeeprep01)
+
+# Every push to master: unit tests + rules/functions emulator tests, then deploy the website,
+# Cloud Functions, Firestore/Storage rules and indexes to https://zeeprep01.web.app.
+#
+# Repository secrets (Settings > Secrets and variables > Actions):
+#   FIREBASE_SERVICE_ACCOUNT  JSON key of a service account with "Firebase Admin" +
+#                             "Cloud Functions Admin" + "Service Account User" roles on zeeprep01
+#   SMTP_USER, SMTP_PASSWORD  Gmail sender and App Password (functions email)
+#   GEMINI_API_KEY            optional; AI features stay off without it
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-zeeprep01
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm --prefix functions ci
+      - run: npm i -g firebase-tools@15.31.0
+      - name: Typecheck app
+        run: npx tsc --noEmit
+      - name: Unit tests
+        run: npx vitest run
+      - name: Rules and functions tests (emulators)
+        run: npm run test:emulator
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Check deploy credentials
+        id: creds
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then
+            echo "::warning::FIREBASE_SERVICE_ACCOUNT secret is not set; skipping deploy."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.creds.outputs.ok == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - if: steps.creds.outputs.ok == 'true'
+        run: |
+          npm ci
+          npm --prefix functions ci
+          npm --prefix web ci
+          npm i -g firebase-tools@15.31.0
+      - name: Write functions configuration
+        if: steps.creds.outputs.ok == 'true'
+        env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          {
+            echo "SMTP_USER=${SMTP_USER:-not-configured@invalid.example}"
+            echo "SMTP_PASSWORD=${SMTP_PASSWORD:-not-configured}"
+            echo "GEMINI_API_KEY=${GEMINI_API_KEY:-not-configured}"
+            echo "PROVISION_TOKEN=$(openssl rand -hex 32)"
+          } > functions/.env.zeeprep01
+      - name: Deploy functions and indexes, then website, then rules
+        if: steps.creds.outputs.ok == 'true'
+        env:
+          FUNCTIONS_DISCOVERY_TIMEOUT: "180"
+        run: |
+          firebase deploy --only functions,firestore:indexes --project zeeprep01 --force --non-interactive
+          firebase deploy --only hosting --project zeeprep01 --non-interactive
+          firebase deploy --only firestore:rules,storage --project zeeprep01 --non-interactive
