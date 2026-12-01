@@ -29,6 +29,10 @@
     ],
     "rewrites": [
       {
+        "source": "/invite/**",
+        "destination": "/invite/default.html"
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }

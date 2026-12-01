@@ -30,7 +30,13 @@ import { Loader2, Shield, CheckCircle2, AlertCircle, Sparkles, Building2, User, 
 export function InviteActivationView() {
   const params = useParams();
   const router = useRouter();
-  const token = params?.token as string;
+  const routeToken = params?.token as string;
+  // Static hosting serves the prebuilt /invite/default page for every invitation link,
+  // so the real token is read from the address bar.
+  const token =
+    typeof window !== "undefined" && (!routeToken || routeToken === "default" || routeToken === "sample")
+      ? decodeURIComponent(window.location.pathname.split("/").filter(Boolean).pop() || "")
+      : routeToken;
 
   const [loading, setLoading] = useState(true);
   const [invitation, setInvitation] = useState<Invitation | null>(null);

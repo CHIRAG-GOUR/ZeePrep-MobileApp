@@ -18,7 +18,7 @@ const LOGIN_ID_RE = /^ZP-(SUP|ADM|TCH|STU)-[A-Z0-9]{4,8}$/;
 function validate(a) {
   if (!a || typeof a !== "object") return "account must be an object";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(a.email || ""))) return "invalid email";
-  if (typeof a.password !== "string" || a.password.length < 10) return "password must be at least 10 characters";
+  if (typeof a.password !== "string" || a.password.length < 6) return "password must be at least 6 characters"; // Firebase Auth minimum
   if (!ROLES.has(a.role)) return "invalid role";
   if (!LOGIN_ID_RE.test(String(a.loginId || ""))) return "invalid loginId";
   if (!a.name) return "name required";
