@@ -55,7 +55,8 @@ const provisionToken = randomBytes(32).toString("hex");
 const functionsEnv = {
   SMTP_USER: process.env.SMTP_USER || envValue(ENV_FILE, "SMTP_USER") || "not-configured@invalid.example",
   SMTP_PASSWORD: process.env.SMTP_PASSWORD || envValue(ENV_FILE, "SMTP_PASSWORD") || "not-configured",
-  GEMINI_API_KEY: process.env.GEMINI_API_KEY || envValue(".env", "EXPO_PUBLIC_GEMINI_API_KEY") || "not-configured",
+  // The real Gemini key lives in Gemini Sentinel; functions only need a non-empty placeholder.
+  GEMINI_API_KEY: "managed-by-sentinel",
   PROVISION_TOKEN: provisionToken,
 };
 writeFunctionsEnv(functionsEnv);
