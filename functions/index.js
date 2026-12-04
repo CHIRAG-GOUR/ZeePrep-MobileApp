@@ -8,7 +8,12 @@
  *
  * Configuration comes from environment variables in functions/.env.zeeprep01 (git-ignored,
  * written by scripts/go-live.mjs): SMTP_USER, SMTP_PASSWORD, GEMINI_API_KEY, PROVISION_TOKEN.
+ * Gemini Sentinel settings (SENTINEL_GATEWAY_URL, SENTINEL_PROJECT_TOKEN, SENTINEL_APP_NAME) are in
+ * functions/.env (git-ignored). GEMINI_API_KEY is only a placeholder: the real key stays in Sentinel.
  */
+
+// Must stay first: routes every Gemini call made by these functions through Gemini Sentinel.
+require("@skillizee/sentinel/register");
 
 const functions = require("firebase-functions/v1");
 const admin = require("firebase-admin");
