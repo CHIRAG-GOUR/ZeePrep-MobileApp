@@ -50,3 +50,7 @@ ui-debug.log
 
 # Functions emulator secrets (local only)
 functions/.secret.local
+
+# Signing credentials and passwords never go in git
+PLAYSTORE_RELEASE_CREDENTIALS.md
+*CREDENTIALS*.md
