@@ -43,8 +43,6 @@ export async function analyzeQuestionsWithGemini25(
   grade: string,
   level: "1" | "2" | "3"
 ): Promise<AiSheetAnalysisOutput> {
-  const apiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY || process.env.GEMINI_API_KEY;
-
   const promptText = `
 You are an expert AI curriculum analyst specializing in competitive exams (JEE, NEET, SAT, CUET, CBSE, ICSE, IB).
 Analyze the following ${rawQuestions.length} raw questions for Grade ${grade} (${subject}, Difficulty Level ${level}).
@@ -72,32 +70,30 @@ Questions:
 ${rawQuestions.join("\n")}
 `;
 
-  if (apiKey) {
-    try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: promptText }] }],
-          }),
-        }
-      );
-
+  // Gemini runs only in the apiGenerateGemini Cloud Function (signed-in, rate-limited, routed through
+  // Gemini Sentinel). This site is a static export, so no Gemini key may ever be shipped to the browser.
+  try {
+    const { auth } = await import("@/lib/firebase");
+    const idToken = await auth.currentUser?.getIdToken();
+    if (idToken) {
+      const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "zeeprep01";
+      const res = await fetch(`https://us-central1-${projectId}.cloudfunctions.net/apiGenerateGemini`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+        body: JSON.stringify({ prompt: promptText, taskType: "question-bank-analysis" }),
+      });
       if (res.ok) {
-        const json = await res.json();
-        const outputText = json.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (outputText) {
-          const jsonMatch = outputText.match(/\{[\s\S]*\}/);
-          if (jsonMatch) {
-            return JSON.parse(jsonMatch[0]) as AiSheetAnalysisOutput;
-          }
+        const json = (await res.json()) as { resultText?: string };
+        const jsonMatch = json.resultText?.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          return JSON.parse(jsonMatch[0]) as AiSheetAnalysisOutput;
         }
+      } else {
+        console.warn(`AI Engine returned HTTP ${res.status}; using the intelligent fallback engine.`);
       }
-    } catch (err) {
-      console.warn("AI Engine API call fallback to intelligent engine:", err);
     }
+  } catch (err) {
+    console.warn("AI Engine API call fallback to intelligent engine:", err);
   }
 
   const dynamicTopics = generateIntelligentTopicBreakdown(rawQuestions, subject, grade, level);
