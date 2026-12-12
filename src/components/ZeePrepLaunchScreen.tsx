@@ -59,10 +59,6 @@ export function ZeePrepLaunchScreen({ onComplete }: ZeePrepLaunchScreenProps) {
 
     let isMounted = true;
     let fadeOutStarted = false;
-    let voiceHasStarted = false;
-    let musicHasStarted = false;
-    let voiceDone = false;
-    let musicDone = false;
 
     const cleanupAudio = () => {
       try {
@@ -84,6 +80,17 @@ export function ZeePrepLaunchScreen({ onComplete }: ZeePrepLaunchScreenProps) {
     const finishLaunchSequence = () => {
       if (fadeOutStarted || !isMounted) return;
       fadeOutStarted = true;
+
+      // Fade the background music out over the same 600 ms as the screen.
+      const music = musicPlayerRef.current;
+      if (music) {
+        let step = 0;
+        const fade = setInterval(() => {
+          step++;
+          try { music.volume = 0.125 * Math.max(0, 1 - step / 6); } catch { /* player already removed */ }
+          if (step >= 6) clearInterval(fade);
+        }, 100);
+      }
 
       // Smoothly fade screen
       Animated.timing(screenOpacity, {
@@ -150,92 +157,32 @@ export function ZeePrepLaunchScreen({ onComplete }: ZeePrepLaunchScreenProps) {
         }),
       ]).start();
 
-      // Step 2: Initialize Audio & Monitor Dual Audio Completion
+      // Step 2: Voice line + quiet background music. The intro ends when the voice line has
+      // really finished (the player's didJustFinish event, not a poll that can fire before the
+      // file has loaded); the music fades out with the screen.
       try {
-        const musicSource = require("../../assets/Intro Music 1.mp3");
-        const voiceSource = require("../../assets/Intro.mp3");
-
-        const musicPlayer = createAudioPlayer(musicSource);
-        const voicePlayer = createAudioPlayer(voiceSource);
-
-        musicPlayerRef.current = musicPlayer;
+        const voicePlayer = createAudioPlayer(require("../../assets/Intro.mp3"));
+        const musicPlayer = createAudioPlayer(require("../../assets/Intro Music 1.mp3"));
         voicePlayerRef.current = voicePlayer;
+        musicPlayerRef.current = musicPlayer;
+        voicePlayer.volume = 1.0;
+        musicPlayer.volume = 0.125;
 
-        // 0.15s: Start Intro Voice sound
-        setTimeout(() => {
-          if (!isMounted) return;
-          try {
-            voicePlayer.volume = 1.0;
-            voicePlayer.play();
-            voiceHasStarted = true;
-          } catch (e) {
-            console.warn("Voice play notice:", e);
-          }
-        }, 150);
+        voicePlayer.addListener("playbackStatusUpdate", (status) => {
+          if (status.didJustFinish && isMounted) setTimeout(() => isMounted && finishLaunchSequence(), 400);
+        });
 
-        // 0.8s: Start Intro Music
-        setTimeout(() => {
-          if (!isMounted) return;
-          try {
-            musicPlayer.volume = 0.125;
-            musicPlayer.play();
-            musicHasStarted = true;
-          } catch (e) {
-            console.warn("Music play notice:", e);
-          }
-        }, 800);
-
-        // Dual Audio Poller
-        const pollInterval = setInterval(() => {
-          if (!isMounted) {
-            clearInterval(pollInterval);
-            return;
-          }
-
-          try {
-            if (voicePlayer && voiceHasStarted) {
-              const vPlaying = Boolean(voicePlayer.playing);
-              const vCur = voicePlayer.currentTime || 0;
-              const vDur = voicePlayer.duration || 0;
-              if (!vPlaying || (vDur > 0 && vCur >= vDur - 0.2)) {
-                voiceDone = true;
-              }
-            }
-
-            if (musicPlayer && musicHasStarted) {
-              const mPlaying = Boolean(musicPlayer.playing);
-              const mCur = musicPlayer.currentTime || 0;
-              const mDur = musicPlayer.duration || 0;
-              if (!mPlaying || (mDur > 0 && mCur >= mDur - 0.2)) {
-                musicDone = true;
-              }
-            }
-
-            if (voiceDone && musicDone) {
-              clearInterval(pollInterval);
-              setTimeout(() => {
-                if (isMounted) finishLaunchSequence();
-              }, 400);
-            }
-          } catch (e) {
-            // Ignored
-          }
-        }, 150);
-
-        // Safety max timeout (9.5s)
-        setTimeout(() => {
-          if (isMounted && !fadeOutStarted) {
-            finishLaunchSequence();
-          }
-        }, 9500);
+        setTimeout(() => isMounted && voicePlayer.play(), 150);
+        setTimeout(() => isMounted && musicPlayer.play(), 800);
       } catch (err) {
         console.warn("Launch audio setup notice:", err);
-        setTimeout(() => {
-          if (isMounted && !fadeOutStarted) {
-            finishLaunchSequence();
-          }
-        }, 4500);
       }
+
+      // Safety net: never hold the app longer than this, sound or not (voice line is ~3.7 s).
+      setTimeout(() => {
+        if (isMounted && !fadeOutStarted) finishLaunchSequence();
+      }, 6000);
+
     };
 
     // Check last launch timestamp

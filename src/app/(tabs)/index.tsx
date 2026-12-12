@@ -41,6 +41,7 @@ import {
 import { AnimatedPressable } from "../../components/AnimatedPressable";
 import SuperAdminRoleSwitcher from "../../components/SuperAdminRoleSwitcher";
 import { C } from "../../constants/tokens";
+import { Reveal } from "../../components/Reveal";
 
 
 export default function StudentHomeScreen() {
@@ -135,6 +136,7 @@ export default function StudentHomeScreen() {
         />
       }
     >
+      <Reveal>
       <SuperAdminRoleSwitcher />
 
       {/* 1. STUDENT IDENTITY & GREETING */}
@@ -778,6 +780,7 @@ export default function StudentHomeScreen() {
           </View>
         </>
       )}
+      </Reveal>
     </ScrollView>
   );
 }

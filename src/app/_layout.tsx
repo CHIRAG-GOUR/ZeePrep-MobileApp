@@ -139,7 +139,7 @@ export default function RootLayout() {
         {showLaunchAnim ? (
           <ZeePrepLaunchScreen onComplete={() => setShowLaunchAnim(false)} />
         ) : (
-          <Stack screenOptions={{ headerShown: false, animation: "fade" }}>
+          <Stack screenOptions={{ headerShown: false, animation: "slide_from_right" }}>
             <Stack.Screen name="index" />
             <Stack.Screen name="(auth)" />
             <Stack.Screen name="(tabs)" />

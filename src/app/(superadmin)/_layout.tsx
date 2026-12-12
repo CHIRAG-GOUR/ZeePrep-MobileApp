@@ -13,6 +13,7 @@ export default function SuperAdminTabsLayout() {
   return (
     <Tabs
       screenOptions={{
+        animation: "shift",
         headerShown: false,
         tabBarActiveTintColor: ZEEPREP_THEME.colors.primary,
         tabBarInactiveTintColor: ZEEPREP_THEME.colors.textSecondary,

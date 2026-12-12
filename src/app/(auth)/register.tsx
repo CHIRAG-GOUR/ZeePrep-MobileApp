@@ -477,7 +477,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   brandTitle: {
-    fontSize: 26,
+    fontSize: 22,
     fontWeight: "800",
     color: ZEEPREP_THEME.colors.textPrimary,
   },

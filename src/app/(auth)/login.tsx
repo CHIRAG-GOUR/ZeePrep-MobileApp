@@ -773,19 +773,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   brandZee: {
-    fontSize: 34,
+    fontSize: 28,
     fontWeight: "900",
     color: C.primary,
     letterSpacing: -0.5,
   },
   brandPrep: {
-    fontSize: 34,
+    fontSize: 28,
     fontWeight: "900",
     color: C.slate900,
     letterSpacing: -0.5,
   },
   brandTagline: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "800",
     color: C.slate500,
     letterSpacing: 2,
@@ -793,7 +793,7 @@ const styles = StyleSheet.create({
     marginTop: -2,
   },
   brandPortalSub: {
-    fontSize: 15.5,
+    fontSize: 13.5,
     fontWeight: "500",
     color: C.slate500,
     marginTop: 8,
@@ -829,7 +829,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 15,
+    paddingVertical: 12,
     borderRadius: 14,
     gap: 10,
   },
@@ -850,7 +850,7 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   roleTabText: {
-    fontSize: 15.5,
+    fontSize: 13.5,
     fontWeight: "700",
     color: C.slate500,
   },
@@ -869,14 +869,14 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   cardTitle: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: "900",
     color: C.slate900,
     letterSpacing: -0.5,
     textAlign: "center",
   },
   cardSub: {
-    fontSize: 14.5,
+    fontSize: 13,
     fontWeight: "500",
     color: C.slate500,
     textAlign: "center",
@@ -904,7 +904,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   inputLabel: {
-    fontSize: 12.5,
+    fontSize: 11.5,
     fontWeight: "800",
     color: C.slate600,
     letterSpacing: 0.6,
@@ -919,8 +919,8 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: C.slate200,
     paddingHorizontal: 18,
-    minHeight: 58,
-    height: 58,
+    minHeight: 50,
+    height: 50,
   },
   inputWrapperFocused: {
     borderColor: C.primary,
@@ -932,11 +932,11 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    fontSize: 16,
+    fontSize: 15,
     color: C.slate900,
     fontWeight: "600",
     paddingVertical: 0,
-    height: 54,
+    height: 46,
     textAlignVertical: "center",
     ...(Platform.OS === "android" ? { includeFontPadding: false } : {}),
   },
@@ -972,19 +972,19 @@ const styles = StyleSheet.create({
     borderColor: C.primary,
   },
   rememberMeText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "600",
     color: C.slate600,
   },
   forgotLink: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "700",
     color: C.primary,
   },
 
   // Submit Buttons
   submitButton: {
-    height: 56,
+    height: 50,
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
@@ -1005,7 +1005,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   submitButtonText: {
-    fontSize: 16.5,
+    fontSize: 15,
     fontWeight: "900",
     color: C.white,
     letterSpacing: -0.2,
@@ -1020,12 +1020,12 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   registerPrompt: {
-    fontSize: 14,
+    fontSize: 13,
     color: C.slate500,
     fontWeight: "600",
   },
   registerOutlineBtn: {
-    paddingVertical: 14,
+    paddingVertical: 12,
     paddingHorizontal: 20,
     borderRadius: 16,
     borderWidth: 1.5,
@@ -1035,7 +1035,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   registerOutlineBtnText: {
-    fontSize: 14.5,
+    fontSize: 13.5,
     fontWeight: "800",
     color: C.slate900,
   },

@@ -18,6 +18,7 @@ import { useRouter } from "expo-router";
 import { AdminStatTile } from "../../components/AdminStatTile";
 import SuperAdminRoleSwitcher from "../../components/SuperAdminRoleSwitcher";
 import { C } from "../../constants/tokens";
+import { Reveal } from "../../components/Reveal";
 
 
 export default function AdminDashboardScreen() {
@@ -85,6 +86,7 @@ export default function AdminDashboardScreen() {
         />
       }
     >
+      <Reveal>
       <SuperAdminRoleSwitcher />
 
       {/* Admin Header Card */}
@@ -229,6 +231,7 @@ export default function AdminDashboardScreen() {
           </View>
         </View>
       )}
+      </Reveal>
     </ScrollView>
   );
 }

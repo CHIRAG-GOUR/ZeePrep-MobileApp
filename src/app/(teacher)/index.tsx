@@ -43,6 +43,7 @@ import {
 } from "lucide-react-native";
 import SuperAdminRoleSwitcher from "../../components/SuperAdminRoleSwitcher";
 import { C } from "../../constants/tokens";
+import { Reveal } from "../../components/Reveal";
 
 
 export default function TeacherHomeScreen() {
@@ -130,6 +131,7 @@ export default function TeacherHomeScreen() {
         />
       }
     >
+      <Reveal>
       <SuperAdminRoleSwitcher />
 
       {/* 1. TEACHER IDENTITY AT THE TOP */}
@@ -515,6 +517,7 @@ export default function TeacherHomeScreen() {
           </View>
         </>
       )}
+      </Reveal>
     </ScrollView>
   );
 }
