@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useAuthStore } from "../stores/auth-store";
-import { View, ActivityIndicator, LogBox, Platform } from "react-native";
+import { View, ActivityIndicator, LogBox, Platform, Text, TouchableOpacity } from "react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { initAuthListener } from "../services/auth";
 import { ZEEPREP_THEME } from "../constants/theme";
@@ -13,6 +13,31 @@ import { ZeePrepLaunchScreen } from "../components/ZeePrepLaunchScreen";
 import { ZeePrepAlertModal } from "../components/ZeePrepAlertModal";
 
 import { configureScreenSecurity } from "../utils/security-helper";
+import { installCrashHandler, reportCrash, setCrashRoute } from "../services/crash-report";
+import type { ErrorBoundaryProps } from "expo-router";
+import { C } from "../constants/tokens";
+
+installCrashHandler();
+
+// Shown instead of a white screen when any screen throws while rendering; the error is reported.
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => reportCrash(error, false), [error]);
+  return (
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24, backgroundColor: C.canvas }}>
+      <Text style={{ fontSize: 18, fontWeight: "800", color: C.ink, marginBottom: 8 }}>Something went wrong</Text>
+      <Text style={{ fontSize: 14, color: C.slate500, textAlign: "center", marginBottom: 20 }}>
+        The problem has been reported. Please try again.
+      </Text>
+      <TouchableOpacity
+        onPress={retry}
+        accessibilityRole="button"
+        style={{ backgroundColor: C.primary, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 }}
+      >
+        <Text style={{ color: C.white, fontWeight: "700" }}>Try again</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
 
 // Suppress non-critical warnings in production
 LogBox.ignoreLogs(["Setting a timer", "AsyncStorage"]);
@@ -60,6 +85,8 @@ export default function RootLayout() {
       SplashScreen.hideAsync().catch(() => {});
     }
   }, [isLoading]);
+
+  useEffect(() => setCrashRoute(segments.join("/")), [segments]);
 
   // Route protection based on auth state
   useEffect(() => {

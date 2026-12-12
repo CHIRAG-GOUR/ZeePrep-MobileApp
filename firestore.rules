@@ -276,6 +276,20 @@ service cloud.firestore {
       allow delete: if isStaff() || (signedIn() && isRecipient(resource.data));
     }
 
+    // App crash reports (src/services/crash-report.ts): write-once, own uid, bounded size.
+    match /crashReports/{id} {
+      allow create: if signedIn()
+        && request.resource.data.uid == myUid()
+        && request.resource.data.keys().hasOnly(['uid', 'message', 'stack', 'componentStack', 'fatal', 'route',
+             'platform', 'osVersion', 'device', 'appVersion', 'createdAt'])
+        && request.resource.data.message is string && request.resource.data.message.size() <= 500
+        && request.resource.data.stack is string && request.resource.data.stack.size() <= 4000
+        && request.resource.data.componentStack is string && request.resource.data.componentStack.size() <= 2000
+        && request.resource.data.createdAt == request.time;
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
     match /auditLogs/{logId} {
       allow create: if isStaff();
       allow read: if isAdmin();

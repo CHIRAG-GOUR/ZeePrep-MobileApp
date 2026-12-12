@@ -22,6 +22,7 @@ import {
   deleteDoc,
   where,
   Timestamp,
+  serverTimestamp,
 } from "firebase/firestore";
 
 let env: RulesTestEnvironment;
@@ -260,5 +261,22 @@ describe("answer keys and presence", () => {
     await assertFails(setDoc(doc(as(STUDENT), "presence", STUDENT), { isOnline: true, role: "admin" }));
     await assertFails(getDoc(doc(as(STUDENT), "presence", STUDENT)));
     await assertSucceeds(getDoc(doc(as(ADMIN), "presence", STUDENT)));
+  });
+});
+
+describe("crash reports", () => {
+  const report = (uid: string, extra: Record<string, unknown> = {}) => ({
+    uid, message: "TypeError: x is undefined", stack: "at foo", componentStack: "", fatal: false, route: "(tabs)",
+    platform: "android", osVersion: "35", device: "Test Phone", appVersion: "1.1.0", createdAt: serverTimestamp(), ...extra,
+  });
+
+  it("lets a signed-in user file their own report only, and only admins read them", async () => {
+    await assertSucceeds(setDoc(doc(as(STUDENT), "crashReports", "c1"), report(STUDENT)));
+    await assertFails(setDoc(doc(as(STUDENT), "crashReports", "c2"), report(OTHER_STUDENT)));
+    await assertFails(setDoc(doc(as(STUDENT), "crashReports", "c3"), report(STUDENT, { role: "admin" })));
+    await assertFails(setDoc(doc(as(STUDENT), "crashReports", "c4"), report(STUDENT, { stack: "x".repeat(4001) })));
+    await assertFails(getDoc(doc(as(STUDENT), "crashReports", "c1")));
+    await assertSucceeds(getDoc(doc(as(ADMIN), "crashReports", "c1")));
+    await assertFails(deleteDoc(doc(as(ADMIN), "crashReports", "c1")));
   });
 });
