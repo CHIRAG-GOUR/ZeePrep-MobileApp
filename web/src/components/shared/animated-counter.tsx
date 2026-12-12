@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion, useSpring, useTransform, useInView } from "framer-motion";
+import { useInView, useReducedMotion } from "framer-motion";
+import gsap from "gsap";
 
 interface AnimatedCounterProps {
   value: number;
@@ -14,30 +15,25 @@ interface AnimatedCounterProps {
 export function AnimatedCounter({ value, duration = 1.5, className, prefix = "", suffix = "" }: AnimatedCounterProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const isInView = useInView(ref, { once: true });
+  const reduceMotion = useReducedMotion();
   const [displayValue, setDisplayValue] = useState(0);
 
   useEffect(() => {
     if (!isInView) return;
-    let start = 0;
-    const end = value;
-    const startTime = Date.now();
-    const durationMs = duration * 1000;
-
-    const animate = () => {
-      const elapsed = Date.now() - startTime;
-      const progress = Math.min(elapsed / durationMs, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      const current = Math.round(start + (end - start) * eased);
-      setDisplayValue(current);
-      if (progress < 1) requestAnimationFrame(animate);
-    };
-
-    requestAnimationFrame(animate);
-  }, [value, duration, isInView]);
+    if (reduceMotion) { setDisplayValue(value); return; }
+    const state = { n: 0 };
+    const tween = gsap.to(state, {
+      n: value,
+      duration,
+      ease: "power3.out",
+      onUpdate: () => setDisplayValue(Math.round(state.n)),
+    });
+    return () => { tween.kill(); };
+  }, [value, duration, isInView, reduceMotion]);
 
   return (
-    <span ref={ref} className={className}>
-      {prefix}{displayValue.toLocaleString()}{suffix}
+    <span ref={ref} className={className} aria-label={`${prefix}${value.toLocaleString()}${suffix}`}>
+      <span aria-hidden="true">{prefix}{displayValue.toLocaleString()}{suffix}</span>
     </span>
   );
 }

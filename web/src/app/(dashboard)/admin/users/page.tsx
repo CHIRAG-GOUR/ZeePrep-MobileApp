@@ -111,7 +111,19 @@ export default function SuperAdminUsersPage() {
   // Fetch Users
   const { data: users = [], isLoading: isLoadingUsers, refetch: refetchUsers } = useQuery<User[]>({
     queryKey: ["superadmin-users"],
-    queryFn: async () => queryDocuments<User>(COLLECTIONS.USERS, []),
+    queryFn: async () => {
+      const [list, presence] = await Promise.all([
+        queryDocuments<User>(COLLECTIONS.USERS, []),
+        queryDocuments<{ id: string; isOnline?: boolean; lastSeenAt?: User["lastSeenAt"] }>(COLLECTIONS.PRESENCE, []).catch(() => []),
+      ]);
+      // Heartbeat is every 60s and tab close can't write, so a stale beat means offline.
+      const fresh = Date.now() - 3 * 60_000;
+      const byId = new Map(presence.map((p) => [p.id, p]));
+      return list.map((u) => {
+        const p = byId.get(u.uid);
+        return { ...u, isOnline: !!p?.isOnline && (p.lastSeenAt?.toMillis?.() ?? 0) > fresh, lastSeenAt: p?.lastSeenAt ?? u.lastSeenAt };
+      });
+    },
   });
 
   // Fetch Invitations
@@ -359,7 +371,7 @@ export default function SuperAdminUsersPage() {
 
           <Button
             onClick={() => setShowInviteModal(true)}
-            className="h-12 px-6 rounded-2xl bg-white hover:bg-slate-50 text-indigo-700 font-extrabold text-xs shadow-lg gap-2"
+            className="h-12 px-6 rounded-2xl bg-white hover:bg-canvas text-indigo-700 font-extrabold text-xs shadow-lg gap-2"
           >
             <UserPlus className="h-4 w-4 text-indigo-600" /> Invite Student/Admin
           </Button>
@@ -423,10 +435,10 @@ export default function SuperAdminUsersPage() {
             <div className="relative">
               <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
-                placeholder="Search name, email, or ID..."
+                aria-label="Search name, email, or ID..." placeholder="Search name, email, or ID..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="h-10 w-56 pl-9 rounded-xl text-xs bg-slate-50 border-slate-200 focus:bg-white"
+                className="h-10 w-56 pl-9 rounded-xl text-xs bg-canvas border-slate-200 focus:bg-white"
               />
             </div>
           </div>
@@ -448,7 +460,7 @@ export default function SuperAdminUsersPage() {
             </div>
 
             {pendingTeachers.length === 0 ? (
-              <div className="text-center py-12 space-y-3 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+              <div className="text-center py-12 space-y-3 bg-canvas rounded-2xl border border-dashed border-slate-200">
                 <CheckCircle2 className="h-10 w-10 text-emerald-500 mx-auto" />
                 <p className="font-extrabold text-sm text-slate-800">No Pending Teacher Approval Requests</p>
                 <p className="text-xs text-slate-500 font-medium max-w-sm mx-auto">
@@ -554,7 +566,7 @@ export default function SuperAdminUsersPage() {
                 <select
                   value={teacherStatusFilter}
                   onChange={(e) => setTeacherStatusFilter(e.target.value)}
-                  className="h-8 border border-slate-200 rounded-xl text-xs font-bold bg-slate-50 px-2 text-slate-800"
+                  className="h-8 border border-slate-200 rounded-xl text-xs font-bold bg-canvas px-2 text-slate-800"
                 >
                   <option value="all">All Statuses</option>
                   <option value="active">Active</option>
@@ -567,7 +579,7 @@ export default function SuperAdminUsersPage() {
             </div>
 
             <Table>
-              <TableHeader className="bg-slate-50">
+              <TableHeader className="bg-canvas">
                 <TableRow>
                   <TableHead className="text-xs font-extrabold text-slate-700">Teacher Profile</TableHead>
                   <TableHead className="text-xs font-extrabold text-slate-700">Login ID</TableHead>
@@ -579,7 +591,7 @@ export default function SuperAdminUsersPage() {
               </TableHeader>
               <TableBody>
                 {filteredTeachers.map((t) => (
-                  <TableRow key={t.uid} className="hover:bg-slate-50/80">
+                  <TableRow key={t.uid} className="hover:bg-canvas/80">
                     <TableCell>
                       <div className="flex items-center gap-3">
                         <Avatar className="h-9 w-9 border border-slate-200">
@@ -647,7 +659,7 @@ export default function SuperAdminUsersPage() {
                             onClick={() => setViewDetailTeacher(t)}
                             variant="outline"
                             size="sm"
-                            className="h-8 text-[11px] font-extrabold gap-1 rounded-xl text-slate-700 border-slate-200 hover:bg-slate-50 px-2.5"
+                            className="h-8 text-[11px] font-extrabold gap-1 rounded-xl text-slate-700 border-slate-200 hover:bg-canvas px-2.5"
                           >
                             <Info className="h-3.5 w-3.5 text-slate-500" /> Details
                           </Button>
@@ -656,7 +668,7 @@ export default function SuperAdminUsersPage() {
                             onClick={() => openEditAssignments(t)}
                             variant="outline"
                             size="sm"
-                            className="h-8 text-[11px] font-extrabold gap-1.5 rounded-xl text-slate-700 border-slate-200 hover:bg-slate-50 px-2.5"
+                            className="h-8 text-[11px] font-extrabold gap-1.5 rounded-xl text-slate-700 border-slate-200 hover:bg-canvas px-2.5"
                           >
                             <BookOpen className="h-3.5 w-3.5 text-slate-500" /> Assignments
                           </Button>
@@ -685,7 +697,7 @@ export default function SuperAdminUsersPage() {
         <TabsContent value="users" className="m-0">
           <Card className="figma-card bg-white border border-slate-200 rounded-3xl p-6">
             <Table>
-              <TableHeader className="bg-slate-50">
+              <TableHeader className="bg-canvas">
                 <TableRow>
                   <TableHead className="text-xs font-extrabold text-slate-700">User Profile</TableHead>
                   <TableHead className="text-xs font-extrabold text-slate-700">Login ID</TableHead>
@@ -698,7 +710,7 @@ export default function SuperAdminUsersPage() {
               </TableHeader>
               <TableBody>
                 {filteredUsers.map((u) => (
-                  <TableRow key={u.uid} className="hover:bg-slate-50/80">
+                  <TableRow key={u.uid} className="hover:bg-canvas/80">
                     <TableCell>
                       <div className="flex items-center gap-3">
                         <Avatar className="h-9 w-9 border border-slate-200">
@@ -782,7 +794,7 @@ export default function SuperAdminUsersPage() {
         <TabsContent value="invitations" className="m-0">
           <Card className="figma-card bg-white border border-slate-200 rounded-3xl p-6">
             <Table>
-              <TableHeader className="bg-slate-50">
+              <TableHeader className="bg-canvas">
                 <TableRow>
                   <TableHead className="text-xs font-extrabold text-slate-700">Invited User</TableHead>
                   <TableHead className="text-xs font-extrabold text-slate-700">Role</TableHead>
@@ -792,7 +804,7 @@ export default function SuperAdminUsersPage() {
               </TableHeader>
               <TableBody>
                 {invitations.map((inv) => (
-                  <TableRow key={inv.id} className="hover:bg-slate-50/80">
+                  <TableRow key={inv.id} className="hover:bg-canvas/80">
                     <TableCell>
                       <div>
                         <p className="font-extrabold text-xs text-slate-900">{inv.name}</p>
@@ -844,7 +856,7 @@ export default function SuperAdminUsersPage() {
         <TabsContent value="active" className="m-0">
           <Card className="figma-card bg-white border border-slate-200 rounded-3xl p-6 space-y-4">
             <Table>
-              <TableHeader className="bg-slate-50">
+              <TableHeader className="bg-canvas">
                 <TableRow>
                   <TableHead className="text-xs font-extrabold text-slate-700">User Profile</TableHead>
                   <TableHead className="text-xs font-extrabold text-slate-700">Login ID</TableHead>
@@ -855,7 +867,7 @@ export default function SuperAdminUsersPage() {
               </TableHeader>
               <TableBody>
                 {users.map((u) => (
-                  <TableRow key={u.uid} className={`hover:bg-slate-50/80 ${u.isOnline ? "bg-emerald-50/30" : ""}`}>
+                  <TableRow key={u.uid} className={`hover:bg-canvas/80 ${u.isOnline ? "bg-emerald-50/30" : ""}`}>
                     <TableCell>
                       <div className="flex items-center gap-3">
                         <Avatar className="h-9 w-9 border border-slate-200">
@@ -992,7 +1004,7 @@ export default function SuperAdminUsersPage() {
                     </label>
                     <Input
                       type="text"
-                      placeholder="Type DELETE"
+                      aria-label="Type DELETE" placeholder="Type DELETE"
                       value={deletionConfirmInput}
                       onChange={(e) => setDeletionConfirmInput(e.target.value)}
                       className="h-10 bg-white border-rose-300 font-mono text-xs text-rose-900 uppercase font-bold"
@@ -1035,7 +1047,7 @@ export default function SuperAdminUsersPage() {
               </button>
             </div>
 
-            <div className="space-y-3 text-xs text-slate-700 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+            <div className="space-y-3 text-xs text-slate-700 bg-canvas p-4 rounded-2xl border border-slate-200">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <span className="font-extrabold text-[10px] text-slate-400 uppercase block">Full Name</span>
@@ -1128,7 +1140,7 @@ export default function SuperAdminUsersPage() {
 
             {!regLinkResult ? (
               <div className="space-y-4">
-                <p className="text-xs text-slate-600 leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <p className="text-xs text-slate-600 leading-relaxed bg-canvas p-4 rounded-2xl border border-slate-200">
                   This generates a secure, single-use URL link (valid for 7 days). The exception teacher opens this link, creates their own password, and submits a registration request. The request will appear in your <strong>Pending Approvals</strong> list.
                 </p>
                 <div className="flex justify-end gap-2 pt-2">
@@ -1188,7 +1200,7 @@ export default function SuperAdminUsersPage() {
                 <select
                   value={editSubject}
                   onChange={(e) => setEditSubject(e.target.value)}
-                  className="w-full h-10 border border-slate-200 rounded-xl text-xs font-bold bg-slate-50 px-3 text-slate-800"
+                  className="w-full h-10 border border-slate-200 rounded-xl text-xs font-bold bg-canvas px-3 text-slate-800"
                 >
                   <option value="Mathematics">Mathematics</option>
                   <option value="Physics">Physics</option>
@@ -1206,7 +1218,7 @@ export default function SuperAdminUsersPage() {
                 <select
                   value={editBoard}
                   onChange={(e) => setEditBoard(e.target.value)}
-                  className="w-full h-10 border border-slate-200 rounded-xl text-xs font-bold bg-slate-50 px-3 text-slate-800"
+                  className="w-full h-10 border border-slate-200 rounded-xl text-xs font-bold bg-canvas px-3 text-slate-800"
                 >
                   <option value="CBSE">CBSE</option>
                   <option value="ICSE">ICSE</option>
@@ -1230,7 +1242,7 @@ export default function SuperAdminUsersPage() {
                           else setEditClassIds([...editClassIds, classId]);
                         }}
                         className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border transition-all ${
-                          isSelected ? "bg-indigo-600 text-white border-indigo-600 shadow-xs" : "bg-slate-50 text-slate-700 border-slate-200"
+                          isSelected ? "bg-indigo-600 text-white border-indigo-600 shadow-xs" : "bg-canvas text-slate-700 border-slate-200"
                         }`}
                       >
                         Class {cls}
@@ -1254,7 +1266,7 @@ export default function SuperAdminUsersPage() {
                           else setEditSections([...editSections, sec]);
                         }}
                         className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border transition-all ${
-                          isSelected ? "bg-purple-600 text-white border-purple-600 shadow-xs" : "bg-slate-50 text-slate-700 border-slate-200"
+                          isSelected ? "bg-purple-600 text-white border-purple-600 shadow-xs" : "bg-canvas text-slate-700 border-slate-200"
                         }`}
                       >
                         Section {sec}
@@ -1298,7 +1310,7 @@ export default function SuperAdminUsersPage() {
                 <select
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value as any)}
-                  className="w-full h-10 border border-slate-200 rounded-xl text-xs font-bold bg-slate-50 px-3 text-slate-800"
+                  className="w-full h-10 border border-slate-200 rounded-xl text-xs font-bold bg-canvas px-3 text-slate-800"
                 >
                   <option value="student">Student</option>
                   <option value="admin">Administrator</option>
@@ -1307,12 +1319,12 @@ export default function SuperAdminUsersPage() {
 
               <div className="space-y-1">
                 <label className="text-[10px] font-black uppercase text-slate-700">Name</label>
-                <Input value={invName} onChange={(e) => setInvName(e.target.value)} required placeholder="Full Name" className="h-10 text-xs rounded-xl" />
+                <Input value={invName} onChange={(e) => setInvName(e.target.value)} required aria-label="Full Name" placeholder="Full Name" className="h-10 text-xs rounded-xl" />
               </div>
 
               <div className="space-y-1">
                 <label className="text-[10px] font-black uppercase text-slate-700">Email Address</label>
-                <Input type="email" value={invEmail} onChange={(e) => setInvEmail(e.target.value)} required placeholder="email@school.com" className="h-10 text-xs rounded-xl" />
+                <Input type="email" value={invEmail} onChange={(e) => setInvEmail(e.target.value)} required aria-label="email@school.com" placeholder="email@school.com" className="h-10 text-xs rounded-xl" />
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
@@ -1358,7 +1370,7 @@ export default function SuperAdminUsersPage() {
 
           <div className="py-3 text-xs font-semibold text-slate-600 space-y-2">
             <p>Are you sure you want to permanently delete this invitation record for:</p>
-            <p className="font-mono font-extrabold text-slate-900 bg-slate-50 border border-slate-200 p-2.5 rounded-xl text-center">
+            <p className="font-mono font-extrabold text-slate-900 bg-canvas border border-slate-200 p-2.5 rounded-xl text-center">
               {deletingInvTarget?.name} ({deletingInvTarget?.email})
             </p>
             <p className="text-[11px] text-slate-500">

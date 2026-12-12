@@ -202,15 +202,15 @@ export function EditQuestionModal({ question, isOpen, onClose, onSuccess }: Edit
           <div className="grid grid-cols-3 gap-3">
             <div>
               <Label className="text-xs font-bold">Learning Outcome</Label>
-              <Input value={learningOutcome} onChange={(e) => setLearningOutcome(e.target.value)} placeholder="e.g. Concept Recall" className="mt-1 h-10 rounded-xl" />
+              <Input value={learningOutcome} onChange={(e) => setLearningOutcome(e.target.value)} aria-label="e.g. Concept Recall" placeholder="e.g. Concept Recall" className="mt-1 h-10 rounded-xl" />
             </div>
             <div>
               <Label className="text-xs font-bold">Skill</Label>
-              <Input value={skill} onChange={(e) => setSkill(e.target.value)} placeholder="e.g. Problem Solving" className="mt-1 h-10 rounded-xl" />
+              <Input value={skill} onChange={(e) => setSkill(e.target.value)} aria-label="e.g. Problem Solving" placeholder="e.g. Problem Solving" className="mt-1 h-10 rounded-xl" />
             </div>
             <div>
               <Label className="text-xs font-bold">Bloom's Taxonomy</Label>
-              <Input value={bloomsTaxonomy} onChange={(e) => setBloomsTaxonomy(e.target.value)} placeholder="e.g. Apply" className="mt-1 h-10 rounded-xl" />
+              <Input value={bloomsTaxonomy} onChange={(e) => setBloomsTaxonomy(e.target.value)} aria-label="e.g. Apply" placeholder="e.g. Apply" className="mt-1 h-10 rounded-xl" />
             </div>
           </div>
         </div>

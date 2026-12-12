@@ -107,7 +107,7 @@ export function ClassAnalyticsDashboard() {
 
           <div className="space-y-3">
             {topicHeatmap.map((item, idx) => (
-              <div key={idx} className="p-3 bg-slate-50 rounded-2xl border border-slate-100 space-y-1.5">
+              <div key={idx} className="p-3 bg-canvas rounded-2xl border border-slate-100 space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-extrabold text-slate-900">{item.topic}</span>
                   <Badge className={item.status === "mastered" ? "bg-emerald-50 text-emerald-800 border-emerald-200 font-extrabold" : item.status === "moderate" ? "bg-indigo-50 text-indigo-800 border-indigo-200 font-extrabold" : "bg-rose-50 text-rose-800 border-rose-200 font-extrabold"}>

@@ -9,6 +9,7 @@
 import type { Report } from "../types";
 import type { BoardForecastSnapshot, SubjectAssessmentProfile, SubjectForecastRecord } from "../types/forecast";
 import { resolveActualTopic } from "./weak-topic-resource-engine";
+import { C } from "../constants/tokens";
 
 function esc(s: any): string {
   return String(s == null ? "" : s)
@@ -166,11 +167,11 @@ export function buildReportHtml(input: ReportHtmlInput): string {
       </div>
       <div class="chart">${svg}</div>
       <div class="legend"><span class="lg lg-a">Assessment score</span><span class="lg lg-p">Predicted trajectory</span><span class="lg lg-b">Likely range</span></div>
-      ${forecast.summaryPointers?.length ? `<div class="subsec"><h3>Summary</h3>${pointerList(forecast.summaryPointers, "#4F46E5")}</div>` : ""}
+      ${forecast.summaryPointers?.length ? `<div class="subsec"><h3>Summary</h3>${pointerList(forecast.summaryPointers, C.primary)}</div>` : ""}
       <div class="cols">
-        ${forecast.strengths?.length ? `<div class="subsec"><h3 class="c-green">Mastered Topics</h3>${pointerList(forecast.strengths, "#16A34A")}</div>` : ""}
-        ${forecast.improvementAreas?.length ? `<div class="subsec"><h3 class="c-red">Focus Areas</h3>${pointerList(forecast.improvementAreas, "#DC2626")}</div>` : ""}
-        ${forecast.nextActions?.length ? `<div class="subsec"><h3 class="c-indigo">Action Plan</h3>${pointerList(forecast.nextActions, "#4F46E5")}</div>` : ""}
+        ${forecast.strengths?.length ? `<div class="subsec"><h3 class="c-green">Mastered Topics</h3>${pointerList(forecast.strengths, C.green600)}</div>` : ""}
+        ${forecast.improvementAreas?.length ? `<div class="subsec"><h3 class="c-red">Focus Areas</h3>${pointerList(forecast.improvementAreas, C.red600)}</div>` : ""}
+        ${forecast.nextActions?.length ? `<div class="subsec"><h3 class="c-indigo">Action Plan</h3>${pointerList(forecast.nextActions, C.primary)}</div>` : ""}
       </div>
       ${teacherDiag}
     </div>`;
@@ -182,7 +183,7 @@ export function buildReportHtml(input: ReportHtmlInput): string {
     .filter((t) => Boolean(t) && t.toLowerCase() !== String(report.subject || "").toLowerCase());
   const uniqueWeakList = Array.from(new Set(weakList)).slice(0, 8);
   const topicBlock = uniqueWeakList.length
-    ? `<div class="section page-avoid"><h2>Priority Weak Topics</h2>${pointerList(uniqueWeakList, "#DC2626")}</div>`
+    ? `<div class="section page-avoid"><h2>Priority Weak Topics</h2>${pointerList(uniqueWeakList, C.red600)}</div>`
     : "";
 
   const remarks = report.teacherRemarks || report.teacherReview?.overallRemark || "";
@@ -208,7 +209,7 @@ export function buildReportHtml(input: ReportHtmlInput): string {
   });
   const uniqueRes = Array.from(new Set(resItems)).slice(0, 8);
   const resourcesBlock = uniqueRes.length
-    ? `<div class="section page-avoid"><h2>Recommended Study Resources</h2>${pointerList(uniqueRes, "#4F46E5")}</div>`
+    ? `<div class="section page-avoid"><h2>Recommended Study Resources</h2>${pointerList(uniqueRes, C.primary)}</div>`
     : "";
 
   return `<!DOCTYPE html>

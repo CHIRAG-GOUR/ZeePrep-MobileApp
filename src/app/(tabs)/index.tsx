@@ -40,6 +40,8 @@ import {
 } from "lucide-react-native";
 import { AnimatedPressable } from "../../components/AnimatedPressable";
 import SuperAdminRoleSwitcher from "../../components/SuperAdminRoleSwitcher";
+import { C } from "../../constants/tokens";
+
 
 export default function StudentHomeScreen() {
   const router = useRouter();
@@ -180,7 +182,7 @@ export default function StudentHomeScreen() {
               <Text style={styles.summarySectionTitle}>YOUR PREPARATION OVERVIEW</Text>
               {dashboardData?.totalCompletedReports ? (
                 <View style={styles.completedBadge}>
-                  <CheckCircle2 size={12} color="#16A34A" />
+                  <CheckCircle2 size={12} color={C.green600} />
                   <Text style={styles.completedBadgeText}>
                     {dashboardData.totalCompletedReports}{" "}
                     {dashboardData.totalCompletedReports === 1
@@ -212,11 +214,11 @@ export default function StudentHomeScreen() {
                       ]}
                     >
                       {dashboardData.recentTrend === "improving" ? (
-                        <TrendingUp size={12} color="#16A34A" />
+                        <TrendingUp size={12} color={C.green600} />
                       ) : dashboardData.recentTrend === "declining" ? (
-                        <TrendingDown size={12} color="#DC2626" />
+                        <TrendingDown size={12} color={C.red600} />
                       ) : (
-                        <Minus size={12} color="#4F46E5" />
+                        <Minus size={12} color={C.primary} />
                       )}
                       <Text
                         style={[
@@ -267,7 +269,7 @@ export default function StudentHomeScreen() {
               </View>
             ) : (
               <View style={styles.emptyOverviewBox}>
-                <Compass size={24} color="#4F46E5" />
+                <Compass size={24} color={C.primary} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.emptyOverviewTitle}>
                     Ready to begin your preparation?
@@ -286,7 +288,7 @@ export default function StudentHomeScreen() {
               <View style={styles.multiLevelHeader}>
                 <View style={styles.multiLevelHeaderLeft}>
                   <View style={styles.seriesIconBadge}>
-                    <FileCheck size={18} color="#4F46E5" />
+                    <FileCheck size={18} color={C.primary} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.seriesBadgeText}>3-LEVEL PROGRESSIVE ASSESSMENT</Text>
@@ -322,9 +324,9 @@ export default function StudentHomeScreen() {
                       ]}
                     >
                       {lvl.isCompleted ? (
-                        <CheckCircle2 size={16} color="#16A34A" />
+                        <CheckCircle2 size={16} color={C.green600} />
                       ) : lvl.isLocked ? (
-                        <Lock size={14} color="#94A3B8" />
+                        <Lock size={14} color={C.inkMuted} />
                       ) : (
                         <Text style={styles.levelNumText}>L{lvl.levelNumber}</Text>
                       )}
@@ -354,11 +356,11 @@ export default function StudentHomeScreen() {
                               ? `${lvl.lastScorePercentage}% Score`
                               : "Report"}
                           </Text>
-                          <ArrowRight size={12} color="#16A34A" />
+                          <ArrowRight size={12} color={C.green600} />
                         </AnimatedPressable>
 
                         <AnimatedPressable
-                          style={[styles.levelStartBtn, { paddingHorizontal: 10, paddingVertical: 6, backgroundColor: "#4F46E5" }]}
+                          style={[styles.levelStartBtn, { paddingHorizontal: 10, paddingVertical: 6, backgroundColor: C.primary }]}
                           onPress={() => router.push(`/exam/${lvl.examId}` as any)}
                           scaleTo={0.94}
                         >
@@ -367,7 +369,7 @@ export default function StudentHomeScreen() {
                       </View>
                     ) : lvl.isLocked ? (
                       <View style={styles.levelLockedBadge}>
-                        <Lock size={12} color="#94A3B8" />
+                        <Lock size={12} color={C.inkMuted} />
                         <Text style={styles.levelLockedBadgeText}>Locked</Text>
                       </View>
                     ) : (
@@ -377,7 +379,7 @@ export default function StudentHomeScreen() {
                         scaleTo={0.95}
                       >
                         <Text style={styles.levelStartBtnText}>Start Level {lvl.levelNumber}</Text>
-                        <ArrowRight size={12} color="#FFFFFF" />
+                        <ArrowRight size={12} color={C.white} />
                       </AnimatedPressable>
                     )}
                   </View>
@@ -448,14 +450,14 @@ export default function StudentHomeScreen() {
                               }
                               activeOpacity={0.8}
                             >
-                              <BookOpen size={14} color="#4F46E5" />
+                              <BookOpen size={14} color={C.primary} />
                               <Text
                                 style={styles.weakTopicActionBtnText}
                                 numberOfLines={1}
                               >
                                 Study: {item.recommendedResource.title}
                               </Text>
-                              <ArrowUpRight size={14} color="#4F46E5" />
+                              <ArrowUpRight size={14} color={C.primary} />
                             </TouchableOpacity>
                           ) : (
                             <View style={styles.weakTopicPracticeNote}>
@@ -470,7 +472,7 @@ export default function StudentHomeScreen() {
                   </View>
                 ) : (
                   <View style={styles.emptyTopicBox}>
-                    <CheckCircle2 size={20} color="#16A34A" />
+                    <CheckCircle2 size={20} color={C.green600} />
                     <Text style={styles.emptyTopicTitle}>
                       {dashboardData && dashboardData.totalCompletedReports > 0
                         ? "Strong performance across evaluated topics."
@@ -509,7 +511,7 @@ export default function StudentHomeScreen() {
                         activeOpacity={0.8}
                       >
                         <View style={styles.resourceIconBox}>
-                          <FileText size={18} color="#4F46E5" />
+                          <FileText size={18} color={C.primary} />
                         </View>
                         <View style={{ flex: 1, paddingRight: 8 }}>
                           <Text style={styles.resourceTitle} numberOfLines={1}>
@@ -524,7 +526,7 @@ export default function StudentHomeScreen() {
                             {String(item.resource.type || "PDF").toUpperCase()}
                           </Text>
                         </View>
-                        <ArrowUpRight size={16} color="#64748B" />
+                        <ArrowUpRight size={16} color={C.slate500} />
                       </TouchableOpacity>
                     ))}
                   </View>
@@ -592,7 +594,7 @@ export default function StudentHomeScreen() {
                               : "→"}
                           </Text>
                         </View>
-                        <ChevronRight size={14} color="#64748B" />
+                        <ChevronRight size={14} color={C.slate500} />
                       </TouchableOpacity>
                     ))}
                   </View>
@@ -701,7 +703,7 @@ export default function StudentHomeScreen() {
                     <Text style={styles.nextActionBtnText}>
                       {dashboardData.nextStep.actionLabel}
                     </Text>
-                    <ArrowRight size={14} color="#FFFFFF" />
+                    <ArrowRight size={14} color={C.white} />
                   </TouchableOpacity>
                 </View>
               )}
@@ -717,7 +719,7 @@ export default function StudentHomeScreen() {
                 onPress={() => router.push("/(tabs)/exams")}
                 activeOpacity={0.8}
               >
-                <FileCheck size={18} color="#4F46E5" />
+                <FileCheck size={18} color={C.primary} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.navTileTitle}>Active Examinations</Text>
                   <Text style={styles.navTileSub}>
@@ -725,7 +727,7 @@ export default function StudentHomeScreen() {
                     {user?.grade || "10"}
                   </Text>
                 </View>
-                <ChevronRight size={14} color="#94A3B8" />
+                <ChevronRight size={14} color={C.inkMuted} />
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -733,14 +735,14 @@ export default function StudentHomeScreen() {
                 onPress={() => router.push("/(tabs)/resources")}
                 activeOpacity={0.8}
               >
-                <BookOpen size={18} color="#0F172A" />
+                <BookOpen size={18} color={C.slate900} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.navTileTitle}>Study Library</Text>
                   <Text style={styles.navTileSub}>
                     Curriculum PDFs, Question Banks & Notes
                   </Text>
                 </View>
-                <ChevronRight size={14} color="#94A3B8" />
+                <ChevronRight size={14} color={C.inkMuted} />
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -748,14 +750,14 @@ export default function StudentHomeScreen() {
                 onPress={() => router.push("/(tabs)/leaderboard")}
                 activeOpacity={0.8}
               >
-                <Trophy size={18} color="#0F172A" />
+                <Trophy size={18} color={C.slate900} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.navTileTitle}>Class Leaderboard</Text>
                   <Text style={styles.navTileSub}>
                     Rankings & Performance Distribution
                   </Text>
                 </View>
-                <ChevronRight size={14} color="#94A3B8" />
+                <ChevronRight size={14} color={C.inkMuted} />
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -763,14 +765,14 @@ export default function StudentHomeScreen() {
                 onPress={() => router.push("/(tabs)/profile")}
                 activeOpacity={0.8}
               >
-                <Award size={18} color="#0F172A" />
+                <Award size={18} color={C.slate900} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.navTileTitle}>Student Profile</Text>
                   <Text style={styles.navTileSub}>
                     Credentials, Institutional ID & Settings
                   </Text>
                 </View>
-                <ChevronRight size={14} color="#94A3B8" />
+                <ChevronRight size={14} color={C.inkMuted} />
               </TouchableOpacity>
             </View>
           </View>
@@ -783,7 +785,7 @@ export default function StudentHomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
   },
   contentContainer: {
     paddingHorizontal: 16,
@@ -793,11 +795,11 @@ const styles = StyleSheet.create({
 
   /* 1. Identity Header */
   identityCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     marginBottom: 16,
   },
   identityRow: {
@@ -813,20 +815,20 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 24,
     borderWidth: 1.5,
-    borderColor: "#4F46E5",
+    borderColor: C.primary,
   },
   avatarFallback: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   avatarInitial: {
     fontSize: 20,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: C.white,
   },
   identityTextCol: {
     flex: 1,
@@ -834,26 +836,26 @@ const styles = StyleSheet.create({
   greetingSub: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
     letterSpacing: -0.2,
   },
   greetingName: {
-    color: "#4F46E5",
+    color: C.primary,
   },
   academicMeta: {
     fontSize: 12,
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 3,
     fontWeight: "500",
   },
 
   /* 2. Academic Summary Card */
   summaryCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     marginBottom: 16,
   },
   summaryHeader: {
@@ -867,24 +869,24 @@ const styles = StyleSheet.create({
   summarySectionTitle: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
     letterSpacing: 0.5,
   },
   completedBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#F0FDF4",
+    backgroundColor: C.green50,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: "#BBF7D0",
+    borderColor: C.green200,
   },
   completedBadgeText: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#16A34A",
+    color: C.green600,
   },
   metricsGrid: {
     flexDirection: "row",
@@ -892,15 +894,15 @@ const styles = StyleSheet.create({
   },
   metricBox: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 10,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   metricLabel: {
     fontSize: 11,
-    color: "#64748B",
+    color: C.slate500,
     fontWeight: "600",
     marginBottom: 4,
   },
@@ -913,22 +915,22 @@ const styles = StyleSheet.create({
   metricVal: {
     fontSize: 20,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   latestSubjectText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#4F46E5",
+    color: C.primary,
     flex: 1,
   },
   latestExamTitle: {
     fontSize: 11,
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 2,
   },
   emptyMetricText: {
     fontSize: 12,
-    color: "#94A3B8",
+    color: C.inkMuted,
     fontWeight: "500",
     marginTop: 4,
   },
@@ -941,46 +943,46 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   trendChipUp: {
-    backgroundColor: "#F0FDF4",
+    backgroundColor: C.green50,
   },
   trendChipDown: {
-    backgroundColor: "#FEF2F2",
+    backgroundColor: C.red50,
   },
   trendChipStable: {
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
   },
   trendChipText: {
     fontSize: 10,
     fontWeight: "700",
   },
   trendTextUp: {
-    color: "#16A34A",
+    color: C.green600,
   },
   trendTextDown: {
-    color: "#DC2626",
+    color: C.red600,
   },
   trendTextStable: {
-    color: "#4F46E5",
+    color: C.primary,
   },
 
   emptyOverviewBox: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 10,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   emptyOverviewTitle: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
   },
   emptyOverviewSub: {
     fontSize: 12,
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 2,
     lineHeight: 17,
   },
@@ -1006,13 +1008,13 @@ const styles = StyleSheet.create({
 
   /* Section Cards */
   sectionCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 14,
     padding: 18,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     marginBottom: 18,
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 8,
@@ -1029,7 +1031,7 @@ const styles = StyleSheet.create({
   sectionEyebrow: {
     fontSize: 10.5,
     fontWeight: "800",
-    color: "#6366F1",
+    color: C.indigo500,
     letterSpacing: 1,
     textTransform: "uppercase",
     marginBottom: 2,
@@ -1037,24 +1039,24 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 15.5,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
     letterSpacing: -0.3,
   },
   sectionHeaderStatusBadge: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#DC2626",
-    backgroundColor: "#FEF2F2",
+    color: C.red600,
+    backgroundColor: C.red50,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: "#FECACA",
+    borderColor: C.red200,
   },
   viewAllText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#4F46E5",
+    color: C.primary,
   },
 
   /* Weak Topics */
@@ -1062,11 +1064,11 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   weakTopicCard: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 10,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   weakTopicTopRow: {
     flexDirection: "row",
@@ -1077,18 +1079,18 @@ const styles = StyleSheet.create({
   weakTopicSubject: {
     fontSize: 10,
     fontWeight: "700",
-    color: "#64748B",
+    color: C.slate500,
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
   weakTopicTitle: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
     marginTop: 1,
   },
   accuracyTag: {
-    backgroundColor: "#FEF2F2",
+    backgroundColor: C.red50,
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 4,
@@ -1098,11 +1100,11 @@ const styles = StyleSheet.create({
   accuracyTagText: {
     fontSize: 10,
     fontWeight: "700",
-    color: "#DC2626",
+    color: C.red600,
   },
   weakTopicSuggestion: {
     fontSize: 12,
-    color: "#475569",
+    color: C.slate600,
     lineHeight: 17,
     marginBottom: 8,
   },
@@ -1110,17 +1112,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
   },
   weakTopicActionBtnText: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#4F46E5",
+    color: C.primary,
     flex: 1,
   },
   weakTopicPracticeNote: {
@@ -1128,11 +1130,11 @@ const styles = StyleSheet.create({
   },
   weakTopicPracticeText: {
     fontSize: 11,
-    color: "#64748B",
+    color: C.slate500,
     fontWeight: "500",
   },
   emptyTopicBox: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 10,
     padding: 14,
     alignItems: "center",
@@ -1141,12 +1143,12 @@ const styles = StyleSheet.create({
   emptyTopicTitle: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
     textAlign: "center",
   },
   emptyTopicSub: {
     fontSize: 11,
-    color: "#64748B",
+    color: C.slate500,
     textAlign: "center",
     lineHeight: 16,
   },
@@ -1158,39 +1160,39 @@ const styles = StyleSheet.create({
   resourceCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 10,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     gap: 12,
   },
   resourceIconBox: {
     width: 36,
     height: 36,
     borderRadius: 8,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     alignItems: "center",
     justifyContent: "center",
   },
   resourceTitle: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
   },
   resourceReason: {
     fontSize: 11,
-    color: "#4F46E5",
+    color: C.primary,
     fontWeight: "600",
     marginTop: 1,
   },
   resourceMeta: {
     fontSize: 10,
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 2,
   },
   noResourceBox: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 10,
     padding: 14,
     gap: 4,
@@ -1198,11 +1200,11 @@ const styles = StyleSheet.create({
   noResourceTitle: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#0F172A",
+    color: C.slate900,
   },
   noResourceSub: {
     fontSize: 12,
-    color: "#64748B",
+    color: C.slate500,
     lineHeight: 17,
   },
 
@@ -1215,17 +1217,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: C.slate100,
     gap: 8,
   },
   recentItemTitle: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#0F172A",
+    color: C.slate900,
   },
   recentItemMeta: {
     fontSize: 11,
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 1,
   },
   recentScoreCol: {
@@ -1236,7 +1238,7 @@ const styles = StyleSheet.create({
   recentScoreText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
   },
   recentTrendArrow: {
     fontSize: 13,
@@ -1248,7 +1250,7 @@ const styles = StyleSheet.create({
   },
   emptyRecentText: {
     fontSize: 12,
-    color: "#94A3B8",
+    color: C.inkMuted,
   },
 
   /* Trend Section */
@@ -1262,32 +1264,32 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   trendScoreItem: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   trendScoreNumber: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
   },
   trendConnector: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#94A3B8",
+    color: C.inkMuted,
   },
   trendSummaryText: {
     fontSize: 12,
-    color: "#475569",
+    color: C.slate600,
     fontWeight: "500",
     lineHeight: 17,
   },
   trendEmptyText: {
     fontSize: 12,
-    color: "#94A3B8",
+    color: C.inkMuted,
     lineHeight: 18,
   },
 
@@ -1295,19 +1297,19 @@ const styles = StyleSheet.create({
   forecastConfidenceLabel: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#4F46E5",
+    color: C.primary,
   },
   forecastContentBox: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 10,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   forecastSubject: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
   },
   forecastScoresRow: {
     flexDirection: "row",
@@ -1320,21 +1322,21 @@ const styles = StyleSheet.create({
   forecastScore: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   forecastRange: {
     fontSize: 11,
-    color: "#64748B",
+    color: C.slate500,
     fontWeight: "500",
   },
 
   /* Next Action Card */
   nextActionCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     marginBottom: 16,
   },
   nextActionHeader: {
@@ -1346,18 +1348,18 @@ const styles = StyleSheet.create({
   nextActionLabel: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#4F46E5",
+    color: C.primary,
     letterSpacing: 0.5,
   },
   nextActionTitle: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
     marginBottom: 4,
   },
   nextActionDesc: {
     fontSize: 12,
-    color: "#475569",
+    color: C.slate600,
     lineHeight: 18,
     marginBottom: 12,
   },
@@ -1366,7 +1368,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 8,
@@ -1374,7 +1376,7 @@ const styles = StyleSheet.create({
   nextActionBtnText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: C.white,
   },
 
   /* Bottom Navigation / Quick Options */
@@ -1385,7 +1387,7 @@ const styles = StyleSheet.create({
   bottomNavTitle: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#64748B",
+    color: C.slate500,
     letterSpacing: 0.5,
     marginBottom: 10,
   },
@@ -1395,33 +1397,33 @@ const styles = StyleSheet.create({
   navTile: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 10,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     gap: 12,
   },
   navTileTitle: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#0F172A",
+    color: C.slate900,
   },
   navTileSub: {
     fontSize: 11,
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 1,
   },
 
   /* Multi-Level Assessment Card */
   multiLevelCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 14,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     marginBottom: 20,
-    shadowColor: "#0F172A",
+    shadowColor: C.slate900,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 6,
@@ -1433,7 +1435,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: C.slate100,
     marginBottom: 12,
     flexWrap: "wrap",
     gap: 8,
@@ -1448,34 +1450,34 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 8,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     alignItems: "center",
     justifyContent: "center",
   },
   seriesBadgeText: {
     fontSize: 10,
     fontWeight: "800",
-    color: "#4F46E5",
+    color: C.primary,
     letterSpacing: 0.5,
     marginBottom: 2,
   },
   seriesTitleText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
   },
   seriesLevelPill: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   seriesLevelPillText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#4F46E5",
+    color: C.primary,
   },
   levelsList: {
     gap: 10,
@@ -1483,27 +1485,27 @@ const styles = StyleSheet.create({
   levelItemRow: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 10,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     gap: 12,
   },
   levelItemRowCompleted: {
-    backgroundColor: "#F0FDF4",
+    backgroundColor: C.green50,
     borderColor: "#DCFCE7",
   },
   levelItemRowLocked: {
-    backgroundColor: "#F8FAFC",
-    borderColor: "#F1F5F9",
+    backgroundColor: C.canvas,
+    borderColor: C.slate100,
     opacity: 0.85,
   },
   levelNumBadge: {
     width: 32,
     height: 32,
     borderRadius: 6,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1511,27 +1513,27 @@ const styles = StyleSheet.create({
     backgroundColor: "#DCFCE7",
   },
   levelNumBadgeLocked: {
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
   },
   levelNumText: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#4F46E5",
+    color: C.primary,
   },
   levelRowTitle: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
   },
   levelRowMeta: {
     fontSize: 11,
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 2,
   },
   levelStartBtn: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 6,
@@ -1540,7 +1542,7 @@ const styles = StyleSheet.create({
   levelStartBtnText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: C.white,
   },
   levelReportBtn: {
     flexDirection: "row",
@@ -1556,12 +1558,12 @@ const styles = StyleSheet.create({
   levelReportBtnText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#16A34A",
+    color: C.green600,
   },
   levelLockedBadge: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 6,
@@ -1570,7 +1572,7 @@ const styles = StyleSheet.create({
   levelLockedBadgeText: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#94A3B8",
+    color: C.inkMuted,
   },
 
   loadingContainer: {
@@ -1580,7 +1582,7 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontSize: 13,
-    color: "#64748B",
+    color: C.slate500,
     fontWeight: "500",
   },
 });

@@ -1,8 +1,9 @@
 @import "tailwindcss";
+@import "./tokens.css";
 
 @layer base {
   body {
-    @apply bg-[#F4F5F9] text-slate-800 antialiased;
+    @apply bg-canvas text-slate-800 antialiased;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 

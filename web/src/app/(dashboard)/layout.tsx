@@ -57,7 +57,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="flex min-h-screen bg-[#F4F5F9] text-slate-800 overflow-x-hidden">
+    <div className="flex min-h-screen bg-canvas text-slate-800 overflow-x-hidden">
       {/* Desktop fixed sidebar spacer */}
       <div
         className={cn(

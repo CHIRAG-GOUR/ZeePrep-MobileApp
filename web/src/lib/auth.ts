@@ -55,7 +55,8 @@ async function logLoginAudit(event: string, data: Record<string, unknown>): Prom
 
 export async function updatePresence(uid: string, online: boolean): Promise<void> {
   try {
-    await setDocument(COLLECTIONS.USERS, uid, {
+    // Separate doc so the heartbeat never rewrites (and re-triggers functions on) users/{uid}.
+    await setDocument(COLLECTIONS.PRESENCE, uid, {
       isOnline: online,
       lastSeenAt: Timestamp.now(),
     });

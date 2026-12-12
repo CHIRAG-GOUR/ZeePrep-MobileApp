@@ -2,6 +2,8 @@
 
 import React from "react";
 import { cn } from "@/lib/utils";
+import { C } from "@/lib/design-tokens";
+
 
 interface ZeePrepLogoProps {
   className?: string;
@@ -37,32 +39,32 @@ export function ZeePrepLogo({
         <svg viewBox="0 0 512 512" className="w-full h-full drop-shadow-md">
           <defs>
             <linearGradient id="zpBg" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#4F46E5" />
-              <stop offset="50%" stopColor="#4338CA" />
-              <stop offset="100%" stopColor="#3730A3" />
+              <stop offset="0%" stopColor={C.primary} />
+              <stop offset="50%" stopColor={C.indigo700} />
+              <stop offset="100%" stopColor={C.indigo800} />
             </linearGradient>
             <linearGradient id="zpGold" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FBBF24" />
-              <stop offset="100%" stopColor="#F59E0B" />
+              <stop offset="0%" stopColor={C.amber400} />
+              <stop offset="100%" stopColor={C.amber500} />
             </linearGradient>
             <linearGradient id="zpSparkle" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FFFFFF" />
-              <stop offset="100%" stopColor="#E0E7FF" />
+              <stop offset="0%" stopColor={C.white} />
+              <stop offset="100%" stopColor={C.indigo100} />
             </linearGradient>
           </defs>
 
           {/* Background Badge Shield */}
           <rect x="32" y="32" width="448" height="448" rx="112" fill="url(#zpBg)" />
-          <rect x="40" y="40" width="432" height="432" rx="104" fill="none" stroke="#818CF8" strokeWidth="10" strokeOpacity="0.4" />
+          <rect x="40" y="40" width="432" height="432" rx="104" fill="none" stroke={C.indigo400} strokeWidth="10" strokeOpacity="0.4" />
 
           {/* Cap Roof */}
           <polygon points="256,112 400,184 256,256 112,184" fill="url(#zpGold)" />
 
           {/* Cap Base */}
-          <path d="M168,218 L168,280 C168,320 206,344 256,344 C306,344 344,320 344,280 L344,218 L256,262 Z" fill="#FFFFFF" fillOpacity="0.95" />
+          <path d="M168,218 L168,280 C168,320 206,344 256,344 C306,344 344,320 344,280 L344,218 L256,262 Z" fill={C.white} fillOpacity="0.95" />
 
           {/* Zee Z Stroke */}
-          <path d="M200,168 L312,168 L224,248 L312,248" fill="none" stroke="#1E1B4B" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M200,168 L312,168 L224,248 L312,248" fill="none" stroke={C.indigo950} strokeWidth="22" strokeLinecap="round" strokeLinejoin="round" />
 
           {/* Sparkle Accent */}
           <path d="M392,104 C392,128 408,144 432,144 C408,144 392,160 392,184 C392,160 376,144 352,144 C376,144 392,128 392,104 Z" fill="url(#zpSparkle)" />

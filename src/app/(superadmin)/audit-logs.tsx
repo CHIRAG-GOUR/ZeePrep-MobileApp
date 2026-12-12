@@ -13,6 +13,7 @@ import type { AuditLog, LoginAuditRecord } from "../../types";
 import { ZEEPREP_THEME } from "../../constants/theme";
 import { Activity, Globe, ShieldCheck, Clock, UserCheck, ShieldAlert } from "lucide-react-native";
 import { AppHeader } from "../../components/AppHeader";
+import { C } from "../../constants/tokens";
 
 type AuditTab = "security" | "logins";
 
@@ -69,7 +70,7 @@ export default function AuditLogsScreen() {
           onPress={() => setActiveTab("logins")}
           activeOpacity={0.8}
         >
-          <Globe size={15} color={activeTab === "logins" ? "#4F46E5" : "#64748B"} />
+          <Globe size={15} color={activeTab === "logins" ? C.primary : C.slate500} />
           <Text style={[styles.tabBtnText, activeTab === "logins" && styles.tabBtnTextActive]}>
             Login & IP Trail ({loginLogs.length})
           </Text>
@@ -80,7 +81,7 @@ export default function AuditLogsScreen() {
           onPress={() => setActiveTab("security")}
           activeOpacity={0.8}
         >
-          <ShieldAlert size={15} color={activeTab === "security" ? "#4F46E5" : "#64748B"} />
+          <ShieldAlert size={15} color={activeTab === "security" ? C.primary : C.slate500} />
           <Text style={[styles.tabBtnText, activeTab === "security" && styles.tabBtnTextActive]}>
             Admin Actions ({securityLogs.length})
           </Text>
@@ -109,7 +110,7 @@ export default function AuditLogsScreen() {
                     <Text style={styles.roleChipText}>{String(log.role || "USER").toUpperCase()}</Text>
                   </View>
                   <View style={styles.timeWrap}>
-                    <Clock size={12} color="#64748B" />
+                    <Clock size={12} color={C.slate500} />
                     <Text style={styles.timeText}>
                       {log.timestamp ? new Date(log.timestamp).toLocaleString("en-GB", {
                         day: "numeric",
@@ -128,7 +129,7 @@ export default function AuditLogsScreen() {
 
                 {/* IP Badge */}
                 <View style={styles.ipBadge}>
-                  <Globe size={13} color="#059669" />
+                  <Globe size={13} color={C.emerald600} />
                   <Text style={styles.ipBadgeLabel}>IP Address:</Text>
                   <Text style={styles.ipBadgeValue}>{log.ipAddress || "127.0.0.1"}</Text>
                   {log.platform ? (
@@ -179,11 +180,11 @@ const styles = StyleSheet.create({
   },
   tabBar: {
     flexDirection: "row",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
+    borderBottomColor: C.slate200,
     gap: 10,
   },
   tabBtn: {
@@ -194,21 +195,21 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   tabBtnActive: {
-    backgroundColor: "#EEF2FF",
-    borderColor: "#C7D2FE",
+    backgroundColor: C.indigo50,
+    borderColor: C.indigo200,
   },
   tabBtnText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#64748B",
+    color: C.slate500,
   },
   tabBtnTextActive: {
-    color: "#4F46E5",
+    color: C.primary,
   },
   scrollContent: {
     padding: 20,
@@ -220,7 +221,7 @@ const styles = StyleSheet.create({
     padding: 16,
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.02,
     shadowRadius: 6,
@@ -233,17 +234,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   roleChip: {
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
   },
   roleChipText: {
     fontSize: 10,
     fontWeight: "800",
-    color: "#4F46E5",
+    color: C.primary,
   },
   timeWrap: {
     flexDirection: "row",
@@ -261,30 +262,30 @@ const styles = StyleSheet.create({
   userName: {
     fontSize: 15,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   userEmail: {
     fontSize: 12,
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 1,
   },
   ipBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#ECFDF5",
+    backgroundColor: C.emerald50,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#A7F3D0",
+    borderColor: C.emerald200,
     alignSelf: "flex-start",
     marginTop: 4,
   },
   ipBadgeLabel: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#065F46",
+    color: C.emerald800,
   },
   ipBadgeValue: {
     fontSize: 12,
@@ -294,7 +295,7 @@ const styles = StyleSheet.create({
   platformBadge: {
     fontSize: 10,
     fontWeight: "700",
-    color: "#059669",
+    color: C.emerald600,
   },
   actionChip: {
     backgroundColor: ZEEPREP_THEME.colors.primaryLight,

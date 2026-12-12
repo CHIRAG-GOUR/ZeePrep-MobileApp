@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { useAlertStore, AlertButton, AlertType } from "../stores/alert-store";
 import { AlertTriangle, Info, CheckCircle2, XCircle } from "lucide-react-native";
+import { C } from "../constants/tokens";
 
 export function ZeePrepAlertModal() {
   const { visible, title, message, buttons, type, hideAlert } = useAlertStore();
@@ -19,28 +20,28 @@ export function ZeePrepAlertModal() {
   const renderIcon = () => {
     switch (type) {
       case "error":
-        return <XCircle size={32} color="#EF4444" />;
+        return <XCircle size={32} color={C.red500} />;
       case "warning":
-        return <AlertTriangle size={32} color="#F59E0B" />;
+        return <AlertTriangle size={32} color={C.amber500} />;
       case "success":
-        return <CheckCircle2 size={32} color="#10B981" />;
+        return <CheckCircle2 size={32} color={C.emerald500} />;
       case "info":
       default:
-        return <Info size={32} color="#4F46E5" />;
+        return <Info size={32} color={C.primary} />;
     }
   };
 
   const getHeaderBg = () => {
     switch (type) {
       case "error":
-        return "#FEF2F2";
+        return C.red50;
       case "warning":
-        return "#FFFBEB";
+        return C.amber50;
       case "success":
-        return "#ECFDF5";
+        return C.emerald50;
       case "info":
       default:
-        return "#EEF2FF";
+        return C.indigo50;
     }
   };
 
@@ -128,11 +129,11 @@ const styles = StyleSheet.create({
   modalCard: {
     width: "100%",
     maxWidth: 380,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 16,
     padding: 22,
     alignItems: "center",
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.15,
     shadowRadius: 16,
@@ -149,14 +150,14 @@ const styles = StyleSheet.create({
   titleText: {
     fontSize: 16.5,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
     textAlign: "center",
     letterSpacing: -0.2,
     marginBottom: 8,
   },
   messageText: {
     fontSize: 13.5,
-    color: "#475569",
+    color: C.slate600,
     textAlign: "center",
     lineHeight: 19,
     marginBottom: 20,
@@ -181,23 +182,23 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   defaultBtn: {
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
   },
   defaultBtnText: {
-    color: "#FFFFFF",
+    color: C.white,
   },
   cancelBtn: {
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   cancelBtnText: {
-    color: "#475569",
+    color: C.slate600,
   },
   destructiveBtn: {
-    backgroundColor: "#DC2626",
+    backgroundColor: C.red600,
   },
   destructiveBtnText: {
-    color: "#FFFFFF",
+    color: C.white,
   },
 });

@@ -6,6 +6,7 @@ import { ZEEPREP_THEME } from "../constants/theme";
 import { useAuthStore } from "../stores/auth-store";
 
 import SuperAdminRoleSwitcher from "./SuperAdminRoleSwitcher";
+import { C } from "../constants/tokens";
 
 interface AppHeaderProps {
   title: string;
@@ -96,7 +97,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 
 export function LoginIllustration() {
   return (
-    <div className="w-full h-full flex items-center justify-center bg-slate-50 relative overflow-hidden p-8">
+    <div className="w-full h-full flex items-center justify-center bg-canvas relative overflow-hidden p-8">
       {/* Gentle floating animation for the exact image */}
       <motion.div
         animate={{

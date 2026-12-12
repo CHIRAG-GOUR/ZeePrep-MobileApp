@@ -1,61 +1,47 @@
+import { C, radius } from "./tokens";
+
+// Legacy theme shape, now backed by design/tokens.json (edit colours there, then `npm run tokens`).
 export const ZEEPREP_THEME = {
   colors: {
-    primary: "#4F46E5",       // Indigo 600
-    primaryHover: "#4338CA",  // Indigo 700
-    primaryLight: "#EEF2FF", // Indigo 50
-    secondary: "#0F172A",     // Slate 900 / Deep Navy
-    background: "#F8FAFC",    // Slate 50
-    surface: "#FFFFFF",       // White
-    border: "#E2E8F0",       // Slate 200
-    borderFocus: "#6366F1",  // Indigo 500
-    textPrimary: "#0F172A",  // Slate 900
-    textSecondary: "#475569",// Slate 600
-    textMuted: "#94A3B8",    // Slate 400
-    success: "#10B981",      // Emerald 500
-    successLight: "#ECFDF5", // Emerald 50
-    warning: "#F59E0B",      // Amber 500
-    warningLight: "#FFFBEB", // Amber 50
-    error: "#EF4444",        // Red 500
-    errorLight: "#FEF2F2",   // Red 50
+    primary: C.primary,
+    primaryHover: C.primaryHover,
+    primaryLight: C.primarySoft,
+    secondary: C.navy,
+    background: C.canvas,
+    surface: C.surface,
+    border: C.border,
+    borderFocus: C.focus,
+    textPrimary: C.ink,
+    textSecondary: C.inkSecondary,
+    textMuted: C.inkMuted,
+    success: C.emerald500,
+    successLight: C.successSoft,
+    warning: C.amber500,
+    warningLight: C.warningSoft,
+    error: C.red500,
+    errorLight: C.dangerSoft,
     cardShadow: "0 4px 16px rgba(0, 0, 0, 0.04)",
   },
-  borderRadius: {
-    sm: 8,
-    md: 12,
-    lg: 16,
-    xl: 20,
-    full: 9999,
-  },
+  borderRadius: { sm: radius.sm, md: radius.md, lg: radius.lg, xl: radius.xl, full: radius.full },
   typography: {
     fontFamily: "System",
   },
 };
 
-// Expo Template Theme Compatibility (Light Theme Only)
-export const Colors = {
-  light: {
-    text: "#0F172A",
-    textSecondary: "#475569",
-    background: "#F8FAFC",
-    backgroundElement: "#FFFFFF",
-    backgroundSelected: "#EEF2FF",
-    tint: "#4F46E5",
-    icon: "#64748B",
-    tabIconDefault: "#64748B",
-    tabIconSelected: "#4F46E5",
-  },
-  dark: {
-    text: "#0F172A",
-    textSecondary: "#475569",
-    background: "#F8FAFC",
-    backgroundElement: "#FFFFFF",
-    backgroundSelected: "#EEF2FF",
-    tint: "#4F46E5",
-    icon: "#64748B",
-    tabIconDefault: "#64748B",
-    tabIconSelected: "#4F46E5",
-  },
+const light = {
+  text: C.ink,
+  textSecondary: C.inkSecondary,
+  background: C.canvas,
+  backgroundElement: C.surface,
+  backgroundSelected: C.primarySoft,
+  tint: C.primary,
+  icon: C.inkMuted,
+  tabIconDefault: C.inkMuted,
+  tabIconSelected: C.primary,
 };
+
+// Expo Template Theme Compatibility (Light Theme Only)
+export const Colors = { light, dark: light };
 
 export const Spacing = {
   half: 2,

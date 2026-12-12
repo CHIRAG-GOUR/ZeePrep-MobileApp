@@ -19,17 +19,19 @@ import PreparationTrendChart from "./PreparationTrendChart";
 import { ZEEPREP_THEME as T } from "../constants/theme";
 import type { GlobalStudentReport } from "../services/global-report-engine";
 import type { ForecastTrend, ForecastConfidence } from "../types/forecast";
+import { C } from "../constants/tokens";
 
-const INK = "#1E1B4B";
-const AMBER = "#FBBF24";
+
+const INK = C.indigo950;
+const AMBER = C.amber400;
 
 const TREND: Record<ForecastTrend, { glyph: string; color: string }> = {
-  strong_growth: { glyph: "↑", color: "#059669" },
-  growth: { glyph: "↑", color: "#059669" },
-  stable: { glyph: "→", color: "#64748B" },
-  declining: { glyph: "↓", color: "#DC2626" },
-  strong_decline: { glyph: "↓", color: "#DC2626" },
-  inconsistent: { glyph: "↕", color: "#B45309" },
+  strong_growth: { glyph: "↑", color: C.emerald600 },
+  growth: { glyph: "↑", color: C.emerald600 },
+  stable: { glyph: "→", color: C.slate500 },
+  declining: { glyph: "↓", color: C.red600 },
+  strong_decline: { glyph: "↓", color: C.red600 },
+  inconsistent: { glyph: "↕", color: C.amber700 },
 };
 
 const CONF_LABEL: Record<ForecastConfidence, string> = {
@@ -93,7 +95,7 @@ export default function GlobalReportCard({ report, isDesktopWeb, width }: Global
               <View style={styles.heroDivider} />
               <View style={styles.heroStat}>
                 <Text style={styles.heroLabel}>Trend</Text>
-                <Text style={[styles.heroSv, { color: trend.color === "#64748B" ? "#CBD5E1" : trend.color }]}>
+                <Text style={[styles.heroSv, { color: trend.color === C.slate500 ? C.slate300 : trend.color }]}>
                   {trend.glyph} {report.overallTrend.replace("_", " ")}
                 </Text>
               </View>
@@ -126,7 +128,7 @@ export default function GlobalReportCard({ report, isDesktopWeb, width }: Global
         <View style={styles.levelCard}>
           <View style={styles.levelHeader}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <Layers size={16} color="#4F46E5" />
+              <Layers size={16} color={C.primary} />
               <Text style={styles.sectionTitle}>Overall Report by Level</Text>
             </View>
             <View style={styles.avgPill}>
@@ -142,15 +144,15 @@ export default function GlobalReportCard({ report, isDesktopWeb, width }: Global
               <Text style={styles.levelMeta}>Accuracy: {lb.level1Accuracy}%</Text>
             </View>
 
-            <View style={[styles.levelBox, { borderColor: "#DDD6FE" }]}>
+            <View style={[styles.levelBox, { borderColor: C.violet200 }]}>
               <Text style={[styles.levelTag, { color: "#6D28D9" }]}>LEVEL 2</Text>
               <Text style={styles.levelTitle}>Applications</Text>
               <Text style={styles.levelScore}>{lb.level2Predicted}%</Text>
               <Text style={styles.levelMeta}>Accuracy: {lb.level2Accuracy}%</Text>
             </View>
 
-            <View style={[styles.levelBox, { borderColor: "#FED7AA" }]}>
-              <Text style={[styles.levelTag, { color: "#C2410C" }]}>LEVEL 3</Text>
+            <View style={[styles.levelBox, { borderColor: C.orange200 }]}>
+              <Text style={[styles.levelTag, { color: C.orange700 }]}>LEVEL 3</Text>
               <Text style={styles.levelTitle}>Advanced HOTS</Text>
               <Text style={styles.levelScore}>{lb.level3Predicted}%</Text>
               <Text style={styles.levelMeta}>Accuracy: {lb.level3Accuracy}%</Text>
@@ -164,7 +166,7 @@ export default function GlobalReportCard({ report, isDesktopWeb, width }: Global
         <View style={styles.gateCard}>
           <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
-              <Compass size={17} color={gate.isReadyForNextLevel ? "#059669" : "#D97706"} />
+              <Compass size={17} color={gate.isReadyForNextLevel ? C.emerald600 : C.amber600} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.gateTitle}>Cross-Subject Level Progression</Text>
                 <Text style={styles.gateSub}>{gate.rationale}</Text>
@@ -184,7 +186,7 @@ export default function GlobalReportCard({ report, isDesktopWeb, width }: Global
         <View style={styles.progCard}>
           <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
-              <History size={16} color="#4F46E5" />
+              <History size={16} color={C.primary} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.progTitle}>Exam-to-Exam Growth</Text>
                 <Text style={styles.progSub}>{prog.summarySentence}</Text>
@@ -247,7 +249,7 @@ const styles = StyleSheet.create({
     backgroundColor: T.colors.surface,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: C.gray200,
     padding: 18,
     marginVertical: 10,
     gap: 14,
@@ -275,12 +277,12 @@ const styles = StyleSheet.create({
   heroStatsRow: { flexDirection: "row", gap: 12, marginTop: 8 },
   heroDivider: { width: 1, alignSelf: "stretch", backgroundColor: "rgba(255,255,255,0.12)" },
   heroStat: { flex: 1, gap: 3 },
-  heroLabel: { color: "#A5B4FC", fontSize: 10, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.4 },
-  heroSv: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
+  heroLabel: { color: C.indigo300, fontSize: 10, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.4 },
+  heroSv: { color: C.white, fontSize: 14, fontWeight: "800" },
   breadthRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   pill: {
     flexDirection: "row", alignItems: "center", gap: 6,
-    backgroundColor: "#F3F4F6", borderWidth: 1, borderColor: "#E5E7EB",
+    backgroundColor: "#F3F4F6", borderWidth: 1, borderColor: C.gray200,
     borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6,
   },
   pillLabel: { fontSize: 11, color: T.colors.textSecondary, fontWeight: "600" },
@@ -289,61 +291,61 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 13, fontWeight: "800", color: T.colors.textPrimary, textTransform: "uppercase", letterSpacing: 0.4 },
 
   levelCard: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     padding: 14,
     gap: 10,
   },
   levelHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  avgPill: { backgroundColor: "#ECFDF5", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: "#A7F3D0" },
-  avgPillText: { fontSize: 11, fontWeight: "800", color: "#065F46" },
+  avgPill: { backgroundColor: C.emerald50, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: C.emerald200 },
+  avgPillText: { fontSize: 11, fontWeight: "800", color: C.emerald800 },
   levelGrid: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
-  levelBox: { flex: 1, minWidth: 95, backgroundColor: "#FFFFFF", borderRadius: 12, borderWidth: 1, padding: 10, gap: 2 },
+  levelBox: { flex: 1, minWidth: 95, backgroundColor: C.white, borderRadius: 12, borderWidth: 1, padding: 10, gap: 2 },
   levelTag: { fontSize: 9.5, fontWeight: "900", letterSpacing: 0.5 },
-  levelTitle: { fontSize: 11, fontWeight: "800", color: "#1E293B" },
-  levelScore: { fontSize: 18, fontWeight: "900", color: "#0F172A", marginVertical: 2 },
-  levelMeta: { fontSize: 10, color: "#64748B" },
+  levelTitle: { fontSize: 11, fontWeight: "800", color: C.slate800 },
+  levelScore: { fontSize: 18, fontWeight: "900", color: C.slate900, marginVertical: 2 },
+  levelMeta: { fontSize: 10, color: C.slate500 },
 
   gateCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     padding: 14,
   },
-  gateTitle: { fontSize: 12.5, fontWeight: "800", color: "#1E293B" },
-  gateSub: { fontSize: 11, color: "#64748B", marginTop: 2, lineHeight: 15 },
+  gateTitle: { fontSize: 12.5, fontWeight: "800", color: C.slate800 },
+  gateSub: { fontSize: 11, color: C.slate500, marginTop: 2, lineHeight: 15 },
   gatePill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
-  gateReady: { backgroundColor: "#ECFDF5", borderWidth: 1, borderColor: "#A7F3D0" },
-  gatePending: { backgroundColor: "#FFFBEB", borderWidth: 1, borderColor: "#FDE68A" },
+  gateReady: { backgroundColor: C.emerald50, borderWidth: 1, borderColor: C.emerald200 },
+  gatePending: { backgroundColor: C.amber50, borderWidth: 1, borderColor: C.amber200 },
   gatePillText: { fontSize: 10.5, fontWeight: "800" },
   gateReadyText: { color: "#047857" },
-  gatePendingText: { color: "#B45309" },
+  gatePendingText: { color: C.amber700 },
 
   progCard: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     padding: 14,
   },
-  progTitle: { fontSize: 12.5, fontWeight: "800", color: "#1E293B" },
-  progSub: { fontSize: 11, color: "#64748B", marginTop: 2, lineHeight: 15 },
-  consistencyBadge: { backgroundColor: "#EEF2FF", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: "#C7D2FE" },
-  consistencyText: { fontSize: 10.5, fontWeight: "800", color: "#4338CA" },
+  progTitle: { fontSize: 12.5, fontWeight: "800", color: C.slate800 },
+  progSub: { fontSize: 11, color: C.slate500, marginTop: 2, lineHeight: 15 },
+  consistencyBadge: { backgroundColor: C.indigo50, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: C.indigo200 },
+  consistencyText: { fontSize: 10.5, fontWeight: "800", color: C.indigo700 },
 
   subjectList: { gap: 8 },
   subjectRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   subjectName: { width: 108, fontSize: 13, fontWeight: "700", color: T.colors.textPrimary },
-  subjectBarTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: "#EEF2FF", overflow: "hidden" },
+  subjectBarTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: C.indigo50, overflow: "hidden" },
   subjectBarFill: { height: 8, borderRadius: 4, backgroundColor: T.colors.primary },
   subjectPct: { width: 42, textAlign: "right", fontSize: 13, fontWeight: "800", color: T.colors.textPrimary },
   subjectTrend: { width: 16, textAlign: "center", fontSize: 16, fontWeight: "900" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
   chip: { fontSize: 12, fontWeight: "700", paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, overflow: "hidden" },
-  chipGood: { backgroundColor: "#ECFDF5", color: "#059669" },
-  chipWarn: { backgroundColor: "#FFFBEB", color: "#B45309" },
+  chipGood: { backgroundColor: C.emerald50, color: C.emerald600 },
+  chipWarn: { backgroundColor: C.amber50, color: C.amber700 },
   footNote: { fontSize: 11, color: T.colors.textMuted, marginTop: 4, lineHeight: 16 },
 });

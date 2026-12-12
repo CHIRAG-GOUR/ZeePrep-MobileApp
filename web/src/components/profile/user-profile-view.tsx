@@ -92,7 +92,7 @@ export function UserProfileView({ user: targetUser, onUpdate, isSuperAdminViewer
   const { data: teacherQuestions = [] } = useQuery<Question[]>({
     queryKey: ["teacher-questions", targetUser.uid],
     queryFn: async () => queryDocuments<Question>(COLLECTIONS.QUESTIONS, [where("createdBy", "==", targetUser.uid)]),
-    enabled: targetUser.role === "teacher",
+    enabled: targetUser.role === "teacher" && ["teacher", "admin", "superadmin"].includes(currentUser?.role ?? ""),
   });
 
   // Query Teacher Uploaded Resources
@@ -381,7 +381,7 @@ export function UserProfileView({ user: targetUser, onUpdate, isSuperAdminViewer
               ) : (
                 <div className="space-y-2.5">
                   {reports.map((rep) => (
-                    <div key={rep.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between hover:bg-slate-100/80 transition-all cursor-pointer" onClick={() => setSelectedReport(rep)}>
+                    <div key={rep.id} className="p-3.5 rounded-xl bg-canvas border border-slate-200/80 flex items-center justify-between hover:bg-slate-100/80 transition-all cursor-pointer" onClick={() => setSelectedReport(rep)}>
                       <div>
                         <h4 className="font-bold text-xs text-slate-900">{rep.examTitle}</h4>
                         <p className="text-[11px] text-slate-500 font-medium">Subject: {rep.subject} · Total Marks: {rep.totalMarks}</p>
@@ -470,7 +470,7 @@ export function UserProfileView({ user: targetUser, onUpdate, isSuperAdminViewer
               ) : (
                 <div className="space-y-2">
                   {teacherQuestions.map((q) => (
-                    <div key={q.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800">
+                    <div key={q.id} className="p-3 rounded-xl bg-canvas border border-slate-200 text-xs font-bold text-slate-800">
                       {q.questionText}
                     </div>
                   ))}
@@ -487,7 +487,7 @@ export function UserProfileView({ user: targetUser, onUpdate, isSuperAdminViewer
               ) : (
                 <div className="space-y-2">
                   {teacherResources.map((res) => (
-                    <div key={res.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 flex justify-between">
+                    <div key={res.id} className="p-3 rounded-xl bg-canvas border border-slate-200 text-xs font-bold text-slate-800 flex justify-between">
                       <span>{res.title}</span>
                       <span className="text-indigo-600 font-mono">{res.resourceType || res.type || "file"}</span>
                     </div>
@@ -559,7 +559,7 @@ export function UserProfileView({ user: targetUser, onUpdate, isSuperAdminViewer
                 </div>
                 <div>
                   <Label className="text-xs">Stream</Label>
-                  <Input value={editStream} onChange={(e) => setEditStream(e.target.value)} placeholder="Science/Commerce/Arts" className="mt-1 h-10 rounded-xl" />
+                  <Input value={editStream} onChange={(e) => setEditStream(e.target.value)} aria-label="Science/Commerce/Arts" placeholder="Science/Commerce/Arts" className="mt-1 h-10 rounded-xl" />
                 </div>
               </>
             )}

@@ -25,6 +25,7 @@ import {
   Lock,
 } from "lucide-react-native";
 import { AnimatedPressable } from "../../components/AnimatedPressable";
+import { C } from "../../constants/tokens";
 
 export default function StudentExamsScreen() {
   const router = useRouter();
@@ -120,7 +121,7 @@ export default function StudentExamsScreen() {
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          tintColor="#4F46E5"
+          tintColor={C.primary}
         />
       }
     >
@@ -135,7 +136,7 @@ export default function StudentExamsScreen() {
       {/* 2. Examinations List */}
       {loading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator color="#4F46E5" size="large" />
+          <ActivityIndicator color={C.primary} size="large" />
           <Text style={styles.loadingText}>Loading assigned examinations...</Text>
         </View>
       ) : exams.length > 0 ? (
@@ -184,14 +185,14 @@ export default function StudentExamsScreen() {
                 key={exam.id}
                 style={[
                   styles.examCard,
-                  isLocked && { opacity: 0.85, borderColor: "#E2E8F0" },
+                  isLocked && { opacity: 0.85, borderColor: C.slate200 },
                   isDesktopWeb && styles.desktopCardItem,
                 ]}
               >
                 {/* Top Row: Subject Meta & Status */}
                 <View style={styles.cardHeader}>
                   <View style={styles.headerLeftGroup}>
-                    <FileCheck size={18} color="#4F46E5" />
+                    <FileCheck size={18} color={C.primary} />
                     <Text style={styles.subjectMetaText}>
                       {String(subjectTag || "Academic").toUpperCase()} • {String(difficultyLevel || "Standard").toUpperCase()}
                     </Text>
@@ -199,8 +200,8 @@ export default function StudentExamsScreen() {
 
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                     {exam.examType && (
-                      <View style={{ backgroundColor: "#F1F5F9", paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: "#E2E8F0" }}>
-                        <Text style={{ fontSize: 10, fontWeight: "700", color: "#475569", textTransform: "capitalize" }}>
+                      <View style={{ backgroundColor: C.slate100, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6, borderWidth: 1, borderColor: C.slate200 }}>
+                        <Text style={{ fontSize: 10, fontWeight: "700", color: C.slate600, textTransform: "capitalize" }}>
                           {exam.examType.replace(/_/g, " ")}
                         </Text>
                       </View>
@@ -211,18 +212,18 @@ export default function StudentExamsScreen() {
                         hasAttempted
                           ? styles.statusPillCompleted
                           : isLocked
-                          ? { backgroundColor: "#F1F5F9" }
+                          ? { backgroundColor: C.slate100 }
                           : styles.statusPillActive,
                       ]}
                     >
-                      {isLocked && <Lock size={11} color="#64748B" style={{ marginRight: 3 }} />}
+                      {isLocked && <Lock size={11} color={C.slate500} style={{ marginRight: 3 }} />}
                       <Text
                         style={[
                           styles.statusPillText,
                           hasAttempted
                             ? styles.statusPillTextCompleted
                             : isLocked
-                            ? { color: "#64748B" }
+                            ? { color: C.slate500 }
                             : styles.statusPillTextActive,
                         ]}
                       >
@@ -246,11 +247,11 @@ export default function StudentExamsScreen() {
                 <View style={styles.cardFooter}>
                   <View style={styles.metaRow}>
                     <View style={styles.metaItem}>
-                      <BookOpen size={14} color="#64748B" />
+                      <BookOpen size={14} color={C.slate500} />
                       <Text style={styles.metaText}>{questionCount} Qs</Text>
                     </View>
                     <View style={styles.metaItem}>
-                      <Clock size={14} color="#64748B" />
+                      <Clock size={14} color={C.slate500} />
                       <Text style={styles.metaText}>{durationMins} mins</Text>
                     </View>
                   </View>
@@ -266,12 +267,12 @@ export default function StudentExamsScreen() {
                           scaleTo={0.94}
                         >
                           <Text style={styles.scorecardBtnText}>Scorecard</Text>
-                          <ArrowRight size={13} color="#4F46E5" />
+                          <ArrowRight size={13} color={C.primary} />
                         </AnimatedPressable>
 
                         {!isLimitReached && !isLocked && (
                           <AnimatedPressable
-                            style={[styles.startBtn, { backgroundColor: "#16A34A" }]}
+                            style={[styles.startBtn, { backgroundColor: C.green600 }]}
                             onPress={() =>
                               handleStartExam(exam, isLimitReached, maxAttemptsSetting, isLocked)
                             }
@@ -283,14 +284,14 @@ export default function StudentExamsScreen() {
                       </View>
                     ) : isLocked ? (
                       <TouchableOpacity
-                        style={[styles.startBtn, { backgroundColor: "#F1F5F9" }]}
+                        style={[styles.startBtn, { backgroundColor: C.slate100 }]}
                         onPress={() =>
                           handleStartExam(exam, isLimitReached, maxAttemptsSetting, isLocked, prerequisiteExamTitle)
                         }
                         activeOpacity={0.7}
                       >
-                        <Lock size={12} color="#64748B" />
-                        <Text style={[styles.startBtnText, { color: "#64748B" }]}>
+                        <Lock size={12} color={C.slate500} />
+                        <Text style={[styles.startBtnText, { color: C.slate500 }]}>
                           Level {exam.levelNumber || 2} Locked
                         </Text>
                       </TouchableOpacity>
@@ -303,7 +304,7 @@ export default function StudentExamsScreen() {
                         scaleTo={0.95}
                       >
                         <Text style={styles.startBtnText}>Start Exam</Text>
-                        <ArrowRight size={13} color="#FFFFFF" />
+                        <ArrowRight size={13} color={C.white} />
                       </AnimatedPressable>
                     )}
                   </View>
@@ -315,7 +316,7 @@ export default function StudentExamsScreen() {
       ) : (
         /* Empty State */
         <View style={styles.emptyCard}>
-          <BookOpen size={40} color="#94A3B8" style={{ marginBottom: 10 }} />
+          <BookOpen size={40} color={C.inkMuted} style={{ marginBottom: 10 }} />
           <Text style={styles.emptyTitle}>No examinations available</Text>
           <Text style={styles.emptySub}>
             Your faculty has not published any examinations for your class at this time.
@@ -329,7 +330,7 @@ export default function StudentExamsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
   },
   contentContainer: {
     paddingHorizontal: 16,
@@ -349,12 +350,12 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
     letterSpacing: -0.3,
   },
   headerSubtitle: {
     fontSize: 12,
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 3,
     fontWeight: "500",
   },
@@ -367,7 +368,7 @@ const styles = StyleSheet.create({
   loadingText: {
     fontSize: 13,
     fontWeight: "500",
-    color: "#64748B",
+    color: C.slate500,
   },
   examListWrapper: {
     gap: 12,
@@ -381,11 +382,11 @@ const styles = StyleSheet.create({
     width: "48%",
   },
   examCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     gap: 12,
   },
   cardHeader: {
@@ -401,7 +402,7 @@ const styles = StyleSheet.create({
   subjectMetaText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#475569",
+    color: C.slate600,
     letterSpacing: 0.3,
   },
   statusPill: {
@@ -411,22 +412,22 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   statusPillCompleted: {
-    backgroundColor: "#F1F5F9",
-    borderColor: "#E2E8F0",
+    backgroundColor: C.slate100,
+    borderColor: C.slate200,
   },
   statusPillActive: {
-    backgroundColor: "#F0FDF4",
-    borderColor: "#BBF7D0",
+    backgroundColor: C.green50,
+    borderColor: C.green200,
   },
   statusPillText: {
     fontSize: 10,
     fontWeight: "700",
   },
   statusPillTextCompleted: {
-    color: "#64748B",
+    color: C.slate500,
   },
   statusPillTextActive: {
-    color: "#16A34A",
+    color: C.green600,
   },
   cardBody: {
     gap: 2,
@@ -434,11 +435,11 @@ const styles = StyleSheet.create({
   examTitle: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
   },
   examCode: {
     fontSize: 12,
-    color: "#64748B",
+    color: C.slate500,
     lineHeight: 16,
   },
   cardFooter: {
@@ -447,7 +448,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
+    borderTopColor: C.slate100,
     flexWrap: "wrap",
     gap: 8,
   },
@@ -464,7 +465,7 @@ const styles = StyleSheet.create({
   metaText: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#64748B",
+    color: C.slate500,
   },
   actionGroup: {
     flexDirection: "row",
@@ -473,16 +474,16 @@ const styles = StyleSheet.create({
   },
   attemptCompletedNote: {
     fontSize: 11,
-    color: "#64748B",
+    color: C.slate500,
     fontWeight: "500",
   },
   scorecardBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 6,
@@ -490,13 +491,13 @@ const styles = StyleSheet.create({
   scorecardBtnText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#4F46E5",
+    color: C.primary,
   },
   startBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 6,
@@ -504,27 +505,27 @@ const styles = StyleSheet.create({
   startBtnText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: C.white,
   },
   emptyCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 12,
     padding: 36,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     width: "100%",
   },
   emptyTitle: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
     marginBottom: 4,
   },
   emptySub: {
     fontSize: 12,
-    color: "#64748B",
+    color: C.slate500,
     textAlign: "center",
     lineHeight: 17,
     maxWidth: 320,

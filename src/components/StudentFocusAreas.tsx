@@ -18,6 +18,7 @@ import {
   BrainCircuit,
   CheckCircle2,
 } from "lucide-react-native";
+import { C } from "../constants/tokens";
 
 export interface FocusTopicItem {
   id: string;
@@ -92,13 +93,13 @@ export function StudentFocusAreas({ initialTopics }: StudentFocusAreasProps) {
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
           <View style={styles.iconCircle}>
-            <Target size={20} color="#7C3AED" />
+            <Target size={20} color={C.violet600} />
           </View>
           <View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <Text style={styles.title}>Academic Focus Areas & Weak Topics</Text>
               <View style={styles.aiBadge}>
-                <BrainCircuit size={12} color="#7C3AED" />
+                <BrainCircuit size={12} color={C.violet600} />
                 <Text style={styles.aiBadgeText}>AI Action Plan</Text>
               </View>
             </View>
@@ -147,9 +148,9 @@ export function StudentFocusAreas({ initialTopics }: StudentFocusAreasProps) {
                       activeOpacity={0.7}
                     >
                       {item.completed ? (
-                        <CheckCircle2 size={20} color="#059669" />
+                        <CheckCircle2 size={20} color={C.emerald600} />
                       ) : (
-                        <Square size={20} color="#94A3B8" />
+                        <Square size={20} color={C.inkMuted} />
                       )}
                       <View style={{ flex: 1 }}>
                         <Text
@@ -178,7 +179,7 @@ export function StudentFocusAreas({ initialTopics }: StudentFocusAreasProps) {
                       >
                         <TrendingDown
                           size={12}
-                          color={item.accuracy < 20 ? "#DC2626" : "#D97706"}
+                          color={item.accuracy < 20 ? C.red600 : C.amber600}
                         />
                         <Text
                           style={[
@@ -197,7 +198,7 @@ export function StudentFocusAreas({ initialTopics }: StudentFocusAreasProps) {
                         onPress={() => router.push("/(tabs)/resources")}
                         activeOpacity={0.8}
                       >
-                        <BookOpen size={13} color="#4F46E5" />
+                        <BookOpen size={13} color={C.primary} />
                         <Text style={styles.resourceBtnText}>Study Material</Text>
                       </TouchableOpacity>
                     </View>
@@ -219,9 +220,9 @@ export function StudentFocusAreas({ initialTopics }: StudentFocusAreasProps) {
           onPress={() => router.push("/(tabs)/exams")}
           activeOpacity={0.85}
         >
-          <Zap size={14} color="#FFFFFF" />
+          <Zap size={14} color={C.white} />
           <Text style={styles.practiceQuizBtnText}>Generate Weak Area Practice Quiz</Text>
-          <ArrowRight size={14} color="#FFFFFF" />
+          <ArrowRight size={14} color={C.white} />
         </TouchableOpacity>
       </View>
     </View>
@@ -230,12 +231,12 @@ export function StudentFocusAreas({ initialTopics }: StudentFocusAreasProps) {
 
 const styles = StyleSheet.create({
   cardContainer: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 24,
     padding: 22,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    shadowColor: "#0F172A",
+    borderColor: C.slate200,
+    shadowColor: C.slate900,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 8,
@@ -247,7 +248,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: C.slate100,
     flexWrap: "wrap",
     gap: 12,
   },
@@ -264,19 +265,19 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: "#F5F3FF",
     borderWidth: 1,
-    borderColor: "#DDD6FE",
+    borderColor: C.violet200,
     alignItems: "center",
     justifyContent: "center",
   },
   title: {
     fontSize: 16,
     fontWeight: "900",
-    color: "#0F172A",
+    color: C.slate900,
     letterSpacing: -0.3,
   },
   subtitle: {
     fontSize: 11.5,
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 2,
     lineHeight: 16,
   },
@@ -286,7 +287,7 @@ const styles = StyleSheet.create({
     gap: 4,
     backgroundColor: "#F5F3FF",
     borderWidth: 1,
-    borderColor: "#DDD6FE",
+    borderColor: C.violet200,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
@@ -294,13 +295,13 @@ const styles = StyleSheet.create({
   aiBadgeText: {
     fontSize: 10,
     fontWeight: "800",
-    color: "#7C3AED",
+    color: C.violet600,
   },
   progressCapsule: {
     minWidth: 180,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -308,19 +309,19 @@ const styles = StyleSheet.create({
   progressText: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#334155",
+    color: C.slate700,
     marginBottom: 6,
     textAlign: "right",
   },
   progressBarTrack: {
     height: 6,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: C.slate200,
     borderRadius: 3,
     overflow: "hidden",
   },
   progressBarFill: {
     height: "100%",
-    backgroundColor: "#059669",
+    backgroundColor: C.emerald600,
     borderRadius: 3,
   },
   subjectsContainer: {
@@ -340,27 +341,27 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
   },
   subjectTitle: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#1E293B",
+    color: C.slate800,
   },
   subjectCount: {
     fontSize: 11,
-    color: "#94A3B8",
+    color: C.inkMuted,
     fontWeight: "500",
   },
   topicList: {
     gap: 8,
   },
   topicRowCard: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -368,8 +369,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   topicRowCardCompleted: {
-    backgroundColor: "#F0FDF4",
-    borderColor: "#BBF7D0",
+    backgroundColor: C.green50,
+    borderColor: C.green200,
     opacity: 0.85,
   },
   topicCheckboxRow: {
@@ -382,16 +383,16 @@ const styles = StyleSheet.create({
   topicName: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
     lineHeight: 18,
   },
   topicNameCompleted: {
     textDecorationLine: "line-through",
-    color: "#64748B",
+    color: C.slate500,
   },
   resourceHint: {
     fontSize: 11,
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 2,
   },
   actionRight: {
@@ -409,30 +410,30 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   accuracyBadgeCritical: {
-    backgroundColor: "#FEF2F2",
-    borderColor: "#FECACA",
+    backgroundColor: C.red50,
+    borderColor: C.red200,
   },
   accuracyBadgeWarning: {
-    backgroundColor: "#FFFBEB",
-    borderColor: "#FDE68A",
+    backgroundColor: C.amber50,
+    borderColor: C.amber200,
   },
   accuracyText: {
     fontSize: 11,
     fontWeight: "800",
   },
   accuracyTextCritical: {
-    color: "#DC2626",
+    color: C.red600,
   },
   accuracyTextWarning: {
-    color: "#D97706",
+    color: C.amber600,
   },
   resourceBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
@@ -440,7 +441,7 @@ const styles = StyleSheet.create({
   resourceBtnText: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#4F46E5",
+    color: C.primary,
   },
   footerRow: {
     flexDirection: "row",
@@ -448,13 +449,13 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingTop: 14,
     borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
+    borderTopColor: C.slate100,
     flexWrap: "wrap",
     gap: 12,
   },
   footerTip: {
     fontSize: 11.5,
-    color: "#64748B",
+    color: C.slate500,
     fontWeight: "500",
     flex: 1,
     minWidth: 240,
@@ -463,11 +464,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 10,
-    shadowColor: "#4F46E5",
+    shadowColor: C.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 4,
@@ -475,6 +476,6 @@ const styles = StyleSheet.create({
   practiceQuizBtnText: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: C.white,
   },
 });

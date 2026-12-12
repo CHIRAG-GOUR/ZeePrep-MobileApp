@@ -15,6 +15,7 @@ import { ZEEPREP_THEME } from "../../constants/theme";
 import { TrendingUp, Award, Users, FileCheck, Activity, CheckCircle2, Shield, ChevronRight, FileBarChart } from "lucide-react-native";
 
 import { AppHeader } from "../../components/AppHeader";
+import { C } from "../../constants/tokens";
 
 export default function SuperAdminAnalyticsScreen() {
   const router = useRouter();
@@ -91,7 +92,7 @@ export default function SuperAdminAnalyticsScreen() {
         </View>
 
         <View style={styles.heroCard}>
-          <Award color="#059669" size={24} />
+          <Award color={C.emerald600} size={24} />
           <Text style={styles.heroVal}>{passRate}%</Text>
           <Text style={styles.heroLbl}>Passing Ratio</Text>
         </View>
@@ -162,7 +163,7 @@ export default function SuperAdminAnalyticsScreen() {
             <Text style={styles.recentReportMeta}>
               Grade {r.grade || "10"} • {r.subject || "General"} • Attempt #{r.attemptNumber || 1}
             </Text>
-            <ChevronRight size={14} color="#6366F1" />
+            <ChevronRight size={14} color={C.indigo500} />
           </View>
         </TouchableOpacity>
       ))}
@@ -219,7 +220,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.03,
     shadowRadius: 8,
@@ -270,11 +271,11 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     marginVertical: 6,
   },
   statusPill: {
-    backgroundColor: "#ECFDF5",
+    backgroundColor: C.emerald50,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -282,7 +283,7 @@ const styles = StyleSheet.create({
   statusText: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#059669",
+    color: C.emerald600,
   },
   sectionHeaderRow: {
     flexDirection: "row",
@@ -315,7 +316,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   recentReportScorePill: {
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
@@ -323,19 +324,19 @@ const styles = StyleSheet.create({
   recentReportScoreText: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#4F46E5",
+    color: C.primary,
   },
   recentReportFooter: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
+    borderTopColor: C.slate100,
     paddingTop: 8,
   },
   recentReportMeta: {
     fontSize: 11,
-    color: "#94A3B8",
+    color: C.inkMuted,
     fontWeight: "500",
   },
 });

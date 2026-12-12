@@ -39,6 +39,7 @@ import {
   getExamTypesForGrade,
   ALL_GRADES,
 } from "../../constants/academic-subjects";
+import { C } from "../../constants/tokens";
 
 export default function TeacherQuestionBankScreen() {
   const user = useAuthStore((state) => state.user);
@@ -228,7 +229,7 @@ export default function TeacherQuestionBankScreen() {
             onPress={() => setActiveNavTab("bank")}
             activeOpacity={0.85}
           >
-            <HelpCircle size={15} color={activeNavTab === "bank" ? "#FFFFFF" : "#334155"} />
+            <HelpCircle size={15} color={activeNavTab === "bank" ? C.white : C.slate700} />
             <Text style={[styles.gridTabText, activeNavTab === "bank" && styles.gridTabTextActive]} numberOfLines={1}>
               Question Bank
             </Text>
@@ -242,7 +243,7 @@ export default function TeacherQuestionBankScreen() {
             }}
             activeOpacity={0.85}
           >
-            <Upload size={15} color={activeNavTab === "upload" ? "#FFFFFF" : "#334155"} />
+            <Upload size={15} color={activeNavTab === "upload" ? C.white : C.slate700} />
             <Text style={[styles.gridTabText, activeNavTab === "upload" && styles.gridTabTextActive]} numberOfLines={1}>
               Upload Questions
             </Text>
@@ -256,7 +257,7 @@ export default function TeacherQuestionBankScreen() {
             }}
             activeOpacity={0.85}
           >
-            <BrainCircuit size={16} color={activeNavTab === "ai" ? "#FFFFFF" : "#334155"} />
+            <BrainCircuit size={16} color={activeNavTab === "ai" ? C.white : C.slate700} />
             <Text style={[styles.gridTabText, activeNavTab === "ai" && styles.gridTabTextActive]} numberOfLines={1}>
               AI Generator
             </Text>
@@ -273,7 +274,7 @@ export default function TeacherQuestionBankScreen() {
             }}
             activeOpacity={0.85}
           >
-            <PlusCircle size={15} color={activeNavTab === "single" ? "#FFFFFF" : "#334155"} />
+            <PlusCircle size={15} color={activeNavTab === "single" ? C.white : C.slate700} />
             <Text style={[styles.gridTabText, activeNavTab === "single" && styles.gridTabTextActive]} numberOfLines={1}>
               Add Single Question
             </Text>
@@ -284,7 +285,7 @@ export default function TeacherQuestionBankScreen() {
             onPress={() => setActiveNavTab("versions")}
             activeOpacity={0.85}
           >
-            <History size={15} color={activeNavTab === "versions" ? "#FFFFFF" : "#334155"} />
+            <History size={15} color={activeNavTab === "versions" ? C.white : C.slate700} />
             <Text style={[styles.gridTabText, activeNavTab === "versions" && styles.gridTabTextActive]} numberOfLines={1}>
               Versions & Levels
             </Text>
@@ -366,7 +367,7 @@ export default function TeacherQuestionBankScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Add Question to Bank</Text>
               <TouchableOpacity onPress={() => setModalVisible(false)}>
-                <X color="#64748B" size={24} />
+                <X color={C.slate500} size={24} />
               </TouchableOpacity>
             </View>
 
@@ -374,8 +375,8 @@ export default function TeacherQuestionBankScreen() {
               <Text style={styles.inputLabel}>Question Text</Text>
               <TextInput
                 style={styles.textArea}
-                placeholder="Enter detailed question text..."
-                placeholderTextColor="#94A3B8"
+                accessibilityLabel="Enter detailed question text..." placeholder="Enter detailed question text..."
+                placeholderTextColor={C.inkMuted}
                 multiline
                 value={qText}
                 onChangeText={setQText}
@@ -389,22 +390,22 @@ export default function TeacherQuestionBankScreen() {
                     value={qMarks}
                     onChangeText={setQMarks}
                     keyboardType="numeric"
-                    placeholder="e.g. 2"
-                    placeholderTextColor="#94A3B8"
+                    accessibilityLabel="e.g. 2" placeholder="e.g. 2"
+                    placeholderTextColor={C.inkMuted}
                   />
                 </View>
 
                 <View style={{ flex: 1 }}>
                   <Text style={styles.inputLabel}>Option A (Correct)</Text>
-                  <TextInput style={styles.input} value={optA} onChangeText={setOptA} placeholder="Option A" placeholderTextColor="#94A3B8" />
+                  <TextInput style={styles.input} value={optA} onChangeText={setOptA} accessibilityLabel="Option A" placeholder="Option A" placeholderTextColor={C.inkMuted} />
                 </View>
               </View>
 
               <Text style={styles.inputLabel}>Option B</Text>
-              <TextInput style={styles.input} value={optB} onChangeText={setOptB} placeholder="Option B" placeholderTextColor="#94A3B8" />
+              <TextInput style={styles.input} value={optB} onChangeText={setOptB} accessibilityLabel="Option B" placeholder="Option B" placeholderTextColor={C.inkMuted} />
 
               <TouchableOpacity style={styles.submitModalBtn} onPress={handleSaveQuestion} disabled={saving}>
-                {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.submitModalText}>Save Question to Bank</Text>}
+                {saving ? <ActivityIndicator color={C.white} /> : <Text style={styles.submitModalText}>Save Question to Bank</Text>}
               </TouchableOpacity>
             </ScrollView>
           </View>
@@ -417,11 +418,11 @@ export default function TeacherQuestionBankScreen() {
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <BrainCircuit color="#4F46E5" size={20} />
+                <BrainCircuit color={C.primary} size={20} />
                 <Text style={styles.modalTitle}>AI Teacher Copilot Generator</Text>
               </View>
               <TouchableOpacity onPress={() => setAiModalVisible(false)}>
-                <X color="#64748B" size={24} />
+                <X color={C.slate500} size={24} />
               </TouchableOpacity>
             </View>
 
@@ -485,8 +486,8 @@ export default function TeacherQuestionBankScreen() {
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                 <Text style={styles.inputLabel}>Exam Type / Purpose</Text>
                 {["8", "10", "12"].includes(aiGrade.replace(/\D/g, "")) && (
-                  <View style={{ backgroundColor: "#FEF3C7", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
-                    <Text style={{ fontSize: 10, fontWeight: "700", color: "#B45309" }}>
+                  <View style={{ backgroundColor: C.amber100, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
+                    <Text style={{ fontSize: 10, fontWeight: "700", color: C.amber700 }}>
                       Class {aiGrade} Board Options
                     </Text>
                   </View>
@@ -500,8 +501,8 @@ export default function TeacherQuestionBankScreen() {
                       style={[
                         styles.filterChip,
                         aiExamType === t.id && styles.filterChipActive,
-                        t.category === "board" && { borderColor: "#F59E0B" },
-                        t.category === "board" && aiExamType === t.id && { backgroundColor: "#D97706" },
+                        t.category === "board" && { borderColor: C.amber500 },
+                        t.category === "board" && aiExamType === t.id && { backgroundColor: C.amber600 },
                         { paddingHorizontal: 12 },
                       ]}
                       onPress={() => setAiExamType(t.id)}
@@ -522,8 +523,8 @@ export default function TeacherQuestionBankScreen() {
               <Text style={styles.inputLabel}>Topic / Chapter Name</Text>
               <TextInput
                 style={styles.input}
-                placeholder="e.g. Trigonometric Functions / Relations / Thermodynamics"
-                placeholderTextColor="#94A3B8"
+                accessibilityLabel="e.g. Trigonometric Functions / Relations / Thermodynamics" placeholder="e.g. Trigonometric Functions / Relations / Thermodynamics"
+                placeholderTextColor={C.inkMuted}
                 value={aiTopic}
                 onChangeText={setAiTopic}
               />
@@ -531,8 +532,8 @@ export default function TeacherQuestionBankScreen() {
               <Text style={styles.inputLabel}>Number of Questions (1 - 100)</Text>
               <TextInput
                 style={styles.input}
-                placeholder="Enter count (1 to 100)"
-                placeholderTextColor="#94A3B8"
+                accessibilityLabel="Enter count (1 to 100)" placeholder="Enter count (1 to 100)"
+                placeholderTextColor={C.inkMuted}
                 keyboardType="numeric"
                 value={aiCount}
                 onChangeText={(val) => {
@@ -598,7 +599,7 @@ export default function TeacherQuestionBankScreen() {
 
               <TouchableOpacity style={styles.submitModalBtn} onPress={handleAiSuggest} disabled={generating}>
                 {generating ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={C.white} />
                 ) : (
                   <Text style={styles.submitModalText}>
                     Generate {aiCount || "10"} AI Questions ({aiSubject || "Subject"})
@@ -616,15 +617,15 @@ export default function TeacherQuestionBankScreen() {
           <View style={[styles.modalContent, { maxHeight: "85%" }]}>
             <View style={styles.modalHeader}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <BrainCircuit color="#4F46E5" size={20} />
+                <BrainCircuit color={C.primary} size={20} />
                 <Text style={styles.modalTitle}>Review AI Generated Items</Text>
               </View>
               <TouchableOpacity onPress={() => setAiReviewModalVisible(false)}>
-                <X color="#64748B" size={24} />
+                <X color={C.slate500} size={24} />
               </TouchableOpacity>
             </View>
 
-            <Text style={{ fontSize: 12, color: "#64748B", marginBottom: 12 }}>
+            <Text style={{ fontSize: 12, color: C.slate500, marginBottom: 12 }}>
               Select which AI-generated questions to save into your institutional Question Bank. Teacher questions are never overwritten.
             </Text>
 
@@ -645,7 +646,7 @@ export default function TeacherQuestionBankScreen() {
                 >
                   <View style={styles.aiItemHeader}>
                     <View style={[styles.checkboxRect, item.selected && styles.checkboxRectSelected]}>
-                      {item.selected ? <CheckCircle2 size={14} color="#FFFFFF" /> : null}
+                      {item.selected ? <CheckCircle2 size={14} color={C.white} /> : null}
                     </View>
                     <Text style={styles.aiItemTitle}>Question {idx + 1}</Text>
                   </View>
@@ -673,7 +674,7 @@ export default function TeacherQuestionBankScreen() {
               disabled={savingSelected}
             >
               {savingSelected ? (
-                <ActivityIndicator color="#FFFFFF" />
+                <ActivityIndicator color={C.white} />
               ) : (
                 <Text style={styles.submitModalText}>
                   Save Selected ({aiPreviewItems.filter((i) => i.selected).length}) to Bank
@@ -704,16 +705,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
-    backgroundColor: "#F8FAFC",
+    borderColor: C.slate300,
+    backgroundColor: C.canvas,
   },
   filterChipActive: {
     borderColor: ZEEPREP_THEME.colors.primary,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
   },
   filterText: {
     fontSize: 12,
-    color: "#64748B",
+    color: C.slate500,
     fontWeight: "500",
   },
   filterTextActive: {
@@ -745,11 +746,11 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 10,
     paddingHorizontal: 8,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    shadowColor: "#000",
+    borderColor: C.slate200,
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.04,
     shadowRadius: 2,
@@ -762,10 +763,10 @@ const styles = StyleSheet.create({
   gridTabText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#334155",
+    color: C.slate700,
   },
   gridTabTextActive: {
-    color: "#FFFFFF",
+    color: C.white,
   },
   levelRow: {
     flexDirection: "row",
@@ -775,7 +776,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: 10,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
   },
   levelChipActive: {
     backgroundColor: ZEEPREP_THEME.colors.primary,
@@ -783,10 +784,10 @@ const styles = StyleSheet.create({
   levelChipText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#64748B",
+    color: C.slate500,
   },
   levelChipTextActive: {
-    color: "#FFFFFF",
+    color: C.white,
   },
   actionButtonsRow: {
     flexDirection: "row",
@@ -805,7 +806,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   addBtnText: {
-    color: "#FFFFFF",
+    color: C.white,
     fontSize: 13,
     fontWeight: "700",
   },
@@ -815,14 +816,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    backgroundColor: "#FFFBEB",
+    backgroundColor: C.amber50,
     borderWidth: 1,
-    borderColor: "#FDE68A",
+    borderColor: C.amber200,
     height: 42,
     borderRadius: 12,
   },
   aiBtnText: {
-    color: "#D97706",
+    color: C.amber600,
     fontSize: 13,
     fontWeight: "700",
   },
@@ -837,7 +838,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.02,
     shadowRadius: 6,
@@ -873,7 +874,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   optionsBox: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 12,
     padding: 12,
     gap: 6,
@@ -912,7 +913,7 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     width: "100%",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 24,
     padding: 24,
   },
@@ -935,7 +936,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   input: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
@@ -945,7 +946,7 @@ const styles = StyleSheet.create({
     color: ZEEPREP_THEME.colors.textPrimary,
   },
   textArea: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
@@ -964,7 +965,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   submitModalText: {
-    color: "#FFFFFF",
+    color: C.white,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -975,12 +976,12 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   aiItemCardSelected: {
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     borderColor: ZEEPREP_THEME.colors.primary,
   },
   aiItemCardUnselected: {
-    backgroundColor: "#F8FAFC",
-    borderColor: "#E2E8F0",
+    backgroundColor: C.canvas,
+    borderColor: C.slate200,
   },
   aiItemHeader: {
     flexDirection: "row",
@@ -993,10 +994,10 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 6,
     borderWidth: 1.5,
-    borderColor: "#94A3B8",
+    borderColor: C.inkMuted,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
   },
   checkboxRectSelected: {
     backgroundColor: ZEEPREP_THEME.colors.primary,
@@ -1010,11 +1011,11 @@ const styles = StyleSheet.create({
   aiItemText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#1E293B",
+    color: C.slate800,
     marginBottom: 8,
   },
   aiOptionsBox: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 8,
     padding: 8,
     gap: 4,
@@ -1022,11 +1023,11 @@ const styles = StyleSheet.create({
   },
   aiOptionText: {
     fontSize: 12,
-    color: "#475569",
+    color: C.slate600,
   },
   aiExplanationText: {
     fontSize: 11,
     fontStyle: "italic",
-    color: "#64748B",
+    color: C.slate500,
   },
 });

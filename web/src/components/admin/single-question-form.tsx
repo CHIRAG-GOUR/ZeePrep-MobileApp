@@ -195,7 +195,7 @@ export function SingleQuestionForm() {
                         {label}
                       </button>
                       <Input
-                        placeholder={`Option ${label}`}
+                        aria-label={`Option ${label}`} placeholder={`Option ${label}`}
                         value={form[optionKeys[idx]]}
                         onChange={(e) => update(optionKeys[idx], e.target.value)}
                         className={cn(errors[optionKeys[idx]] && "border-accent-coral/50")}

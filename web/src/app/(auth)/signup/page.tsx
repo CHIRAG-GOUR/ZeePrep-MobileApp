@@ -10,7 +10,7 @@ export default function SignUpPage() {
   return (
     <div className="h-screen w-full overflow-hidden flex flex-col lg:flex-row bg-white">
       {/* Left Side: Animated Illustration */}
-      <div className="hidden lg:flex w-1/2 bg-slate-50 relative items-center justify-center overflow-hidden border-r border-slate-200 p-8">
+      <div className="hidden lg:flex w-1/2 bg-canvas relative items-center justify-center overflow-hidden border-r border-slate-200 p-8">
         <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]"></div>
         
@@ -22,6 +22,8 @@ export default function SignUpPage() {
         className="w-full lg:w-1/2 flex items-center justify-center p-4 sm:p-8 relative z-10 bg-white overflow-y-auto lg:overflow-hidden h-full"
         onMouseEnter={() => setIsHoveringForm(true)}
         onMouseLeave={() => setIsHoveringForm(false)}
+        onFocusCapture={() => setIsHoveringForm(true)}
+        onBlurCapture={() => setIsHoveringForm(false)}
       >
         <div className="w-full max-w-md my-auto flex flex-col justify-center h-full max-h-[900px]">
           {/* Logo & Branding */}

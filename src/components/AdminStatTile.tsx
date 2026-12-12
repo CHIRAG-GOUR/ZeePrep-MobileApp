@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet, View, Text } from "react-native";
 import { ZEEPREP_THEME } from "../constants/theme";
+import { C } from "../constants/tokens";
 
 interface MetricTileProps {
   icon: React.ReactNode;
@@ -15,7 +16,7 @@ export function AdminStatTile({
   icon,
   value,
   label,
-  iconBgColor = "#EEF2FF",
+  iconBgColor = C.indigo50,
   accessibilityLabel,
   isSmallText = false,
 }: MetricTileProps) {
@@ -52,15 +53,15 @@ export function AdminStatTile({
 const styles = StyleSheet.create({
   metricTile: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 14,
     paddingVertical: 10,
     paddingHorizontal: 4,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    shadowColor: "#0F172A",
+    borderColor: C.slate200,
+    shadowColor: C.slate900,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.03,
     shadowRadius: 4,
@@ -85,12 +86,12 @@ const styles = StyleSheet.create({
   valueTextSmall: {
     fontSize: 11,
     fontWeight: "900",
-    color: "#059669",
+    color: C.emerald600,
   },
   labelText: {
     fontSize: 9,
     fontWeight: "800",
-    color: "#64748B",
+    color: C.slate500,
     letterSpacing: 0.4,
     textTransform: "uppercase",
     textAlign: "center",

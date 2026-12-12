@@ -15,6 +15,7 @@ import type { Report } from "../../types";
 import { ZEEPREP_THEME } from "../../constants/theme";
 import { Award, Search, ChevronRight, Clock, Target, CheckCircle2 } from "lucide-react-native";
 import { AppHeader } from "../../components/AppHeader";
+import { C } from "../../constants/tokens";
 
 export default function AdminReportsScreen() {
   const router = useRouter();
@@ -74,11 +75,11 @@ export default function AdminReportsScreen() {
       />
 
       <View style={styles.searchBarContainer}>
-        <Search size={18} color="#64748B" />
+        <Search size={18} color={C.slate500} />
         <TextInput
           style={styles.searchInput}
-          placeholder="Search by student, exam title, grade..."
-          placeholderTextColor="#94A3B8"
+          accessibilityLabel="Search by student, exam title, grade..." placeholder="Search by student, exam title, grade..."
+          placeholderTextColor={C.inkMuted}
           value={searchQuery}
           onChangeText={setSearchQuery}
         />
@@ -118,13 +119,13 @@ export default function AdminReportsScreen() {
                   <View
                     style={[
                       styles.scorePill,
-                      { backgroundColor: r.passed ? "#ECFDF5" : "#FEF2F2" },
+                      { backgroundColor: r.passed ? C.emerald50 : C.red50 },
                     ]}
                   >
                     <Text
                       style={[
                         styles.scoreText,
-                        { color: r.passed ? "#059669" : "#DC2626" },
+                        { color: r.passed ? C.emerald600 : C.red600 },
                       ]}
                     >
                       {r.percentage}%
@@ -136,21 +137,21 @@ export default function AdminReportsScreen() {
 
                 <View style={styles.metricsRow}>
                   <View style={styles.metricItem}>
-                    <Target size={14} color="#6366F1" />
+                    <Target size={14} color={C.indigo500} />
                     <Text style={styles.metricText}>
                       {r.obtainedMarks} / {r.totalMarks} Marks
                     </Text>
                   </View>
 
                   <View style={styles.metricItem}>
-                    <CheckCircle2 size={14} color="#10B981" />
+                    <CheckCircle2 size={14} color={C.emerald500} />
                     <Text style={styles.metricText}>
                       {r.correctAnswers} / {r.totalQuestions} Qs
                     </Text>
                   </View>
 
                   <View style={styles.metricItem}>
-                    <Clock size={14} color="#64748B" />
+                    <Clock size={14} color={C.slate500} />
                     <Text style={styles.metricText}>
                       {mins}m {secs}s
                     </Text>
@@ -188,7 +189,7 @@ const styles = StyleSheet.create({
   searchBarContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     marginHorizontal: 16,
     marginTop: 12,
     marginBottom: 8,
@@ -196,13 +197,13 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     gap: 10,
   },
   searchInput: {
     flex: 1,
     fontSize: 14,
-    color: "#0F172A",
+    color: C.slate900,
     padding: 0,
   },
   scrollContent: {
@@ -211,13 +212,13 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 18,
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    shadowColor: "#000",
+    borderColor: C.slate200,
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 6,
@@ -236,11 +237,11 @@ const styles = StyleSheet.create({
   studentName: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
   },
   studentMeta: {
     fontSize: 12,
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 2,
   },
   scorePill: {
@@ -255,7 +256,7 @@ const styles = StyleSheet.create({
   examTitle: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#334155",
+    color: C.slate700,
     marginBottom: 10,
   },
   metricsRow: {
@@ -264,7 +265,7 @@ const styles = StyleSheet.create({
     gap: 14,
     paddingVertical: 8,
     borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
+    borderTopColor: C.slate100,
   },
   metricItem: {
     flexDirection: "row",
@@ -273,7 +274,7 @@ const styles = StyleSheet.create({
   },
   metricText: {
     fontSize: 12,
-    color: "#475569",
+    color: C.slate600,
     fontWeight: "500",
   },
   cardFooter: {
@@ -283,7 +284,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
+    borderTopColor: C.slate100,
   },
   viewDetailsText: {
     fontSize: 13,
@@ -304,7 +305,7 @@ const styles = StyleSheet.create({
   },
   emptySubtitle: {
     fontSize: 13,
-    color: "#94A3B8",
+    color: C.inkMuted,
     textAlign: "center",
     marginTop: 6,
     lineHeight: 18,

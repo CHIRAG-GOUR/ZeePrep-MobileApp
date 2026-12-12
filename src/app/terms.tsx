@@ -20,6 +20,7 @@ import {
   Ban,
   Mail,
 } from "lucide-react-native";
+import { C } from "../constants/tokens";
 
 export default function TermsConditionsScreen() {
   const router = useRouter();
@@ -42,11 +43,11 @@ export default function TermsConditionsScreen() {
           onPress={() => (router.canGoBack() ? router.back() : router.replace("/(auth)/login" as any))}
           activeOpacity={0.7}
         >
-          <ArrowLeft size={18} color="#0F172A" />
+          <ArrowLeft size={18} color={C.slate900} />
           <Text style={styles.backBtnText}>Back to App</Text>
         </TouchableOpacity>
         <View style={styles.headerBadge}>
-          <Scale size={16} color="#4F46E5" style={{ marginRight: 5 }} />
+          <Scale size={16} color={C.primary} style={{ marginRight: 5 }} />
           <Text style={styles.headerBadgeText}>Terms of Service</Text>
         </View>
       </View>
@@ -54,7 +55,7 @@ export default function TermsConditionsScreen() {
       {/* 2. Hero Header */}
       <View style={styles.heroCard}>
         <View style={styles.heroIconCircle}>
-          <FileText size={36} color="#4F46E5" />
+          <FileText size={36} color={C.primary} />
         </View>
         <Text style={styles.heroTitle}>Terms & Conditions</Text>
         <Text style={styles.heroSubtitle}>
@@ -70,7 +71,7 @@ export default function TermsConditionsScreen() {
       {/* 3. Terms Content */}
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <CheckCircle size={20} color="#4F46E5" style={{ marginRight: 8 }} />
+          <CheckCircle size={20} color={C.primary} style={{ marginRight: 8 }} />
           <Text style={styles.sectionTitle}>1. Acceptance of Terms</Text>
         </View>
         <Text style={styles.paragraph}>
@@ -80,7 +81,7 @@ export default function TermsConditionsScreen() {
 
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <UserCheck size={20} color="#4F46E5" style={{ marginRight: 8 }} />
+          <UserCheck size={20} color={C.primary} style={{ marginRight: 8 }} />
           <Text style={styles.sectionTitle}>2. User Accounts & Academic Roles</Text>
         </View>
         <Text style={styles.paragraph}>
@@ -92,7 +93,7 @@ export default function TermsConditionsScreen() {
 
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <Shield size={20} color="#4F46E5" style={{ marginRight: 8 }} />
+          <Shield size={20} color={C.primary} style={{ marginRight: 8 }} />
           <Text style={styles.sectionTitle}>3. Examination Integrity & Academic Honesty</Text>
         </View>
         <Text style={styles.paragraph}>
@@ -106,7 +107,7 @@ export default function TermsConditionsScreen() {
 
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <Ban size={20} color="#EF4444" style={{ marginRight: 8 }} />
+          <Ban size={20} color={C.red500} style={{ marginRight: 8 }} />
           <Text style={styles.sectionTitle}>4. Prohibited Conduct</Text>
         </View>
         <Text style={styles.paragraph}>
@@ -122,7 +123,7 @@ export default function TermsConditionsScreen() {
 
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <Scale size={20} color="#4F46E5" style={{ marginRight: 8 }} />
+          <Scale size={20} color={C.primary} style={{ marginRight: 8 }} />
           <Text style={styles.sectionTitle}>5. Intellectual Property Rights</Text>
         </View>
         <Text style={styles.paragraph}>
@@ -132,7 +133,7 @@ export default function TermsConditionsScreen() {
 
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <AlertTriangle size={20} color="#D97706" style={{ marginRight: 8 }} />
+          <AlertTriangle size={20} color={C.amber600} style={{ marginRight: 8 }} />
           <Text style={styles.sectionTitle}>6. Disclaimer & Limitation of Liability</Text>
         </View>
         <Text style={styles.paragraph}>
@@ -142,7 +143,7 @@ export default function TermsConditionsScreen() {
 
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <Mail size={20} color="#4F46E5" style={{ marginRight: 8 }} />
+          <Mail size={20} color={C.primary} style={{ marginRight: 8 }} />
           <Text style={styles.sectionTitle}>7. Contact Us</Text>
         </View>
         <Text style={styles.paragraph}>
@@ -161,7 +162,7 @@ export default function TermsConditionsScreen() {
           style={styles.footerLinkBtn}
           onPress={() => router.push("/privacy-policy" as any)}
         >
-          <Shield size={15} color="#4F46E5" style={{ marginRight: 5 }} />
+          <Shield size={15} color={C.primary} style={{ marginRight: 5 }} />
           <Text style={styles.footerLinkText}>Privacy Policy</Text>
         </TouchableOpacity>
 
@@ -171,7 +172,7 @@ export default function TermsConditionsScreen() {
           style={styles.footerLinkBtn}
           onPress={() => router.push("/delete-account" as any)}
         >
-          <Text style={[styles.footerLinkText, { color: "#EF4444" }]}>Delete Account</Text>
+          <Text style={[styles.footerLinkText, { color: C.red500 }]}>Delete Account</Text>
         </TouchableOpacity>
       </View>
 
@@ -185,7 +186,7 @@ export default function TermsConditionsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0F172A",
+    backgroundColor: C.slate900,
   },
   contentContainer: {
     paddingHorizontal: 20,
@@ -208,17 +209,17 @@ const styles = StyleSheet.create({
   backBtn: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   backBtnText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
     marginLeft: 6,
   },
   headerBadge: {
@@ -234,15 +235,15 @@ const styles = StyleSheet.create({
   headerBadgeText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#818CF8",
+    color: C.indigo400,
   },
   heroCard: {
-    backgroundColor: "#1E293B",
+    backgroundColor: C.slate800,
     borderRadius: 16,
     padding: 24,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: "#334155",
+    borderColor: C.slate700,
     alignItems: "center",
     textAlign: "center",
   },
@@ -260,14 +261,14 @@ const styles = StyleSheet.create({
   heroTitle: {
     fontSize: 28,
     fontWeight: "900",
-    color: "#FFFFFF",
+    color: C.white,
     letterSpacing: -0.5,
     marginBottom: 6,
     textAlign: "center",
   },
   heroSubtitle: {
     fontSize: 14,
-    color: "#94A3B8",
+    color: C.inkMuted,
     textAlign: "center",
     marginBottom: 16,
   },
@@ -278,25 +279,25 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: "#334155",
+    borderTopColor: C.slate700,
     width: "100%",
   },
   metaItem: {
     fontSize: 12,
-    color: "#64748B",
+    color: C.slate500,
   },
   metaBold: {
-    color: "#CBD5E1",
+    color: C.slate300,
     fontWeight: "700",
   },
   sectionCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 14,
     padding: 20,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    shadowColor: "#000",
+    borderColor: C.slate200,
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 6,
@@ -307,46 +308,46 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: C.slate100,
     paddingBottom: 8,
   },
   sectionTitle: {
     fontSize: 17,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
     letterSpacing: -0.2,
   },
   paragraph: {
     fontSize: 14,
     lineHeight: 22,
-    color: "#334155",
+    color: C.slate700,
     marginBottom: 10,
   },
   boldText: {
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
   },
   contactCard: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 10,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: C.slate300,
     marginTop: 4,
   },
   contactName: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
     marginBottom: 6,
   },
   contactItem: {
     fontSize: 13,
-    color: "#475569",
+    color: C.slate600,
     marginBottom: 4,
   },
   contactLink: {
-    color: "#4F46E5",
+    color: C.primary,
     fontWeight: "700",
   },
   footerRow: {
@@ -363,15 +364,15 @@ const styles = StyleSheet.create({
   footerLinkText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#818CF8",
+    color: C.indigo400,
   },
   footerDivider: {
-    color: "#475569",
+    color: C.slate600,
     fontSize: 14,
   },
   copyrightText: {
     fontSize: 11.5,
-    color: "#64748B",
+    color: C.slate500,
     textAlign: "center",
   },
 });

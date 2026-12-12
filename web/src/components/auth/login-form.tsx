@@ -158,7 +158,7 @@ export function LoginForm() {
             placeholder={loginRoleTab === "teacher" ? "teacher@school.com or ZP-TCH-7K4M92" : "student@school.com or ZP-STU-5PQ814"}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-4 py-3 h-12 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600 font-medium mt-1"
+            className="w-full bg-canvas border border-slate-200 text-slate-900 rounded-xl px-4 py-3 h-12 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600 font-medium mt-1"
             required
           />
         </div>
@@ -172,7 +172,7 @@ export function LoginForm() {
               placeholder="Enter your password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-4 py-3 pr-10 h-12 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600 font-medium"
+              className="w-full bg-canvas border border-slate-200 text-slate-900 rounded-xl px-4 py-3 pr-10 h-12 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600 font-medium"
               required
             />
             <button
@@ -244,7 +244,7 @@ export function LoginForm() {
             onClick={handleGoogleSignIn}
             disabled={googleLoading}
             variant="outline"
-            className="w-full h-12 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-extrabold text-xs rounded-xl shadow-xs gap-3"
+            className="w-full h-12 bg-white hover:bg-canvas border border-slate-200 text-slate-700 font-extrabold text-xs rounded-xl shadow-xs gap-3"
           >
             <svg className="h-5 w-5" viewBox="0 0 24 24">
               <path
@@ -324,8 +324,8 @@ export function LoginForm() {
                     value={forgotEmail}
                     onChange={(e) => setForgotEmail(e.target.value)}
                     required
-                    placeholder="user@school.com"
-                    className="h-11 text-xs rounded-xl bg-slate-50 border-slate-200"
+                    aria-label="user@school.com" placeholder="user@school.com"
+                    className="h-11 text-xs rounded-xl bg-canvas border-slate-200"
                   />
                 </div>
 

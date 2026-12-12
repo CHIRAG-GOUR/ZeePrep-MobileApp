@@ -19,6 +19,7 @@ import Svg, {
   Circle,
   Polygon,
 } from "react-native-svg";
+import { C } from "../constants/tokens";
 
 const { width } = Dimensions.get("window");
 const LAST_LAUNCH_KEY = "zeeprep_last_launch_anim_time";
@@ -306,18 +307,18 @@ export function ZeePrepLaunchScreen({ onComplete }: ZeePrepLaunchScreenProps) {
           <Svg viewBox="0 0 512 512" style={styles.logoSvg}>
             <Defs>
               <LinearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <Stop offset="0%" stopColor="#4F46E5" />
-                <Stop offset="50%" stopColor="#4338CA" />
-                <Stop offset="100%" stopColor="#3730A3" />
+                <Stop offset="0%" stopColor={C.primary} />
+                <Stop offset="50%" stopColor={C.indigo700} />
+                <Stop offset="100%" stopColor={C.indigo800} />
               </LinearGradient>
               <LinearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <Stop offset="0%" stopColor="#FBBF24" />
-                <Stop offset="50%" stopColor="#F59E0B" />
-                <Stop offset="100%" stopColor="#D97706" />
+                <Stop offset="0%" stopColor={C.amber400} />
+                <Stop offset="50%" stopColor={C.amber500} />
+                <Stop offset="100%" stopColor={C.amber600} />
               </LinearGradient>
               <LinearGradient id="accentSpark" x1="0%" y1="0%" x2="100%" y2="100%">
-                <Stop offset="0%" stopColor="#FFFFFF" />
-                <Stop offset="100%" stopColor="#E0E7FF" />
+                <Stop offset="0%" stopColor={C.white} />
+                <Stop offset="100%" stopColor={C.indigo100} />
               </LinearGradient>
             </Defs>
 
@@ -330,7 +331,7 @@ export function ZeePrepLaunchScreen({ onComplete }: ZeePrepLaunchScreenProps) {
               height="432"
               rx="104"
               fill="none"
-              stroke="#818CF8"
+              stroke={C.indigo400}
               strokeWidth="10"
               strokeOpacity={0.4}
             />
@@ -341,7 +342,7 @@ export function ZeePrepLaunchScreen({ onComplete }: ZeePrepLaunchScreenProps) {
             {/* Cap Base */}
             <Path
               d="M168,218 L168,280 C168,320 206,344 256,344 C306,344 344,320 344,280 L344,218 L256,262 Z"
-              fill="#FFFFFF"
+              fill={C.white}
               fillOpacity={0.95}
             />
 
@@ -349,7 +350,7 @@ export function ZeePrepLaunchScreen({ onComplete }: ZeePrepLaunchScreenProps) {
             <Path
               d="M200,168 L312,168 L224,248 L312,248"
               fill="none"
-              stroke="#1E1B4B"
+              stroke={C.indigo950}
               strokeWidth="22"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -357,8 +358,8 @@ export function ZeePrepLaunchScreen({ onComplete }: ZeePrepLaunchScreenProps) {
 
             {/* Golden Academic Distinction Seal */}
             <Circle cx="392" cy="144" r="22" fill="url(#zpGold)" />
-            <Circle cx="392" cy="144" r="16" fill="none" stroke="#FFFFFF" strokeWidth="2.5" strokeOpacity={0.8} />
-            <Path d="M386 144 L390 148 L398 140" stroke="#1E1B4B" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            <Circle cx="392" cy="144" r="16" fill="none" stroke={C.white} strokeWidth="2.5" strokeOpacity={0.8} />
+            <Path d="M386 144 L390 148 L398 140" stroke={C.indigo950} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
           </Svg>
         </Animated.View>
 
@@ -402,7 +403,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     zIndex: 99999,
     alignItems: "center",
     justifyContent: "center",
@@ -412,7 +413,7 @@ const styles = StyleSheet.create({
     width: width * 1.3,
     height: width * 1.3,
     borderRadius: (width * 1.3) / 2,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     opacity: 0.6,
   },
   brandLockupContainer: {
@@ -423,7 +424,7 @@ const styles = StyleSheet.create({
     width: 140,
     height: 140,
     marginBottom: 24,
-    shadowColor: "#4F46E5",
+    shadowColor: C.primary,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.25,
     shadowRadius: 20,
@@ -444,13 +445,13 @@ const styles = StyleSheet.create({
   brandTitleZee: {
     fontSize: 44,
     fontWeight: "900",
-    color: "#4F46E5",
+    color: C.primary,
     letterSpacing: -1,
   },
   brandTitlePrep: {
     fontSize: 44,
     fontWeight: "900",
-    color: "#0F172A",
+    color: C.slate900,
     letterSpacing: -1,
   },
   taglineContainer: {
@@ -459,7 +460,7 @@ const styles = StyleSheet.create({
   brandTagline: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#64748B",
+    color: C.slate500,
     letterSpacing: 4,
   },
 });

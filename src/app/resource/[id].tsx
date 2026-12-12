@@ -48,6 +48,7 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import { useAudioPlayer } from "expo-audio";
 import { WebView } from "react-native-webview";
 import { useEvent } from "expo";
+import { C } from "../../constants/tokens";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -199,7 +200,7 @@ function ZeePrepVideoPlayerInner({
       {!inModal && (
         <View style={styles.webMediaHeader}>
           <View style={styles.webMediaBadgeBox}>
-            <VideoIcon size={16} color="#FFFFFF" />
+            <VideoIcon size={16} color={C.white} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.webMediaTitle} numberOfLines={1}>
@@ -214,7 +215,7 @@ function ZeePrepVideoPlayerInner({
             onPress={() => setShowMenu(true)}
             accessibilityLabel="Video Options"
           >
-            <MoreVertical size={20} color="#E2E8F0" />
+            <MoreVertical size={20} color={C.slate200} />
           </TouchableOpacity>
         </View>
       )}
@@ -252,39 +253,39 @@ function ZeePrepVideoPlayerInner({
         <View style={styles.transportRow}>
           {/* -10s Rewind */}
           <TouchableOpacity style={styles.circleIconBtn} onPress={() => seekRelative(-10)}>
-            <RotateCcw size={18} color="#CBD5E1" />
+            <RotateCcw size={18} color={C.slate300} />
           </TouchableOpacity>
 
           {/* Main Reactive Play/Pause Button */}
           <TouchableOpacity style={styles.mainPlayBtn} onPress={togglePlay}>
             {isPlaying ? (
-              <Pause size={24} color="#FFFFFF" />
+              <Pause size={24} color={C.white} />
             ) : (
-              <Play size={24} color="#FFFFFF" style={{ marginLeft: 3 }} />
+              <Play size={24} color={C.white} style={{ marginLeft: 3 }} />
             )}
           </TouchableOpacity>
 
           {/* +10s Forward */}
           <TouchableOpacity style={styles.circleIconBtn} onPress={() => seekRelative(10)}>
-            <RotateCw size={18} color="#CBD5E1" />
+            <RotateCw size={18} color={C.slate300} />
           </TouchableOpacity>
         </View>
 
         {/* Mute, Settings & Fullscreen Buttons */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <TouchableOpacity style={styles.circleIconBtn} onPress={toggleMute}>
-            {isMuted ? <VolumeX size={18} color="#EF4444" /> : <Volume2 size={18} color="#CBD5E1" />}
+            {isMuted ? <VolumeX size={18} color={C.red500} /> : <Volume2 size={18} color={C.slate300} />}
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.circleIconBtn} onPress={() => setShowMenu(true)}>
-            <Settings size={18} color="#CBD5E1" />
+            <Settings size={18} color={C.slate300} />
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.circleIconBtn} onPress={toggleFullscreen}>
             {isFullScreen ? (
-              <Minimize2 size={18} color="#CBD5E1" />
+              <Minimize2 size={18} color={C.slate300} />
             ) : (
-              <Maximize2 size={18} color="#CBD5E1" />
+              <Maximize2 size={18} color={C.slate300} />
             )}
           </TouchableOpacity>
         </View>
@@ -367,7 +368,7 @@ function ZeePrepCustomVideoPlayer({
   if (!check.valid) {
     return (
       <View style={styles.errorCard}>
-        <AlertTriangle size={36} color="#EF4444" />
+        <AlertTriangle size={36} color={C.red500} />
         <Text style={styles.errorTitle}>Unable to Play Video</Text>
         <Text style={styles.errorSub}>{check.reason || "Invalid video URL format."}</Text>
       </View>
@@ -493,7 +494,7 @@ function ZeePrepAudioPlayerInner({
         {/* Header Info Bar */}
         <View style={styles.webAudioHeader}>
           <View style={styles.audioIconBadge}>
-            <Headphones size={22} color="#FFFFFF" />
+            <Headphones size={22} color={C.white} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.audioTitleText} numberOfLines={1}>
@@ -537,19 +538,19 @@ function ZeePrepAudioPlayerInner({
           {/* Transport Buttons */}
           <View style={styles.transportRow}>
             <TouchableOpacity style={styles.circleIconBtn} onPress={() => seekRelative(-10)}>
-              <RotateCcw size={18} color="#CBD5E1" />
+              <RotateCcw size={18} color={C.slate300} />
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.mainPlayBtn} onPress={togglePlay}>
               {isPlaying ? (
-                <Pause size={24} color="#FFFFFF" />
+                <Pause size={24} color={C.white} />
               ) : (
-                <Play size={24} color="#FFFFFF" style={{ marginLeft: 3 }} />
+                <Play size={24} color={C.white} style={{ marginLeft: 3 }} />
               )}
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.circleIconBtn} onPress={() => seekRelative(10)}>
-              <RotateCw size={18} color="#CBD5E1" />
+              <RotateCw size={18} color={C.slate300} />
             </TouchableOpacity>
           </View>
 
@@ -570,7 +571,7 @@ function ZeePrepAudioPlayerInner({
 
           {/* Mute Toggle */}
           <TouchableOpacity style={styles.circleIconBtn} onPress={toggleMute}>
-            {isMuted ? <VolumeX size={18} color="#EF4444" /> : <Volume2 size={18} color="#CBD5E1" />}
+            {isMuted ? <VolumeX size={18} color={C.red500} /> : <Volume2 size={18} color={C.slate300} />}
           </TouchableOpacity>
         </View>
       </View>
@@ -591,7 +592,7 @@ function ZeePrepCustomAudioPlayer({
   if (!check.valid) {
     return (
       <View style={styles.errorCard}>
-        <AlertTriangle size={36} color="#EF4444" />
+        <AlertTriangle size={36} color={C.red500} />
         <Text style={styles.errorTitle}>Unable to Play Audio</Text>
         <Text style={styles.errorSub}>{check.reason || "Invalid audio URL format."}</Text>
       </View>
@@ -760,7 +761,7 @@ export default function ResourceViewerScreen() {
         return (
           <iframe
             src={pdfEmbedUrl}
-            style={{ width: "100%", height: "100%", border: "none", backgroundColor: "#F8FAFC" }}
+            style={{ width: "100%", height: "100%", border: "none", backgroundColor: C.canvas }}
             allowFullScreen={false}
           />
         );
@@ -796,7 +797,7 @@ export default function ResourceViewerScreen() {
       if (imageError) {
         return (
           <View style={styles.errorCard}>
-            <ImageIcon size={48} color="#94A3B8" />
+            <ImageIcon size={48} color={C.inkMuted} />
             <Text style={styles.errorTitle}>Image Load Error</Text>
             <Text style={styles.errorSub}>The image could not be rendered from Firebase Storage.</Text>
             <TouchableOpacity style={styles.retryBtn} onPress={() => setImageError(false)}>
@@ -871,7 +872,7 @@ export default function ResourceViewerScreen() {
           return (
             <iframe
               src={`https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1&controls=1&playsinline=1`}
-              style={{ width: "100%", height: "100%", border: "none", backgroundColor: "#000" }}
+              style={{ width: "100%", height: "100%", border: "none", backgroundColor: C.black }}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowFullScreen
             />
@@ -879,17 +880,17 @@ export default function ResourceViewerScreen() {
         }
 
         const renderYtContent = (inModal = false) => (
-          <View style={{ flex: 1, backgroundColor: "#000000" }}>
+          <View style={{ flex: 1, backgroundColor: C.black }}>
             <View style={styles.youtubeTopBar}>
               <Text style={styles.youtubeTitleText} numberOfLines={1}>{resource.title}</Text>
               <TouchableOpacity style={styles.ytFullscreenBtn} onPress={() => setModalFullScreen(!modalFullScreen)}>
-                <Maximize2 size={16} color="#FFFFFF" />
+                <Maximize2 size={16} color={C.white} />
                 <Text style={styles.ytFullscreenText}>{inModal || modalFullScreen ? "Exit Landscape" : "Fullscreen"}</Text>
               </TouchableOpacity>
             </View>
             <WebView
               source={{ html: youtubeHtml, baseUrl: "https://www.youtube-nocookie.com" }}
-              style={{ flex: 1, backgroundColor: "#000000" }}
+              style={{ flex: 1, backgroundColor: C.black }}
               originWhitelist={["*"]}
               javaScriptEnabled
               domStorageEnabled
@@ -974,7 +975,7 @@ export default function ResourceViewerScreen() {
         return (
           <iframe
             src={googleViewerUrl}
-            style={{ width: "100%", height: "100%", border: "none", backgroundColor: "#F8FAFC" }}
+            style={{ width: "100%", height: "100%", border: "none", backgroundColor: C.canvas }}
             allowFullScreen={false}
           />
         );
@@ -1060,7 +1061,7 @@ export default function ResourceViewerScreen() {
           </View>
         ) : permissionDenied ? (
           <View style={styles.errorCard}>
-            <AlertTriangle size={48} color="#DC2626" />
+            <AlertTriangle size={48} color={C.red600} />
             <Text style={styles.errorTitle}>Access Restricted</Text>
             <Text style={styles.errorSub}>{permissionDenied}</Text>
             <TouchableOpacity style={styles.retryBtn} onPress={() => router.back()}>
@@ -1069,7 +1070,7 @@ export default function ResourceViewerScreen() {
           </View>
         ) : errorMsg ? (
           <View style={styles.errorCard}>
-            <AlertTriangle size={48} color="#D97706" />
+            <AlertTriangle size={48} color={C.amber600} />
             <Text style={styles.errorTitle}>Unable to Load Resource</Text>
             <Text style={styles.errorSub}>{errorMsg}</Text>
             <TouchableOpacity style={styles.retryBtn} onPress={loadResource}>
@@ -1123,7 +1124,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   typeTag: {
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
@@ -1141,15 +1142,15 @@ const styles = StyleSheet.create({
   },
   body: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
   },
   webView: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
   },
   imageContainer: {
     flex: 1,
-    backgroundColor: "#0F172A",
+    backgroundColor: C.slate900,
     alignItems: "center",
     justifyContent: "center",
     padding: 16,
@@ -1195,7 +1196,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   retryBtnText: {
-    color: "#FFFFFF",
+    color: C.white,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -1203,11 +1204,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "#0F172A",
+    backgroundColor: C.slate900,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: "#1E293B",
+    borderBottomColor: C.slate800,
   },
   sheetOverlay: {
     flex: 1,
@@ -1215,23 +1216,23 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   sheetContent: {
-    backgroundColor: "#0F172A",
+    backgroundColor: C.slate900,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 24,
     borderWidth: 1,
-    borderColor: "#1E293B",
+    borderColor: C.slate800,
   },
   sheetTitle: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: C.white,
     marginBottom: 16,
   },
   speedLabel: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#94A3B8",
+    color: C.inkMuted,
     letterSpacing: 0.8,
     textTransform: "uppercase",
     marginBottom: 10,
@@ -1250,7 +1251,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   youtubeTitleText: {
-    color: "#F8FAFC",
+    color: C.canvas,
     fontSize: 12,
     fontWeight: "600",
     flex: 1,
@@ -1260,31 +1261,31 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#2563EB",
+    backgroundColor: C.blue600,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
   },
   ytFullscreenText: {
-    color: "#FFFFFF",
+    color: C.white,
     fontSize: 11,
     fontWeight: "700",
   },
   fullscreenContainer: {
     flex: 1,
-    backgroundColor: "#000000",
+    backgroundColor: C.black,
     justifyContent: "center",
     alignItems: "center",
   },
   fullScreenModalWrapper: {
     flex: 1,
-    backgroundColor: "#000000",
+    backgroundColor: C.black,
     justifyContent: "space-between",
   },
   fullScreenVideoContainer: {
     flex: 1,
     width: "100%",
-    backgroundColor: "#000000",
+    backgroundColor: C.black,
     justifyContent: "center",
     alignItems: "center",
     position: "relative",
@@ -1305,7 +1306,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255, 255, 255, 0.2)",
   },
   exitFullScreenText: {
-    color: "#FFFFFF",
+    color: C.white,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -1325,7 +1326,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255, 255, 255, 0.2)",
   },
   closeFullscreenText: {
-    color: "#FFFFFF",
+    color: C.white,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -1348,7 +1349,7 @@ const styles = StyleSheet.create({
     width: "100%",
     flex: 1,
     minHeight: 240,
-    backgroundColor: "#000000",
+    backgroundColor: C.black,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -1362,52 +1363,52 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: "#0F172A",
+    backgroundColor: C.slate900,
     borderBottomWidth: 1,
-    borderBottomColor: "#1E293B",
+    borderBottomColor: C.slate800,
   },
   webMediaBadgeBox: {
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   webMediaTitle: {
     fontSize: 15,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: C.white,
   },
   webMediaSub: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#94A3B8",
+    color: C.inkMuted,
     marginTop: 2,
   },
   seekBarContainer: {
     paddingHorizontal: 16,
     paddingVertical: 8,
-    backgroundColor: "#0F172A",
+    backgroundColor: C.slate900,
   },
   seekBarTrack: {
     height: 12,
     width: "100%",
-    backgroundColor: "#1E293B",
+    backgroundColor: C.slate800,
     borderRadius: 6,
     justifyContent: "center",
     position: "relative",
   },
   seekBarFill: {
     height: 4,
-    backgroundColor: "#6366F1",
+    backgroundColor: C.indigo500,
     borderRadius: 2,
   },
   seekBarThumb: {
     width: 14,
     height: 14,
     borderRadius: 7,
-    backgroundColor: "#6366F1",
+    backgroundColor: C.indigo500,
     position: "absolute",
     top: -1,
     marginLeft: -7,
@@ -1421,7 +1422,7 @@ const styles = StyleSheet.create({
     fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
     fontSize: 11,
     fontWeight: "700",
-    color: "#94A3B8",
+    color: C.inkMuted,
   },
   mobileControlsBar: {
     flexDirection: "row",
@@ -1429,9 +1430,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: "#0F172A",
+    backgroundColor: C.slate900,
     borderTopWidth: 1,
-    borderTopColor: "#1E293B",
+    borderTopColor: C.slate800,
   },
   transportRow: {
     flexDirection: "row",
@@ -1442,7 +1443,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: "#1E293B",
+    backgroundColor: C.slate800,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1450,7 +1451,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 16,
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     alignItems: "center",
     justifyContent: "center",
     elevation: 3,
@@ -1461,12 +1462,12 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   bottomSheetContainer: {
-    backgroundColor: "#0F172A",
+    backgroundColor: C.slate900,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
     borderWidth: 1,
-    borderColor: "#1E293B",
+    borderColor: C.slate800,
   },
   bottomSheetHeader: {
     flexDirection: "row",
@@ -1477,12 +1478,12 @@ const styles = StyleSheet.create({
   bottomSheetTitle: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: C.white,
   },
   sectionLabel: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#64748B",
+    color: C.slate500,
     letterSpacing: 1,
     marginBottom: 10,
   },
@@ -1496,18 +1497,18 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 12,
-    backgroundColor: "#1E293B",
+    backgroundColor: C.slate800,
   },
   speedOptionBtnActive: {
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
   },
   speedOptionText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#CBD5E1",
+    color: C.slate300,
   },
   speedOptionTextActive: {
-    color: "#FFFFFF",
+    color: C.white,
   },
   qualityBox: {
     flexDirection: "row",
@@ -1516,12 +1517,12 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 14,
     borderRadius: 12,
-    backgroundColor: "#1E293B",
+    backgroundColor: C.slate800,
   },
   qualityText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: C.white,
   },
 
   // ---------------- CUSTOM AUDIO PLAYER STYLES ----------------
@@ -1535,12 +1536,12 @@ const styles = StyleSheet.create({
   webAudioCard: {
     width: "100%",
     maxWidth: 420,
-    backgroundColor: "#0F172A",
+    backgroundColor: C.slate900,
     borderRadius: 24,
     padding: 20,
     borderWidth: 1,
-    borderColor: "#1E293B",
-    shadowColor: "#000",
+    borderColor: C.slate800,
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.3,
     shadowRadius: 16,
@@ -1552,26 +1553,26 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#1E293B",
+    borderBottomColor: C.slate800,
     marginBottom: 16,
   },
   audioIconBadge: {
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   audioTitleText: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: C.white,
   },
   audioSubText: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#94A3B8",
+    color: C.inkMuted,
     marginTop: 2,
   },
   waveformContainer: {
@@ -1579,7 +1580,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#1E293B",
+    borderColor: C.slate800,
     marginBottom: 20,
   },
   waveformBarsRow: {
@@ -1594,10 +1595,10 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   waveformBarActive: {
-    backgroundColor: "#6366F1",
+    backgroundColor: C.indigo500,
   },
   waveformBarInactive: {
-    backgroundColor: "#1E293B",
+    backgroundColor: C.slate800,
   },
   timeDisplayRow: {
     flexDirection: "row",
@@ -1609,7 +1610,7 @@ const styles = StyleSheet.create({
     fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
     fontSize: 11,
     fontWeight: "700",
-    color: "#94A3B8",
+    color: C.inkMuted,
   },
   audioControlsRow: {
     flexDirection: "row",
@@ -1621,7 +1622,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#1E293B",
+    backgroundColor: C.slate800,
     padding: 4,
     borderRadius: 12,
   },
@@ -1631,21 +1632,21 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   speedChipActive: {
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
   },
   speedChipText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#94A3B8",
+    color: C.inkMuted,
   },
   speedChipTextActive: {
-    color: "#FFFFFF",
+    color: C.white,
   },
 
   // Text File Styles
   textContainer: {
     flex: 1,
-    backgroundColor: "#0F172A",
+    backgroundColor: C.slate900,
   },
   textHeaderBar: {
     flexDirection: "row",
@@ -1653,14 +1654,14 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    backgroundColor: "#1E293B",
+    backgroundColor: C.slate800,
     borderBottomWidth: 1,
-    borderBottomColor: "#334155",
+    borderBottomColor: C.slate700,
   },
   textHeaderTitle: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#94A3B8",
+    color: C.inkMuted,
     letterSpacing: 0.5,
   },
   textScrollView: {
@@ -1669,7 +1670,7 @@ const styles = StyleSheet.create({
   textContent: {
     fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
     fontSize: 13,
-    color: "#E2E8F0",
+    color: C.slate200,
     lineHeight: 20,
   },
 });

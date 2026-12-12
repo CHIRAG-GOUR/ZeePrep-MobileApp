@@ -31,6 +31,7 @@ import {
   CheckCircle2,
 } from "lucide-react-native";
 import { getSubjectsForGrade, ALL_GRADES } from "../../constants/academic-subjects";
+import { C } from "../../constants/tokens";
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -193,7 +194,7 @@ export default function RegisterScreen() {
             >
               <GraduationCap
                 size={18}
-                color={role === "student" ? ZEEPREP_THEME.colors.primary : "#64748B"}
+                color={role === "student" ? ZEEPREP_THEME.colors.primary : C.slate500}
               />
               <Text
                 style={[
@@ -214,7 +215,7 @@ export default function RegisterScreen() {
             >
               <UserCheck
                 size={18}
-                color={role === "teacher" ? ZEEPREP_THEME.colors.primary : "#64748B"}
+                color={role === "teacher" ? ZEEPREP_THEME.colors.primary : C.slate500}
               />
               <Text
                 style={[
@@ -251,11 +252,11 @@ export default function RegisterScreen() {
               <View style={styles.inputGroup}>
                 <Text style={styles.inputLabel}>Full Name *</Text>
                 <View style={styles.inputWrapper}>
-                  <User size={20} color="#64748B" style={styles.inputIcon} />
+                  <User size={20} color={C.slate500} style={styles.inputIcon} />
                   <TextInput
                     style={styles.input}
-                    placeholder="Enter your full name"
-                    placeholderTextColor="#94A3B8"
+                    accessibilityLabel="Enter your full name" placeholder="Enter your full name"
+                    placeholderTextColor={C.inkMuted}
                     value={name}
                     onChangeText={setName}
                   />
@@ -266,11 +267,11 @@ export default function RegisterScreen() {
               <View style={styles.inputGroup}>
                 <Text style={styles.inputLabel}>Email Address *</Text>
                 <View style={styles.inputWrapper}>
-                  <Mail size={20} color="#64748B" style={styles.inputIcon} />
+                  <Mail size={20} color={C.slate500} style={styles.inputIcon} />
                   <TextInput
                     style={styles.input}
-                    placeholder="user@school.com"
-                    placeholderTextColor="#94A3B8"
+                    accessibilityLabel="user@school.com" placeholder="user@school.com"
+                    placeholderTextColor={C.inkMuted}
                     value={email}
                     onChangeText={setEmail}
                     keyboardType="email-address"
@@ -283,11 +284,11 @@ export default function RegisterScreen() {
               <View style={styles.inputGroup}>
                 <Text style={styles.inputLabel}>Password *</Text>
                 <View style={styles.inputWrapper}>
-                  <Lock size={20} color="#64748B" style={styles.inputIcon} />
+                  <Lock size={20} color={C.slate500} style={styles.inputIcon} />
                   <TextInput
                     style={styles.input}
-                    placeholder="Minimum 6 characters"
-                    placeholderTextColor="#94A3B8"
+                    accessibilityLabel="Minimum 6 characters" placeholder="Minimum 6 characters"
+                    placeholderTextColor={C.inkMuted}
                     secureTextEntry
                     value={password}
                     onChangeText={setPassword}
@@ -299,11 +300,11 @@ export default function RegisterScreen() {
               <View style={styles.inputGroup}>
                 <Text style={styles.inputLabel}>Phone Number</Text>
                 <View style={styles.inputWrapper}>
-                  <Phone size={20} color="#64748B" style={styles.inputIcon} />
+                  <Phone size={20} color={C.slate500} style={styles.inputIcon} />
                   <TextInput
                     style={styles.input}
-                    placeholder="+91 9876543210"
-                    placeholderTextColor="#94A3B8"
+                    accessibilityLabel="+91 9876543210" placeholder="+91 9876543210"
+                    placeholderTextColor={C.inkMuted}
                     keyboardType="phone-pad"
                     value={phone}
                     onChangeText={setPhone}
@@ -318,7 +319,7 @@ export default function RegisterScreen() {
                 <View style={[styles.inputGroup, { flex: 1 }]}>
                   <Text style={styles.inputLabel}>Board</Text>
                   <View style={styles.inputWrapper}>
-                    <School size={18} color="#64748B" style={styles.inputIcon} />
+                    <School size={18} color={C.slate500} style={styles.inputIcon} />
                     <TextInput
                       style={styles.input}
                       value={board}
@@ -334,8 +335,8 @@ export default function RegisterScreen() {
                       style={styles.input}
                       value={section}
                       onChangeText={setSection}
-                      placeholder="e.g. A"
-                      placeholderTextColor="#94A3B8"
+                      accessibilityLabel="e.g. A" placeholder="e.g. A"
+                      placeholderTextColor={C.inkMuted}
                     />
                   </View>
                 </View>
@@ -404,8 +405,8 @@ export default function RegisterScreen() {
                       style={styles.input}
                       value={subject}
                       onChangeText={setSubject}
-                      placeholder="e.g. Mathematics"
-                      placeholderTextColor="#94A3B8"
+                      accessibilityLabel="e.g. Mathematics" placeholder="e.g. Mathematics"
+                      placeholderTextColor={C.inkMuted}
                     />
                   </View>
                 </View>
@@ -419,13 +420,13 @@ export default function RegisterScreen() {
                 activeOpacity={0.85}
               >
                 {loading ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={C.white} />
                 ) : (
                   <View style={styles.btnContent}>
                     <Text style={styles.submitBtnText}>
                       {role === "teacher" ? "Submit Teacher Application" : "Complete Registration"}
                     </Text>
-                    <ArrowRight size={20} color="#FFFFFF" />
+                    <ArrowRight size={20} color={C.white} />
                   </View>
                 )}
               </TouchableOpacity>
@@ -433,15 +434,15 @@ export default function RegisterScreen() {
               {/* Legal Footer Links */}
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", marginTop: 18, gap: 8, flexWrap: "wrap" }}>
                 <TouchableOpacity onPress={() => router.push("/privacy-policy" as any)} activeOpacity={0.7}>
-                  <Text style={{ fontSize: 12, fontWeight: "600", color: "#64748B", textDecorationLine: "underline" }}>Privacy Policy</Text>
+                  <Text style={{ fontSize: 12, fontWeight: "600", color: C.slate500, textDecorationLine: "underline" }}>Privacy Policy</Text>
                 </TouchableOpacity>
-                <Text style={{ fontSize: 12, color: "#94A3B8" }}>•</Text>
+                <Text style={{ fontSize: 12, color: C.inkMuted }}>•</Text>
                 <TouchableOpacity onPress={() => router.push("/terms" as any)} activeOpacity={0.7}>
-                  <Text style={{ fontSize: 12, fontWeight: "600", color: "#64748B", textDecorationLine: "underline" }}>Terms & Conditions</Text>
+                  <Text style={{ fontSize: 12, fontWeight: "600", color: C.slate500, textDecorationLine: "underline" }}>Terms & Conditions</Text>
                 </TouchableOpacity>
-                <Text style={{ fontSize: 12, color: "#94A3B8" }}>•</Text>
+                <Text style={{ fontSize: 12, color: C.inkMuted }}>•</Text>
                 <TouchableOpacity onPress={() => router.push("/delete-account" as any)} activeOpacity={0.7}>
-                  <Text style={{ fontSize: 12, fontWeight: "600", color: "#64748B", textDecorationLine: "underline" }}>Data Safety</Text>
+                  <Text style={{ fontSize: 12, fontWeight: "600", color: C.slate500, textDecorationLine: "underline" }}>Data Safety</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -491,7 +492,7 @@ const styles = StyleSheet.create({
     padding: 24,
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.04,
     shadowRadius: 12,
@@ -499,7 +500,7 @@ const styles = StyleSheet.create({
   },
   roleTabGrid: {
     flexDirection: "row",
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     borderRadius: 14,
     padding: 4,
     marginBottom: 20,
@@ -514,8 +515,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   roleTabActive: {
-    backgroundColor: "#FFFFFF",
-    shadowColor: "#000",
+    backgroundColor: C.white,
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 4,
@@ -524,7 +525,7 @@ const styles = StyleSheet.create({
   roleTabText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#64748B",
+    color: C.slate500,
   },
   roleTabTextActive: {
     color: ZEEPREP_THEME.colors.primary,
@@ -555,7 +556,7 @@ const styles = StyleSheet.create({
   inputWrapper: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
@@ -598,7 +599,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   submitBtnText: {
-    color: "#FFFFFF",
+    color: C.white,
     fontSize: 15,
     fontWeight: "700",
   },
@@ -621,7 +622,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   returnLoginBtnText: {
-    color: "#FFFFFF",
+    color: C.white,
     fontWeight: "700",
     fontSize: 14,
   },

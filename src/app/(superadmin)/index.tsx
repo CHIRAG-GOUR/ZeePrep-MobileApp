@@ -41,6 +41,7 @@ import {
 
 import SuperAdminRoleSwitcher from "../../components/SuperAdminRoleSwitcher";
 import { AdminStatTile } from "../../components/AdminStatTile";
+import { C } from "../../constants/tokens";
 
 export default function SuperAdminDashboardScreen() {
   const router = useRouter();
@@ -103,17 +104,17 @@ export default function SuperAdminDashboardScreen() {
   // 1. DESKTOP WEB VIEW (Exact Match to Original Screenshot)
   if (isDesktopWeb) {
     const statCardsRow1 = [
-      { label: "TOTAL SCHOOLS", value: fmt(metrics.totalSchools), icon: Building2, color: "#2563EB", bg: "#EFF6FF", border: "#BFDBFE" },
-      { label: "TOTAL TEACHERS", value: fmt(metrics.teacherCount), icon: UserCheck, color: "#059669", bg: "#ECFDF5", border: "#A7F3D0" },
-      { label: "TOTAL STUDENTS", value: fmt(metrics.studentCount), icon: Users, color: "#7C3AED", bg: "#F5F3FF", border: "#DDD6FE" },
-      { label: "TOTAL EXAMS", value: fmt(metrics.totalExams), icon: ClipboardList, color: "#4F46E5", bg: "#EEF2FF", border: "#C7D2FE" },
+      { label: "TOTAL SCHOOLS", value: fmt(metrics.totalSchools), icon: Building2, color: C.blue600, bg: C.blue50, border: "#BFDBFE" },
+      { label: "TOTAL TEACHERS", value: fmt(metrics.teacherCount), icon: UserCheck, color: C.emerald600, bg: C.emerald50, border: C.emerald200 },
+      { label: "TOTAL STUDENTS", value: fmt(metrics.studentCount), icon: Users, color: C.violet600, bg: "#F5F3FF", border: C.violet200 },
+      { label: "TOTAL EXAMS", value: fmt(metrics.totalExams), icon: ClipboardList, color: C.primary, bg: C.indigo50, border: C.indigo200 },
     ];
 
     const statCardsRow2 = [
-      { label: "ACTIVE EXAMS", value: fmt(metrics.activeExams), icon: Zap, color: "#D97706", bg: "#FFFBEB", border: "#FDE68A" },
-      { label: "QUESTION BANKS", value: fmt(metrics.totalQuestions), icon: HelpCircle, color: "#E11D48", bg: "#FFF1F2", border: "#FECDD3" },
+      { label: "ACTIVE EXAMS", value: fmt(metrics.activeExams), icon: Zap, color: C.amber600, bg: C.amber50, border: C.amber200 },
+      { label: "QUESTION BANKS", value: fmt(metrics.totalQuestions), icon: HelpCircle, color: C.rose600, bg: "#FFF1F2", border: "#FECDD3" },
       { label: "REPORTS GENERATED", value: fmt(metrics.totalReports), icon: FileCheck, color: "#0D9488", bg: "#F0FDFA", border: "#99F6E4" },
-      { label: "PASS PERCENTAGE", value: fmt(metrics.passPercentage, "%"), icon: Award, color: "#0284C7", bg: "#F0F9FF", border: "#BAE6FD" },
+      { label: "PASS PERCENTAGE", value: fmt(metrics.passPercentage, "%"), icon: Award, color: C.sky600, bg: "#F0F9FF", border: "#BAE6FD" },
     ];
 
     return (
@@ -121,7 +122,7 @@ export default function SuperAdminDashboardScreen() {
         style={styles.container}
         contentContainerStyle={styles.desktopContentContainer}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#4F46E5" />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.primary} />}
       >
         {/* 1. Super Admin Command Center Hero Banner */}
         <View style={styles.heroBanner}>
@@ -180,7 +181,7 @@ export default function SuperAdminDashboardScreen() {
           <View style={styles.telemetryCard}>
             <View style={styles.telemetryCardHeader}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <HardDrive size={22} color="#4F46E5" />
+                <HardDrive size={22} color={C.primary} />
                 <Text style={styles.telemetryCardTitle}>Storage & System Telemetry</Text>
               </View>
               <View style={styles.healthyBadge}>
@@ -207,7 +208,7 @@ export default function SuperAdminDashboardScreen() {
               <View style={styles.telemetryDataRow}>
                 <Text style={styles.telemetryRowLabel}>Auth & Database</Text>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                  <CheckCircle2 size={18} color="#059669" />
+                  <CheckCircle2 size={18} color={C.emerald600} />
                   <Text style={styles.operationalText}>Fully Operational</Text>
                 </View>
               </View>
@@ -218,7 +219,7 @@ export default function SuperAdminDashboardScreen() {
           <View style={styles.telemetryCard}>
             <View style={styles.telemetryCardHeader}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <Users size={22} color="#7C3AED" />
+                <Users size={22} color={C.violet600} />
                 <Text style={styles.telemetryCardTitle}>Login Analytics & Active Users</Text>
               </View>
             </View>
@@ -245,7 +246,7 @@ export default function SuperAdminDashboardScreen() {
           <View style={styles.telemetryCard}>
             <View style={styles.telemetryCardHeader}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <TrendingUp size={22} color="#059669" />
+                <TrendingUp size={22} color={C.emerald600} />
                 <Text style={styles.telemetryCardTitle}>Platform Academic Performance</Text>
               </View>
             </View>
@@ -286,7 +287,7 @@ export default function SuperAdminDashboardScreen() {
       {/* Hero Banner Mobile */}
       <View style={styles.commandBannerBlueGradient}>
         <View style={styles.bannerBadgeRect}>
-          <ShieldAlert size={14} color="#F59E0B" />
+          <ShieldAlert size={14} color={C.amber500} />
           <Text style={styles.bannerBadgeTextRect}>SUPER ADMIN COMMAND CENTER</Text>
         </View>
         <Text style={styles.bannerTitleWhite}>Platform Overview & Telemetry</Text>
@@ -306,44 +307,44 @@ export default function SuperAdminDashboardScreen() {
             icon={<School color={ZEEPREP_THEME.colors.primary} size={18} />}
             value={fmt(metrics.totalSchools)}
             label="SCHOOLS"
-            iconBgColor="#EEF2FF"
+            iconBgColor={C.indigo50}
             accessibilityLabel="3 Total Schools"
           />
           <AdminStatTile
-            icon={<UserCheck color="#059669" size={18} />}
+            icon={<UserCheck color={C.emerald600} size={18} />}
             value={fmt(metrics.teacherCount)}
             label="TEACHERS"
-            iconBgColor="#ECFDF5"
+            iconBgColor={C.emerald50}
             accessibilityLabel={`${metrics.teacherCount} Total Teachers`}
           />
           <AdminStatTile
-            icon={<Users color="#7C3AED" size={18} />}
+            icon={<Users color={C.violet600} size={18} />}
             value={fmt(metrics.studentCount)}
             label="STUDENTS"
-            iconBgColor="#F3E8FF"
+            iconBgColor={C.purple100}
             accessibilityLabel={`${metrics.studentCount} Total Students`}
           />
         </View>
         <View style={styles.gridRow}>
           <AdminStatTile
-            icon={<FileCheck color="#D97706" size={18} />}
+            icon={<FileCheck color={C.amber600} size={18} />}
             value={fmt(metrics.totalExams)}
             label="EXAMS"
-            iconBgColor="#FEF3C7"
+            iconBgColor={C.amber100}
             accessibilityLabel={`${metrics.totalExams} Total Exams`}
           />
           <AdminStatTile
-            icon={<Award color="#0284C7" size={18} />}
+            icon={<Award color={C.sky600} size={18} />}
             value="92%"
             label="PASS RATIO"
             iconBgColor="#F0F9FF"
             accessibilityLabel="92 Percent Pass Ratio"
           />
           <AdminStatTile
-            icon={<Activity color="#16A34A" size={18} />}
+            icon={<Activity color={C.green600} size={18} />}
             value="HEALTHY"
             label="STATUS"
-            iconBgColor="#F0FDF4"
+            iconBgColor={C.green50}
             accessibilityLabel="System Status Healthy"
             isSmallText={true}
           />
@@ -358,22 +359,22 @@ export default function SuperAdminDashboardScreen() {
       <View style={styles.gridSection}>
         <View style={styles.gridRow}>
           <TouchableOpacity style={styles.suiteCard} onPress={() => router.push("/(superadmin)/submissions")}>
-            <View style={[styles.suiteIconBox, { backgroundColor: "#ECFDF5" }]}>
-              <Activity color="#059669" size={18} />
+            <View style={[styles.suiteIconBox, { backgroundColor: C.emerald50 }]}>
+              <Activity color={C.emerald600} size={18} />
             </View>
             <Text style={styles.suiteTitle} numberOfLines={1}>Live Monitor</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.suiteCard} onPress={() => router.push("/(admin)/user-management")}>
-            <View style={[styles.suiteIconBox, { backgroundColor: "#FEF3C7" }]}>
-              <Users color="#D97706" size={18} />
+            <View style={[styles.suiteIconBox, { backgroundColor: C.amber100 }]}>
+              <Users color={C.amber600} size={18} />
             </View>
             <Text style={styles.suiteTitle} numberOfLines={1}>User Control</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.suiteCard} onPress={() => router.push("/(superadmin)/academic-hierarchy")}>
-            <View style={[styles.suiteIconBox, { backgroundColor: "#F3E8FF" }]}>
-              <Layers color="#7C3AED" size={18} />
+            <View style={[styles.suiteIconBox, { backgroundColor: C.purple100 }]}>
+              <Layers color={C.violet600} size={18} />
             </View>
             <Text style={styles.suiteTitle} numberOfLines={1}>Hierarchy</Text>
           </TouchableOpacity>
@@ -386,7 +387,7 @@ export default function SuperAdminDashboardScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F4F5F9",
+    backgroundColor: C.canvas,
   },
   contentContainer: {
     paddingHorizontal: 20,
@@ -427,13 +428,13 @@ const styles = StyleSheet.create({
   heroBannerTitle: {
     fontSize: 30,
     fontWeight: "900",
-    color: "#FFFFFF",
+    color: C.white,
     letterSpacing: -0.5,
   },
   heroBannerSub: {
     fontSize: 15,
     fontWeight: "500",
-    color: "#EFF6FF",
+    color: C.blue50,
     lineHeight: 22,
     marginTop: 4,
   },
@@ -448,7 +449,7 @@ const styles = StyleSheet.create({
   },
   statCard: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 20,
     paddingHorizontal: 22,
     paddingVertical: 20,
@@ -457,7 +458,7 @@ const styles = StyleSheet.create({
     gap: 18,
     borderWidth: 1,
     borderColor: "rgba(226, 232, 240, 0.9)",
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 6,
@@ -476,13 +477,13 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 28,
     fontWeight: "900",
-    color: "#0F172A",
+    color: C.slate900,
     letterSpacing: -0.5,
   },
   statLabel: {
     fontSize: 11.5,
     fontWeight: "800",
-    color: "#64748B",
+    color: C.slate500,
     letterSpacing: 0.8,
     textTransform: "uppercase",
     marginTop: 4,
@@ -495,13 +496,13 @@ const styles = StyleSheet.create({
   },
   telemetryCard: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 22,
     paddingHorizontal: 26,
     paddingVertical: 24,
     borderWidth: 1,
     borderColor: "rgba(226, 232, 240, 0.9)",
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 6,
@@ -512,18 +513,18 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: C.slate100,
     marginBottom: 16,
   },
   telemetryCardTitle: {
     fontSize: 16.5,
     fontWeight: "900",
-    color: "#0F172A",
+    color: C.slate900,
   },
   healthyBadge: {
-    backgroundColor: "#ECFDF5",
+    backgroundColor: C.emerald50,
     borderWidth: 1,
-    borderColor: "#A7F3D0",
+    borderColor: C.emerald200,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
@@ -531,7 +532,7 @@ const styles = StyleSheet.create({
   healthyBadgeText: {
     fontSize: 11,
     fontWeight: "900",
-    color: "#065F46",
+    color: C.emerald800,
     letterSpacing: 0.5,
   },
   telemetryRowsList: {
@@ -545,46 +546,46 @@ const styles = StyleSheet.create({
   },
   rowDivider: {
     height: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
   },
   telemetryRowLabel: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#64748B",
+    color: C.slate500,
   },
   telemetryRowVal: {
     fontSize: 14.5,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   telemetryRowValMuted: {
-    color: "#94A3B8",
+    color: C.inkMuted,
     fontWeight: "500",
   },
   operationalText: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#059669",
+    color: C.emerald600,
   },
   dailyLoginsVal: {
     fontSize: 16,
     fontWeight: "900",
-    color: "#7C3AED",
+    color: C.violet600,
   },
   scoreValGreen: {
     fontSize: 22,
     fontWeight: "900",
-    color: "#059669",
+    color: C.emerald600,
   },
   passRatioValIndigo: {
     fontSize: 22,
     fontWeight: "900",
-    color: "#4F46E5",
+    color: C.primary,
   },
 
   // MOBILE APK STYLES
   commandBannerBlueGradient: {
-    backgroundColor: "#2563EB",
+    backgroundColor: C.blue600,
     borderRadius: 20,
     padding: 20,
     marginBottom: 20,
@@ -601,14 +602,14 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   bannerBadgeTextRect: {
-    color: "#FFFFFF",
+    color: C.white,
     fontSize: 10,
     fontWeight: "800",
   },
   bannerTitleWhite: {
     fontSize: 20,
     fontWeight: "900",
-    color: "#FFFFFF",
+    color: C.white,
     marginBottom: 4,
   },
   bannerSubWhite: {
@@ -619,18 +620,18 @@ const styles = StyleSheet.create({
   styledHeadingBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 12,
     paddingVertical: 8,
     paddingHorizontal: 12,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   headingAccentBar: {
     width: 4,
     height: 16,
-    backgroundColor: "#2563EB",
+    backgroundColor: C.blue600,
     borderRadius: 2,
     marginRight: 10,
   },
@@ -650,13 +651,13 @@ const styles = StyleSheet.create({
   },
   suiteCard: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 14,
     paddingVertical: 12,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   suiteIconBox: {
     width: 36,
@@ -669,6 +670,6 @@ const styles = StyleSheet.create({
   suiteTitle: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
   },
 });

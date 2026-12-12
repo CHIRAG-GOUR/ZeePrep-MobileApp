@@ -92,7 +92,7 @@ export function FlashcardRevisionDeck() {
                     <Badge className="bg-indigo-100 text-indigo-800 border-indigo-200 text-xs font-black">
                       {currentCard?.subject}
                     </Badge>
-                    <Badge variant="outline" className="text-slate-600 border-slate-200 bg-slate-50 text-xs font-bold">
+                    <Badge variant="outline" className="text-slate-600 border-slate-200 bg-canvas text-xs font-bold">
                       {currentCard?.topic}
                     </Badge>
                   </div>
@@ -139,7 +139,7 @@ export function FlashcardRevisionDeck() {
         <Button
           onClick={handlePrev}
           variant="outline"
-          className="h-10 px-5 bg-white border-slate-200 hover:bg-slate-50 text-slate-700 font-bold rounded-2xl gap-2 text-xs"
+          className="h-10 px-5 bg-white border-slate-200 hover:bg-canvas text-slate-700 font-bold rounded-2xl gap-2 text-xs"
         >
           <ChevronLeft className="h-4 w-4" /> Previous
         </Button>

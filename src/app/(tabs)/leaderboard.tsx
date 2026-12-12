@@ -36,6 +36,7 @@ import {
   Star,
 } from "lucide-react-native";
 import { useRouter } from "expo-router";
+import { C } from "../../constants/tokens";
 
 export default function StudentLeaderboardScreen() {
   const router = useRouter();
@@ -134,10 +135,10 @@ export default function StudentLeaderboardScreen() {
   };
 
   const getRankBadgeColor = (rank: number) => {
-    if (rank === 1) return { bg: "#FEF3C7", text: "#D97706", border: "#FDE68A" };
-    if (rank === 2) return { bg: "#F1F5F9", text: "#475569", border: "#CBD5E1" };
-    if (rank === 3) return { bg: "#FFEDD5", text: "#C2410C", border: "#FED7AA" };
-    return { bg: "#EEF2FF", text: "#4F46E5", border: "#E0E7FF" };
+    if (rank === 1) return { bg: C.amber100, text: C.amber600, border: C.amber200 };
+    if (rank === 2) return { bg: C.slate100, text: C.slate600, border: C.slate300 };
+    if (rank === 3) return { bg: "#FFEDD5", text: C.orange700, border: C.orange200 };
+    return { bg: C.indigo50, text: C.primary, border: C.indigo100 };
   };
 
   const getPerformanceHonor = (entry: LeaderboardEntry) => {
@@ -176,7 +177,7 @@ export default function StudentLeaderboardScreen() {
       <View style={styles.header}>
         <View style={styles.headerTopRow}>
           <View style={styles.titleIconBox}>
-            <Trophy size={24} color="#D97706" />
+            <Trophy size={24} color={C.amber600} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.headerTitle}>Class Leaderboards</Text>
@@ -222,7 +223,7 @@ export default function StudentLeaderboardScreen() {
                   onPress={() => setSelectedGrade(tab.id)}
                   activeOpacity={0.8}
                 >
-                  {tab.isMyClass && <Star size={13} color={isSelected ? "#FFFFFF" : "#4F46E5"} />}
+                  {tab.isMyClass && <Star size={13} color={isSelected ? C.white : C.primary} />}
                   <Text
                     style={[
                       styles.classPillText,
@@ -261,7 +262,7 @@ export default function StudentLeaderboardScreen() {
               52
             )}
             <View style={styles.myRankIconOverlay}>
-              <Flame size={12} color="#FFFFFF" />
+              <Flame size={12} color={C.white} />
             </View>
           </View>
 
@@ -341,7 +342,7 @@ export default function StudentLeaderboardScreen() {
                   <View style={styles.podiumAvatarWrap}>
                     {renderAvatar(top2, 54)}
                     <View style={[styles.podiumBadge, styles.badgeSilver]}>
-                      <Medal size={14} color="#FFFFFF" />
+                      <Medal size={14} color={C.white} />
                     </View>
                   </View>
                   <Text style={styles.podiumName} numberOfLines={1}>
@@ -363,7 +364,7 @@ export default function StudentLeaderboardScreen() {
                   activeOpacity={0.85}
                 >
                   <View style={styles.crownWrap}>
-                    <Crown size={22} color="#D97706" />
+                    <Crown size={22} color={C.amber600} />
                   </View>
                   <View style={styles.podiumAvatarWrap}>
                     {renderAvatar(top1, 64)}
@@ -394,7 +395,7 @@ export default function StudentLeaderboardScreen() {
                   <View style={styles.podiumAvatarWrap}>
                     {renderAvatar(top3, 50)}
                     <View style={[styles.podiumBadge, styles.badgeBronze]}>
-                      <Award size={14} color="#FFFFFF" />
+                      <Award size={14} color={C.white} />
                     </View>
                   </View>
                   <Text style={styles.podiumName} numberOfLines={1}>
@@ -453,11 +454,11 @@ export default function StudentLeaderboardScreen() {
                     ]}
                   >
                     {rank === 1 ? (
-                      <Crown size={18} color="#D97706" />
+                      <Crown size={18} color={C.amber600} />
                     ) : rank === 2 ? (
-                      <Medal size={18} color="#475569" />
+                      <Medal size={18} color={C.slate600} />
                     ) : rank === 3 ? (
-                      <Award size={18} color="#C2410C" />
+                      <Award size={18} color={C.orange700} />
                     ) : (
                       <Text style={[styles.rankNumber, { color: badgeStyle.text }]}>
                         #{rank}
@@ -513,7 +514,7 @@ export default function StudentLeaderboardScreen() {
                     <Text style={styles.xpText}>⭐ {item.xpPoints || 0} XP</Text>
                   </View>
 
-                  <ChevronRight size={16} color="#94A3B8" />
+                  <ChevronRight size={16} color={C.inkMuted} />
                 </TouchableOpacity>
               );
             })}
@@ -521,7 +522,7 @@ export default function StudentLeaderboardScreen() {
         </>
       ) : (
         <View style={styles.emptyCard}>
-          <Trophy size={48} color="#94A3B8" />
+          <Trophy size={48} color={C.inkMuted} />
           <Text style={styles.emptyTitle}>
             No Rankings for Grade {selectedGrade === "all" ? "All" : selectedGrade} Yet
           </Text>
@@ -533,7 +534,7 @@ export default function StudentLeaderboardScreen() {
             onPress={() => router.push("/(tabs)/exams")}
             activeOpacity={0.85}
           >
-            <Zap size={16} color="#FFFFFF" />
+            <Zap size={16} color={C.white} />
             <Text style={styles.takeTestBtnText}>Start First Assessment</Text>
           </TouchableOpacity>
         </View>
@@ -552,7 +553,7 @@ export default function StudentLeaderboardScreen() {
               <>
                 <View style={styles.modalHeader}>
                   <View style={styles.modalRankTag}>
-                    <Trophy size={14} color="#D97706" />
+                    <Trophy size={14} color={C.amber600} />
                     <Text style={styles.modalRankTagText}>
                       Rank #{inspectedStudent.rank} in Grade {inspectedStudent.grade || "10"}
                     </Text>
@@ -561,7 +562,7 @@ export default function StudentLeaderboardScreen() {
                     onPress={() => setInspectedStudent(null)}
                     style={styles.closeBtn}
                   >
-                    <X size={20} color="#64748B" />
+                    <X size={20} color={C.slate500} />
                   </TouchableOpacity>
                 </View>
 
@@ -576,7 +577,7 @@ export default function StudentLeaderboardScreen() {
                       {getPerformanceHonor(inspectedStudent)}
                     </Text>
                     <View style={styles.modalMetaRow}>
-                      <School size={12} color="#64748B" />
+                      <School size={12} color={C.slate500} />
                       <Text style={styles.modalMetaText} numberOfLines={1}>
                         {inspectedStudent.schoolName || "ZeePrep Institutional Academy"}
                       </Text>
@@ -679,11 +680,11 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 14,
-    backgroundColor: "#FEF3C7",
+    backgroundColor: C.amber100,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#FDE68A",
+    borderColor: C.amber200,
   },
   headerTitle: {
     fontSize: 22,
@@ -702,7 +703,7 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#64748B",
+    color: C.slate500,
     marginBottom: 8,
     textTransform: "uppercase",
     letterSpacing: 0.5,
@@ -715,46 +716,46 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   classPillActive: {
-    backgroundColor: "#4F46E5",
-    borderColor: "#4F46E5",
+    backgroundColor: C.primary,
+    borderColor: C.primary,
   },
   classPillMyClass: {
-    borderColor: "#C7D2FE",
-    backgroundColor: "#EEF2FF",
+    borderColor: C.indigo200,
+    backgroundColor: C.indigo50,
   },
   classPillText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#64748B",
+    color: C.slate500,
   },
   classPillTextActive: {
-    color: "#FFFFFF",
+    color: C.white,
   },
   classPillTextMyClass: {
-    color: "#4F46E5",
+    color: C.primary,
   },
 
   /* Current Student's Rank Banner */
   myRankCard: {
-    backgroundColor: "#1E1B4B",
+    backgroundColor: C.indigo950,
     borderRadius: 22,
     padding: 16,
     marginBottom: 20,
-    shadowColor: "#4F46E5",
+    shadowColor: C.primary,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.15,
     shadowRadius: 12,
     elevation: 4,
     borderWidth: 1,
-    borderColor: "#3730A3",
+    borderColor: C.indigo800,
   },
   myRankHeaderRow: {
     flexDirection: "row",
@@ -771,11 +772,11 @@ const styles = StyleSheet.create({
   myRankBadgeText: {
     fontSize: 9,
     fontWeight: "900",
-    color: "#A5B4FC",
+    color: C.indigo300,
     letterSpacing: 0.8,
   },
   classTag: {
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -783,7 +784,7 @@ const styles = StyleSheet.create({
   classTagText: {
     fontSize: 10,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: C.white,
   },
   myRankMainRow: {
     flexDirection: "row",
@@ -805,7 +806,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: "#1E1B4B",
+    borderColor: C.indigo950,
   },
   myRankInfo: {
     flex: 1,
@@ -813,11 +814,11 @@ const styles = StyleSheet.create({
   myRankName: {
     fontSize: 17,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: C.white,
   },
   myRankInstitution: {
     fontSize: 12,
-    color: "#C7D2FE",
+    color: C.indigo200,
     marginTop: 2,
   },
   myRankNumberBox: {
@@ -832,7 +833,7 @@ const styles = StyleSheet.create({
   myRankNumberLabel: {
     fontSize: 8,
     fontWeight: "800",
-    color: "#A5B4FC",
+    color: C.indigo300,
     letterSpacing: 0.5,
   },
   myRankNumberVal: {
@@ -857,12 +858,12 @@ const styles = StyleSheet.create({
   myMetricVal: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: C.white,
   },
   myMetricLabel: {
     fontSize: 9,
     fontWeight: "700",
-    color: "#A5B4FC",
+    color: C.indigo300,
     marginTop: 2,
   },
   myMetricDivider: {
@@ -910,52 +911,52 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: "#FFFFFF",
+    borderColor: C.white,
   },
   badgeGold: {
-    backgroundColor: "#F59E0B",
+    backgroundColor: C.amber500,
   },
   goldNumber: {
     fontSize: 11,
     fontWeight: "900",
-    color: "#FFFFFF",
+    color: C.white,
   },
   badgeSilver: {
-    backgroundColor: "#64748B",
+    backgroundColor: C.slate500,
   },
   badgeBronze: {
-    backgroundColor: "#C2410C",
+    backgroundColor: C.orange700,
   },
   podiumName: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#1E293B",
+    color: C.slate800,
     textAlign: "center",
     maxWidth: 90,
   },
   podiumName1: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   podiumScore: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 1,
   },
   podiumScore1: {
-    color: "#D97706",
+    color: C.amber600,
     fontSize: 14,
   },
   podiumStep1: {
     width: "100%",
-    backgroundColor: "#FEF3C7",
+    backgroundColor: C.amber100,
     borderTopLeftRadius: 14,
     borderTopRightRadius: 14,
     borderWidth: 1,
     borderBottomWidth: 0,
-    borderColor: "#FDE68A",
+    borderColor: C.amber200,
     height: 90,
     alignItems: "center",
     justifyContent: "center",
@@ -964,22 +965,22 @@ const styles = StyleSheet.create({
   podiumStepNum1: {
     fontSize: 22,
     fontWeight: "900",
-    color: "#D97706",
+    color: C.amber600,
   },
   podiumStepSub1: {
     fontSize: 10,
     fontWeight: "700",
-    color: "#B45309",
+    color: C.amber700,
     marginTop: 2,
   },
   podiumStep2: {
     width: "100%",
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     borderTopLeftRadius: 12,
     borderTopRightRadius: 12,
     borderWidth: 1,
     borderBottomWidth: 0,
-    borderColor: "#CBD5E1",
+    borderColor: C.slate300,
     height: 70,
     alignItems: "center",
     justifyContent: "center",
@@ -992,7 +993,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 12,
     borderWidth: 1,
     borderBottomWidth: 0,
-    borderColor: "#FED7AA",
+    borderColor: C.orange200,
     height: 55,
     alignItems: "center",
     justifyContent: "center",
@@ -1001,12 +1002,12 @@ const styles = StyleSheet.create({
   podiumStepNum: {
     fontSize: 18,
     fontWeight: "900",
-    color: "#475569",
+    color: C.slate600,
   },
   podiumStepSub: {
     fontSize: 9,
     fontWeight: "700",
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 1,
   },
 
@@ -1021,22 +1022,22 @@ const styles = StyleSheet.create({
   listSectionTitle: {
     fontSize: 15,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   listSectionSub: {
     fontSize: 11,
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 2,
   },
   rankCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    shadowColor: "#0F172A",
+    borderColor: C.slate200,
+    shadowColor: C.slate900,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.03,
     shadowRadius: 6,
@@ -1044,19 +1045,19 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   rankCardMe: {
-    borderColor: "#818CF8",
+    borderColor: C.indigo400,
     backgroundColor: "#F5F3FF",
   },
   rankCard1: {
-    borderColor: "#FDE68A",
+    borderColor: C.amber200,
     backgroundColor: "#FFFDF7",
   },
   rankCard2: {
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     backgroundColor: "#FAFAFA",
   },
   rankCard3: {
-    borderColor: "#FED7AA",
+    borderColor: C.orange200,
     backgroundColor: "#FFFBF7",
   },
   rankBadge: {
@@ -1075,13 +1076,13 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   avatarFallback: {
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   avatarInitial: {
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: C.white,
   },
   studentInfo: {
     flex: 1,
@@ -1094,10 +1095,10 @@ const styles = StyleSheet.create({
   studentName: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
   },
   youBadge: {
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: 4,
@@ -1105,11 +1106,11 @@ const styles = StyleSheet.create({
   youBadgeText: {
     fontSize: 9,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: C.white,
   },
   studentSub: {
     fontSize: 11,
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 2,
     fontWeight: "500",
   },
@@ -1122,36 +1123,36 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   scorePillHigh: {
-    backgroundColor: "#ECFDF5",
+    backgroundColor: C.emerald50,
     borderWidth: 1,
-    borderColor: "#A7F3D0",
+    borderColor: C.emerald200,
   },
   scorePillMid: {
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
   },
   scorePillLow: {
-    backgroundColor: "#FEF2F2",
+    backgroundColor: C.red50,
     borderWidth: 1,
-    borderColor: "#FECACA",
+    borderColor: C.red200,
   },
   scoreText: {
     fontSize: 13,
     fontWeight: "800",
   },
   scoreTextHigh: {
-    color: "#059669",
+    color: C.emerald600,
   },
   scoreTextMid: {
-    color: "#4F46E5",
+    color: C.primary,
   },
   scoreTextLow: {
-    color: "#DC2626",
+    color: C.red600,
   },
   xpText: {
     fontSize: 10,
-    color: "#64748B",
+    color: C.slate500,
     fontWeight: "700",
     marginTop: 2,
   },
@@ -1163,35 +1164,35 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontSize: 13,
-    color: "#64748B",
+    color: C.slate500,
     fontWeight: "600",
   },
 
   emptyCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 20,
     padding: 32,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     marginTop: 20,
     gap: 12,
   },
   emptyTitle: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
     textAlign: "center",
   },
   emptySub: {
     fontSize: 13,
-    color: "#64748B",
+    color: C.slate500,
     textAlign: "center",
     lineHeight: 20,
   },
   takeTestBtn: {
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
@@ -1203,7 +1204,7 @@ const styles = StyleSheet.create({
   takeTestBtnText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: C.white,
   },
 
   /* Modal Styles */
@@ -1217,11 +1218,11 @@ const styles = StyleSheet.create({
   modalCard: {
     width: "100%",
     maxWidth: 440,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 24,
     padding: 20,
     gap: 14,
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.2,
     shadowRadius: 20,
@@ -1236,17 +1237,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#FEF3C7",
+    backgroundColor: C.amber100,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#FDE68A",
+    borderColor: C.amber200,
   },
   modalRankTagText: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#B45309",
+    color: C.amber700,
   },
   closeBtn: {
     padding: 4,
@@ -1260,12 +1261,12 @@ const styles = StyleSheet.create({
   modalStudentName: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   modalHonorText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#4F46E5",
+    color: C.primary,
     marginTop: 2,
   },
   modalMetaRow: {
@@ -1276,18 +1277,18 @@ const styles = StyleSheet.create({
   },
   modalMetaText: {
     fontSize: 11,
-    color: "#64748B",
+    color: C.slate500,
     flex: 1,
   },
 
   modalScoresGrid: {
     flexDirection: "row",
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 16,
     padding: 12,
     justifyContent: "space-between",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   modalScoreItem: {
     alignItems: "center",
@@ -1296,21 +1297,21 @@ const styles = StyleSheet.create({
   modalScoreVal: {
     fontSize: 15,
     fontWeight: "900",
-    color: "#0F172A",
+    color: C.slate900,
   },
   modalScoreLabel: {
     fontSize: 10,
     fontWeight: "700",
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 2,
   },
 
   modalDetailsCard: {
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
     gap: 8,
   },
   modalDetailRow: {
@@ -1321,20 +1322,20 @@ const styles = StyleSheet.create({
   modalDetailLabel: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#4338CA",
+    color: C.indigo700,
   },
   modalDetailVal: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#1E1B4B",
+    color: C.indigo950,
   },
   modalDetailDivider: {
     height: 1,
-    backgroundColor: "#C7D2FE",
+    backgroundColor: C.indigo200,
   },
 
   modalDoneBtn: {
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     paddingVertical: 12,
     borderRadius: 12,
     alignItems: "center",
@@ -1343,6 +1344,6 @@ const styles = StyleSheet.create({
   modalDoneBtnText: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: C.white,
   },
 });

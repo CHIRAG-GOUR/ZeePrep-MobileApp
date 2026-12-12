@@ -82,6 +82,7 @@ import type {
   SubjectForecastRecord,
 } from "../../types/forecast";
 import ReportPdfButton from "../../components/ReportPdfButton";
+import { C } from "../../constants/tokens";
 
 export default function ResultsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -481,7 +482,7 @@ export default function ResultsScreen() {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#4F46E5" />
+        <ActivityIndicator size="large" color={C.primary} />
         <Text style={styles.loadingText}>Loading Academic Report...</Text>
       </View>
     );
@@ -492,7 +493,7 @@ export default function ResultsScreen() {
       <View style={styles.loadingContainer}>
         <Text style={styles.emptyText}>Report not found or not yet processed.</Text>
         <TouchableOpacity style={styles.backHomeBtn} onPress={() => router.replace("/(tabs)")}>
-          <Home color="#FFFFFF" size={18} />
+          <Home color={C.white} size={18} />
           <Text style={styles.backHomeText}>Return to Dashboard</Text>
         </TouchableOpacity>
       </View>
@@ -702,11 +703,11 @@ export default function ResultsScreen() {
                     >
                       <View style={styles.answerBoxHeader}>
                         {isCorrect ? (
-                          <CheckCircle2 size={15} color="#059669" />
+                          <CheckCircle2 size={15} color={C.emerald600} />
                         ) : isAnsEmpty ? (
-                          <HelpCircle size={15} color="#64748B" />
+                          <HelpCircle size={15} color={C.slate500} />
                         ) : (
-                          <XCircle size={15} color="#DC2626" />
+                          <XCircle size={15} color={C.red600} />
                         )}
                         <Text
                           style={[
@@ -739,7 +740,7 @@ export default function ResultsScreen() {
                     {!isCorrect && (
                       <View style={[styles.answerBox, styles.answerBoxCorrectKey]}>
                         <View style={styles.answerBoxHeader}>
-                          <CheckCircle2 size={15} color="#059669" />
+                          <CheckCircle2 size={15} color={C.emerald600} />
                           <Text style={[styles.answerBoxLabel, styles.answerBoxLabelCorrect]}>
                             CORRECT ANSWER
                           </Text>
@@ -754,7 +755,7 @@ export default function ResultsScreen() {
                     {qItem.explanation ? (
                       <View style={styles.explanationBox}>
                         <View style={styles.explanationHeader}>
-                          <Lightbulb size={14} color="#4338CA" />
+                          <Lightbulb size={14} color={C.indigo700} />
                           <Text style={styles.explanationLabel}>SOLUTION & EXPLANATION</Text>
                         </View>
                         <Text style={styles.explanationText}>{qItem.explanation}</Text>
@@ -773,7 +774,7 @@ export default function ResultsScreen() {
                       return (
                         <View style={styles.mathDiagCard}>
                           <View style={styles.mathDiagHeader}>
-                            <BrainCircuit size={15} color="#4F46E5" />
+                            <BrainCircuit size={15} color={C.primary} />
                             <Text style={styles.mathDiagTitle}>DIAGNOSTIC ACADEMIC BREAKDOWN</Text>
                           </View>
                           
@@ -785,7 +786,7 @@ export default function ResultsScreen() {
 
                           <View style={styles.mathDiagMetaRow}>
                             <Text style={styles.mathDiagMetaText}>
-                              <Text style={{ fontWeight: "700", color: "#1E293B" }}>Chapter:</Text> {academicDiag.chapter}  •  <Text style={{ fontWeight: "700", color: "#1E293B" }}>Topic:</Text> {academicDiag.topic}
+                              <Text style={{ fontWeight: "700", color: C.slate800 }}>Chapter:</Text> {academicDiag.chapter}  •  <Text style={{ fontWeight: "700", color: C.slate800 }}>Topic:</Text> {academicDiag.topic}
                             </Text>
                           </View>
 
@@ -811,8 +812,8 @@ export default function ResultsScreen() {
                       <Text style={styles.qRemarkLabel}>FACULTY NOTE FOR Q{qIdx + 1}:</Text>
                       <TextInput
                         style={styles.qRemarkInput}
-                        placeholder="Add specific remedial note for this question..."
-                        placeholderTextColor="#94A3B8"
+                        accessibilityLabel="Add specific remedial note for this question..." placeholder="Add specific remedial note for this question..."
+                        placeholderTextColor={C.inkMuted}
                         value={questionRemarks[qKey] || ""}
                         onChangeText={(t) => {
                           setQuestionRemarks((prev) => ({ ...prev, [qKey]: t }));
@@ -833,7 +834,7 @@ export default function ResultsScreen() {
                       <Text
                         style={[
                           styles.qMetricChipVal,
-                          isCorrect ? { color: "#059669" } : { color: "#DC2626" },
+                          isCorrect ? { color: C.emerald600 } : { color: C.red600 },
                         ]}
                       >
                         {awarded} Marks
@@ -864,7 +865,7 @@ export default function ResultsScreen() {
       {/* Header Bar */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.headerBtn} onPress={handleBackNavigation}>
-          <ChevronLeft color="#0F172A" size={24} />
+          <ChevronLeft color={C.slate900} size={24} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>
           {isFacultyViewActive ? "Faculty Detailed Report" : "Academic Report Card"}
@@ -1006,30 +1007,30 @@ export default function ResultsScreen() {
                 <View style={styles.tableDivider} />
                 <View style={styles.tableRow}>
                   <View style={styles.labelWithDot}>
-                    <View style={[styles.dot, { backgroundColor: "#10B981" }]} />
+                    <View style={[styles.dot, { backgroundColor: C.emerald500 }]} />
                     <Text style={styles.tableLabel}>Correct</Text>
                   </View>
-                  <Text style={[styles.tableValue, { color: "#059669", fontWeight: "800" }]}>
+                  <Text style={[styles.tableValue, { color: C.emerald600, fontWeight: "800" }]}>
                     {correctCount}
                   </Text>
                 </View>
                 <View style={styles.tableDivider} />
                 <View style={styles.tableRow}>
                   <View style={styles.labelWithDot}>
-                    <View style={[styles.dot, { backgroundColor: "#EF4444" }]} />
+                    <View style={[styles.dot, { backgroundColor: C.red500 }]} />
                     <Text style={styles.tableLabel}>Wrong</Text>
                   </View>
-                  <Text style={[styles.tableValue, { color: "#DC2626", fontWeight: "800" }]}>
+                  <Text style={[styles.tableValue, { color: C.red600, fontWeight: "800" }]}>
                     {wrongCount}
                   </Text>
                 </View>
                 <View style={styles.tableDivider} />
                 <View style={styles.tableRow}>
                   <View style={styles.labelWithDot}>
-                    <View style={[styles.dot, { backgroundColor: "#94A3B8" }]} />
+                    <View style={[styles.dot, { backgroundColor: C.inkMuted }]} />
                     <Text style={styles.tableLabel}>Unanswered</Text>
                   </View>
-                  <Text style={[styles.tableValue, { color: "#64748B" }]}>
+                  <Text style={[styles.tableValue, { color: C.slate500 }]}>
                     {unansweredCount}
                   </Text>
                 </View>
@@ -1041,12 +1042,12 @@ export default function ResultsScreen() {
               <Text style={styles.cardSectionTitle}>TIME ANALYSIS</Text>
               <View style={styles.timeSummaryGrid}>
                 <View style={styles.timeSummaryBox}>
-                  <Clock size={16} color="#6366F1" />
+                  <Clock size={16} color={C.indigo500} />
                   <Text style={styles.timeSummaryVal}>{totalTimeDisplay}</Text>
                   <Text style={styles.timeSummaryLbl}>Total Time</Text>
                 </View>
                 <View style={styles.timeSummaryBox}>
-                  <Target size={16} color="#6366F1" />
+                  <Target size={16} color={C.indigo500} />
                   <Text style={styles.timeSummaryVal}>{avgTimeDisplay}</Text>
                   <Text style={styles.timeSummaryLbl}>Avg / Question</Text>
                 </View>
@@ -1075,7 +1076,7 @@ export default function ResultsScreen() {
                 </View>
               ) : (
                 <View style={styles.masteryCard}>
-                  <CheckCircle2 size={20} color="#10B981" />
+                  <CheckCircle2 size={20} color={C.emerald500} />
                   <Text style={styles.masteryText}>
                     Great job! No weak topics identified on this test.
                   </Text>
@@ -1089,7 +1090,7 @@ export default function ResultsScreen() {
                 <View style={styles.sectionHeaderRow}>
                   <Text style={styles.cardSectionTitle}>PROBLEM TYPES & FORMULAS STRUGGLED WITH</Text>
                   <View style={styles.aiPillBadge}>
-                    <BrainCircuit size={13} color="#4F46E5" />
+                    <BrainCircuit size={13} color={C.primary} />
                     <Text style={styles.aiPillBadgeText}>AI Diagnostic</Text>
                   </View>
                 </View>
@@ -1118,7 +1119,7 @@ export default function ResultsScreen() {
                           </View>
 
                           <Text style={styles.struggledChapterTopic}>
-                            Chapter: <Text style={{ color: "#1E293B", fontWeight: "700" }}>{diag.chapter}</Text> • Topic: <Text style={{ color: "#1E293B", fontWeight: "700" }}>{diag.topic}</Text>
+                            Chapter: <Text style={{ color: C.slate800, fontWeight: "700" }}>{diag.chapter}</Text> • Topic: <Text style={{ color: C.slate800, fontWeight: "700" }}>{diag.topic}</Text>
                           </Text>
 
                           {diag.formulaStruggledWith ? (
@@ -1163,9 +1164,9 @@ export default function ResultsScreen() {
                             >
                               <View style={styles.cleanResourceIconBox}>
                                 {isVideo ? (
-                                  <Video size={16} color="#4F46E5" />
+                                  <Video size={16} color={C.primary} />
                                 ) : (
-                                  <FileText size={16} color="#4F46E5" />
+                                  <FileText size={16} color={C.primary} />
                                 )}
                               </View>
                               <View style={{ flex: 1 }}>
@@ -1176,14 +1177,14 @@ export default function ResultsScreen() {
                                   {resType.toUpperCase()}
                                 </Text>
                               </View>
-                              <PlayCircle size={18} color="#4F46E5" />
+                              <PlayCircle size={18} color={C.primary} />
                             </TouchableOpacity>
                           );
                         })}
                       </View>
                     ) : (
                       <View style={styles.cleanNoResourceBox}>
-                        <HelpCircle size={16} color="#94A3B8" />
+                        <HelpCircle size={16} color={C.inkMuted} />
                         <Text style={styles.cleanNoResourceText}>
                           No automated resources mapped yet for this topic.
                         </Text>
@@ -1201,11 +1202,11 @@ export default function ResultsScreen() {
                       activeOpacity={0.8}
                     >
                       {requestingTopic === wt.topic ? (
-                        <ActivityIndicator size="small" color="#4F46E5" />
+                        <ActivityIndicator size="small" color={C.primary} />
                       ) : requestedTopics.has(wt.topic) ? (
-                        <CheckCircle2 size={15} color="#059669" />
+                        <CheckCircle2 size={15} color={C.emerald600} />
                       ) : (
-                        <Send size={14} color="#4F46E5" />
+                        <Send size={14} color={C.primary} />
                       )}
                       <Text
                         style={[
@@ -1272,7 +1273,7 @@ export default function ResultsScreen() {
             <Text style={styles.sectionTitle}>Performance Overview</Text>
             <View style={styles.statsGrid}>
               <View style={styles.statCard}>
-                <Target color="#818CF8" size={20} />
+                <Target color={C.indigo400} size={20} />
                 <Text style={styles.statVal}>
                   {report.obtainedMarks} / {report.totalMarks}
                 </Text>
@@ -1280,19 +1281,19 @@ export default function ResultsScreen() {
               </View>
 
               <View style={styles.statCard}>
-                <Award color="#4F46E5" size={20} />
+                <Award color={C.primary} size={20} />
                 <Text style={styles.statVal}>{percentage}%</Text>
                 <Text style={styles.statLbl}>Percentage</Text>
               </View>
 
               <View style={styles.statCard}>
-                <CheckCircle2 color="#10B981" size={20} />
+                <CheckCircle2 color={C.emerald500} size={20} />
                 <Text style={styles.statVal}>{report.accuracy}%</Text>
                 <Text style={styles.statLbl}>Accuracy</Text>
               </View>
 
               <View style={styles.statCard}>
-                <Clock color="#F59E0B" size={20} />
+                <Clock color={C.amber500} size={20} />
                 <Text style={styles.statVal}>{totalTimeDisplay}</Text>
                 <Text style={styles.statLbl}>Total Time</Text>
               </View>
@@ -1304,16 +1305,16 @@ export default function ResultsScreen() {
                 <Text style={styles.countNumber}>{totalQuestions}</Text>
                 <Text style={styles.countLabel}>Total</Text>
               </View>
-              <View style={[styles.countBadge, { backgroundColor: "#ECFDF5" }]}>
-                <Text style={[styles.countNumber, { color: "#059669" }]}>{correctCount}</Text>
+              <View style={[styles.countBadge, { backgroundColor: C.emerald50 }]}>
+                <Text style={[styles.countNumber, { color: C.emerald600 }]}>{correctCount}</Text>
                 <Text style={styles.countLabel}>Correct</Text>
               </View>
-              <View style={[styles.countBadge, { backgroundColor: "#FEF2F2" }]}>
-                <Text style={[styles.countNumber, { color: "#DC2626" }]}>{wrongCount}</Text>
+              <View style={[styles.countBadge, { backgroundColor: C.red50 }]}>
+                <Text style={[styles.countNumber, { color: C.red600 }]}>{wrongCount}</Text>
                 <Text style={styles.countLabel}>Wrong</Text>
               </View>
-              <View style={[styles.countBadge, { backgroundColor: "#F1F5F9" }]}>
-                <Text style={[styles.countNumber, { color: "#64748B" }]}>{unansweredCount}</Text>
+              <View style={[styles.countBadge, { backgroundColor: C.slate100 }]}>
+                <Text style={[styles.countNumber, { color: C.slate500 }]}>{unansweredCount}</Text>
                 <Text style={styles.countLabel}>Unanswered</Text>
               </View>
             </View>
@@ -1340,13 +1341,13 @@ export default function ResultsScreen() {
             <Text style={styles.sectionTitle}>Teacher Remarks & Academic Observations</Text>
             <View style={styles.remarksCard}>
               <View style={styles.remarksHeaderRow}>
-                <MessageSquare size={16} color="#4F46E5" />
+                <MessageSquare size={16} color={C.primary} />
                 <Text style={styles.remarksHeaderTitle}>Faculty Assessment Feedback</Text>
               </View>
               <TextInput
                 style={styles.remarksTextInput}
-                placeholder="Write professional observations and specific improvement goals for the student..."
-                placeholderTextColor="#94A3B8"
+                accessibilityLabel="Write professional observations and specific improvement goals for the student..." placeholder="Write professional observations and specific improvement goals for the student..."
+                placeholderTextColor={C.inkMuted}
                 multiline
                 numberOfLines={4}
                 value={overallRemark}
@@ -1369,8 +1370,8 @@ export default function ResultsScreen() {
                     </View>
                     <TextInput
                       style={styles.topicRemarkInput}
-                      placeholder={`Add specific advice for ${wt.topic} (e.g. Solve 5 practice problems)...`}
-                      placeholderTextColor="#94A3B8"
+                      accessibilityLabel={`Add specific advice for ${wt.topic} (e.g. Solve 5 practice problems)...`} placeholder={`Add specific advice for ${wt.topic} (e.g. Solve 5 practice problems)...`}
+                      placeholderTextColor={C.inkMuted}
                       value={topicRemarks[wt.topic] || ""}
                       onChangeText={(t) => {
                         setTopicRemarks((prev) => ({ ...prev, [wt.topic]: t }));
@@ -1391,9 +1392,9 @@ export default function ResultsScreen() {
                 ]}
               >
                 {saveMessage.type === "success" ? (
-                  <Check size={16} color="#059669" />
+                  <Check size={16} color={C.emerald600} />
                 ) : (
-                  <AlertTriangle size={16} color="#DC2626" />
+                  <AlertTriangle size={16} color={C.red600} />
                 )}
                 <Text
                   style={[
@@ -1415,9 +1416,9 @@ export default function ResultsScreen() {
                 activeOpacity={0.85}
               >
                 {isSaving ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <ActivityIndicator size="small" color={C.white} />
                 ) : (
-                  <Save size={18} color="#FFFFFF" />
+                  <Save size={18} color={C.white} />
                 )}
                 <Text style={styles.saveReviewBtnText}>
                   {isSaving ? "Saving to Firebase..." : "Save Review & Remarks"}
@@ -1439,7 +1440,7 @@ export default function ResultsScreen() {
           onPress={() => router.replace("/(tabs)")}
           activeOpacity={0.8}
         >
-          <Home color="#FFFFFF" size={18} />
+          <Home color={C.white} size={18} />
           <Text style={styles.homeBtnText}>Return to Dashboard</Text>
         </TouchableOpacity>
       </ScrollView>
@@ -1457,29 +1458,29 @@ export default function ResultsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
   },
   loadingContainer: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     justifyContent: "center",
     alignItems: "center",
     padding: 20,
     gap: 12,
   },
   loadingText: {
-    color: "#475569",
+    color: C.slate600,
     fontSize: 14,
     fontWeight: "500",
   },
   emptyText: {
-    color: "#64748B",
+    color: C.slate500,
     fontSize: 14,
     marginBottom: 16,
     textAlign: "center",
   },
   backHomeBtn: {
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 12,
@@ -1488,7 +1489,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   backHomeText: {
-    color: "#FFFFFF",
+    color: C.white,
     fontWeight: "700",
   },
   header: {
@@ -1498,9 +1499,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 48,
     paddingBottom: 14,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
+    borderBottomColor: C.slate200,
   },
   headerBtn: {
     padding: 4,
@@ -1508,11 +1509,11 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 17,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   presentationToggleRow: {
     flexDirection: "row",
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     padding: 4,
     marginHorizontal: 16,
     marginTop: 12,
@@ -1525,8 +1526,8 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   presentationTabActive: {
-    backgroundColor: "#FFFFFF",
-    shadowColor: "#000",
+    backgroundColor: C.white,
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 4,
@@ -1535,11 +1536,11 @@ const styles = StyleSheet.create({
   presentationTabText: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#64748B",
+    color: C.slate500,
   },
   presentationTabTextActive: {
     fontWeight: "800",
-    color: "#4F46E5",
+    color: C.primary,
   },
   scrollContent: {
     padding: 16,
@@ -1553,13 +1554,13 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   reportCardHero: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 20,
     padding: 24,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    shadowColor: "#000",
+    borderColor: C.slate200,
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.04,
     shadowRadius: 10,
@@ -1568,19 +1569,19 @@ const styles = StyleSheet.create({
   cardSubjectTag: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#4F46E5",
+    color: C.primary,
     letterSpacing: 1,
     marginBottom: 4,
   },
   cardExamTitle: {
     fontSize: 20,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
     textAlign: "center",
   },
   cardMetaSub: {
     fontSize: 13,
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 4,
     marginBottom: 16,
   },
@@ -1591,17 +1592,17 @@ const styles = StyleSheet.create({
   heroScoreText: {
     fontSize: 36,
     fontWeight: "900",
-    color: "#0F172A",
+    color: C.slate900,
   },
   heroTotalText: {
     fontSize: 20,
     fontWeight: "700",
-    color: "#94A3B8",
+    color: C.inkMuted,
   },
   heroPercentageText: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#4F46E5",
+    color: C.primary,
     marginTop: 2,
   },
   performancePill: {
@@ -1614,35 +1615,35 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   pillGood: {
-    backgroundColor: "#ECFDF5",
+    backgroundColor: C.emerald50,
   },
   pillGoodText: {
-    color: "#059669",
+    color: C.emerald600,
   },
   pillAverage: {
-    backgroundColor: "#FEF3C7",
+    backgroundColor: C.amber100,
   },
   pillAverageText: {
-    color: "#D97706",
+    color: C.amber600,
   },
   pillNeedsWork: {
-    backgroundColor: "#FEF2F2",
+    backgroundColor: C.red50,
   },
   pillNeedsWorkText: {
-    color: "#DC2626",
+    color: C.red600,
   },
 
   cardSection: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 16,
     padding: 18,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   cardSectionTitle: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#64748B",
+    color: C.slate500,
     letterSpacing: 0.8,
     marginBottom: 14,
   },
@@ -1666,17 +1667,17 @@ const styles = StyleSheet.create({
   },
   tableLabel: {
     fontSize: 14,
-    color: "#475569",
+    color: C.slate600,
     fontWeight: "500",
   },
   tableValue: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
   },
   tableDivider: {
     height: 1,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
   },
 
   timeSummaryGrid: {
@@ -1686,43 +1687,43 @@ const styles = StyleSheet.create({
   },
   timeSummaryBox: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 12,
     padding: 14,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   timeSummaryVal: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
     marginTop: 6,
     marginBottom: 2,
   },
   timeSummaryLbl: {
     fontSize: 11,
-    color: "#64748B",
+    color: C.slate500,
     fontWeight: "600",
   },
   mostTimeSpentCard: {
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     borderRadius: 12,
     padding: 12,
     marginTop: 4,
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
   },
   mostTimeSpentLabel: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#4F46E5",
+    color: C.primary,
     textTransform: "uppercase",
   },
   mostTimeSpentValue: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#1E1B4B",
+    color: C.indigo950,
     marginTop: 2,
   },
 
@@ -1730,11 +1731,11 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   weakTopicItem: {
-    backgroundColor: "#FFFBEB",
+    backgroundColor: C.amber50,
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#FDE68A",
+    borderColor: C.amber200,
   },
   weakTopicHeaderRow: {
     flexDirection: "row",
@@ -1750,22 +1751,22 @@ const styles = StyleSheet.create({
   weakTopicAccBadge: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#D97706",
+    color: C.amber600,
   },
   masteryCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: "#ECFDF5",
+    backgroundColor: C.emerald50,
     padding: 14,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#A7F3D0",
+    borderColor: C.emerald200,
   },
   masteryText: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#065F46",
+    color: C.emerald800,
     flex: 1,
   },
 
@@ -1775,7 +1776,7 @@ const styles = StyleSheet.create({
   resourceTopicTitle: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
     marginBottom: 8,
   },
   resourcesStack: {
@@ -1784,51 +1785,51 @@ const styles = StyleSheet.create({
   cleanResourceCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     gap: 12,
   },
   cleanResourceIconBox: {
     width: 32,
     height: 32,
     borderRadius: 8,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     justifyContent: "center",
     alignItems: "center",
   },
   cleanResourceTitle: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#1E293B",
+    color: C.slate800,
   },
   cleanResourceType: {
     fontSize: 10,
     fontWeight: "800",
-    color: "#6366F1",
+    color: C.indigo500,
     marginTop: 2,
   },
   cleanNoResourceBox: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     padding: 12,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   cleanNoResourceText: {
     fontSize: 12,
-    color: "#64748B",
+    color: C.slate500,
     fontWeight: "500",
     flex: 1,
   },
   allSetText: {
     fontSize: 13,
-    color: "#64748B",
+    color: C.slate500,
     textAlign: "center",
     paddingVertical: 8,
   },
@@ -1840,12 +1841,12 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   studentInfoCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    shadowColor: "#000",
+    borderColor: C.slate200,
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.03,
     shadowRadius: 6,
@@ -1861,29 +1862,29 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
   },
   studentAvatarText: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#4F46E5",
+    color: C.primary,
   },
   studentInfoName: {
     fontSize: 15,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   studentInfoSub: {
     fontSize: 12,
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 2,
   },
   attemptPill: {
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
@@ -1891,12 +1892,12 @@ const styles = StyleSheet.create({
   attemptPillText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#475569",
+    color: C.slate600,
   },
   studentMetaRow: {
     flexDirection: "row",
     borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
+    borderTopColor: C.slate100,
     paddingTop: 10,
     justifyContent: "space-between",
   },
@@ -1906,20 +1907,20 @@ const styles = StyleSheet.create({
   studentMetaLabel: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#94A3B8",
+    color: C.inkMuted,
     textTransform: "uppercase",
   },
   studentMetaVal: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#1E293B",
+    color: C.slate800,
     marginTop: 2,
   },
 
   sectionTitle: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
     marginBottom: 8,
     marginTop: 4,
   },
@@ -1933,13 +1934,13 @@ const styles = StyleSheet.create({
   sectionTitleWithoutMargin: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   editToggleBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
@@ -1947,7 +1948,7 @@ const styles = StyleSheet.create({
   editToggleText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#4F46E5",
+    color: C.primary,
   },
 
   statsGrid: {
@@ -1957,22 +1958,22 @@ const styles = StyleSheet.create({
   },
   statCard: {
     width: "48%",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     alignItems: "center",
   },
   statVal: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
     marginTop: 8,
   },
   statLbl: {
     fontSize: 11,
-    color: "#64748B",
+    color: C.slate500,
     fontWeight: "600",
     marginTop: 2,
   },
@@ -1983,31 +1984,31 @@ const styles = StyleSheet.create({
   },
   countBadge: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 12,
     padding: 12,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   countNumber: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   countLabel: {
     fontSize: 11,
-    color: "#64748B",
+    color: C.slate500,
     fontWeight: "600",
     marginTop: 2,
   },
 
   aiDiagnosticCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 16,
     padding: 18,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   aiHeaderRow: {
     flexDirection: "row",
@@ -2018,10 +2019,10 @@ const styles = StyleSheet.create({
   aiDiagnosticTitle: {
     fontSize: 15,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   editedBadge: {
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
@@ -2030,7 +2031,7 @@ const styles = StyleSheet.create({
   editedBadgeText: {
     fontSize: 10,
     fontWeight: "700",
-    color: "#4F46E5",
+    color: C.primary,
   },
   editableAiContainer: {
     gap: 12,
@@ -2038,18 +2039,18 @@ const styles = StyleSheet.create({
   inputFieldLabel: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#64748B",
+    color: C.slate500,
     letterSpacing: 0.5,
   },
   fieldInput: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
     fontSize: 13,
-    color: "#0F172A",
+    color: C.slate900,
     fontWeight: "500",
   },
   multilineInput: {
@@ -2063,7 +2064,7 @@ const styles = StyleSheet.create({
   aiTagLabel: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#64748B",
+    color: C.slate500,
     letterSpacing: 0.5,
     marginBottom: 6,
   },
@@ -2075,15 +2076,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 10,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     padding: 10,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   aiPointerText: {
     fontSize: 13,
-    color: "#1E293B",
+    color: C.slate800,
     fontWeight: "600",
     flex: 1,
     lineHeight: 19,
@@ -2094,39 +2095,39 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   strongTag: {
-    backgroundColor: "#ECFDF5",
+    backgroundColor: C.emerald50,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#A7F3D0",
+    borderColor: C.emerald200,
   },
   strongTagText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#065F46",
+    color: C.emerald800,
   },
   weakTag: {
-    backgroundColor: "#FEF2F2",
+    backgroundColor: C.red50,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#FECACA",
+    borderColor: C.red200,
   },
   weakTagText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#991B1B",
+    color: C.red800,
   },
   aiRecommendationBox: {
     flexDirection: "row",
     gap: 8,
-    backgroundColor: "#FFFBEB",
+    backgroundColor: C.amber50,
     padding: 10,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#FDE68A",
+    borderColor: C.amber200,
     marginTop: 4,
   },
   aiRecommendationText: {
@@ -2137,11 +2138,11 @@ const styles = StyleSheet.create({
   },
 
   remarksCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     marginBottom: 8,
   },
   remarksHeaderRow: {
@@ -2153,27 +2154,27 @@ const styles = StyleSheet.create({
   remarksHeaderTitle: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
   },
   remarksTextInput: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     borderRadius: 12,
     padding: 12,
     fontSize: 13,
-    color: "#0F172A",
+    color: C.slate900,
     minHeight: 85,
     textAlignVertical: "top",
     lineHeight: 18,
   },
 
   topicRemarkCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     marginBottom: 8,
   },
   topicRemarkHeader: {
@@ -2185,22 +2186,22 @@ const styles = StyleSheet.create({
   topicRemarkTitle: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
   },
   topicRemarkAcc: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#D97706",
+    color: C.amber600,
   },
   topicRemarkInput: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 6,
     fontSize: 12,
-    color: "#0F172A",
+    color: C.slate900,
   },
 
   saveBanner: {
@@ -2212,14 +2213,14 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   saveSuccessBanner: {
-    backgroundColor: "#ECFDF5",
+    backgroundColor: C.emerald50,
     borderWidth: 1,
-    borderColor: "#A7F3D0",
+    borderColor: C.emerald200,
   },
   saveErrorBanner: {
-    backgroundColor: "#FEF2F2",
+    backgroundColor: C.red50,
     borderWidth: 1,
-    borderColor: "#FECACA",
+    borderColor: C.red200,
   },
   saveBannerText: {
     fontSize: 12,
@@ -2227,10 +2228,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   saveSuccessText: {
-    color: "#065F46",
+    color: C.emerald800,
   },
   saveErrorText: {
-    color: "#991B1B",
+    color: C.red800,
   },
 
   saveActionContainer: {
@@ -2239,7 +2240,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   saveReviewBtn: {
-    backgroundColor: "#059669",
+    backgroundColor: C.emerald600,
     paddingVertical: 14,
     paddingHorizontal: 24,
     borderRadius: 14,
@@ -2248,20 +2249,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
     width: "100%",
-    shadowColor: "#059669",
+    shadowColor: C.emerald600,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
     elevation: 3,
   },
   saveReviewBtnText: {
-    color: "#FFFFFF",
+    color: C.white,
     fontSize: 15,
     fontWeight: "800",
   },
   lastSavedSub: {
     fontSize: 11,
-    color: "#94A3B8",
+    color: C.inkMuted,
     fontWeight: "500",
   },
 
@@ -2274,8 +2275,8 @@ const styles = StyleSheet.create({
   resourceTopicAcc: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#D97706",
-    backgroundColor: "#FEF3C7",
+    color: C.amber600,
+    backgroundColor: C.amber100,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
@@ -2286,25 +2287,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 10,
     marginTop: 10,
   },
   askTeacherBtnDone: {
-    backgroundColor: "#ECFDF5",
-    borderColor: "#A7F3D0",
+    backgroundColor: C.emerald50,
+    borderColor: C.emerald200,
   },
   askTeacherBtnText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#4F46E5",
+    color: C.primary,
   },
   askTeacherBtnTextDone: {
-    color: "#059669",
+    color: C.emerald600,
   },
 
   aiGapsList: {
@@ -2315,15 +2316,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 8,
-    backgroundColor: "#FEF2F2",
+    backgroundColor: C.red50,
     padding: 10,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#FECACA",
+    borderColor: C.red200,
   },
   aiGapText: {
     fontSize: 12,
-    color: "#991B1B",
+    color: C.red800,
     fontWeight: "600",
     flex: 1,
     lineHeight: 18,
@@ -2332,7 +2333,7 @@ const styles = StyleSheet.create({
   questionCountSub: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#64748B",
+    color: C.slate500,
   },
 
   filterTabsRow: {
@@ -2342,58 +2343,58 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   filterTab: {
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   filterTabActive: {
-    backgroundColor: "#0F172A",
-    borderColor: "#0F172A",
+    backgroundColor: C.slate900,
+    borderColor: C.slate900,
   },
   filterTabActiveCorrect: {
-    backgroundColor: "#059669",
-    borderColor: "#059669",
+    backgroundColor: C.emerald600,
+    borderColor: C.emerald600,
   },
   filterTabActiveIncorrect: {
-    backgroundColor: "#DC2626",
-    borderColor: "#DC2626",
+    backgroundColor: C.red600,
+    borderColor: C.red600,
   },
   filterTabActiveUnanswered: {
-    backgroundColor: "#475569",
-    borderColor: "#475569",
+    backgroundColor: C.slate600,
+    borderColor: C.slate600,
   },
   filterTabText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#475569",
+    color: C.slate600,
   },
   filterTabTextActive: {
-    color: "#FFFFFF",
+    color: C.white,
   },
   filterTabTextActiveCorrect: {
-    color: "#FFFFFF",
+    color: C.white,
   },
   filterTabTextActiveIncorrect: {
-    color: "#FFFFFF",
+    color: C.white,
   },
   filterTabTextActiveUnanswered: {
-    color: "#FFFFFF",
+    color: C.white,
   },
 
   questionStack: {
     gap: 14,
   },
   responsiveQCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     gap: 12,
-    shadowColor: "#0F172A",
+    shadowColor: C.slate900,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 6,
@@ -2401,15 +2402,15 @@ const styles = StyleSheet.create({
   },
   qCardCorrect: {
     borderLeftWidth: 5,
-    borderLeftColor: "#10B981",
+    borderLeftColor: C.emerald500,
   },
   qCardIncorrect: {
     borderLeftWidth: 5,
-    borderLeftColor: "#EF4444",
+    borderLeftColor: C.red500,
   },
   qCardUnattempted: {
     borderLeftWidth: 5,
-    borderLeftColor: "#94A3B8",
+    borderLeftColor: C.inkMuted,
   },
   qCardHeader: {
     flexDirection: "row",
@@ -2427,20 +2428,20 @@ const styles = StyleSheet.create({
   qNumberText: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   topicMiniTag: {
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
   },
   topicMiniTagText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#4F46E5",
+    color: C.primary,
   },
   qResultPill: {
     paddingHorizontal: 10,
@@ -2448,37 +2449,37 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   pillCorrect: {
-    backgroundColor: "#ECFDF5",
+    backgroundColor: C.emerald50,
     borderWidth: 1,
-    borderColor: "#A7F3D0",
+    borderColor: C.emerald200,
   },
   pillIncorrect: {
-    backgroundColor: "#FEF2F2",
+    backgroundColor: C.red50,
     borderWidth: 1,
-    borderColor: "#FECACA",
+    borderColor: C.red200,
   },
   pillUnattempted: {
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   qResultText: {
     fontSize: 11,
     fontWeight: "800",
   },
   pillTextCorrect: {
-    color: "#059669",
+    color: C.emerald600,
   },
   pillTextIncorrect: {
-    color: "#DC2626",
+    color: C.red600,
   },
   pillTextUnattempted: {
-    color: "#64748B",
+    color: C.slate500,
   },
 
   questionPromptText: {
     fontSize: 13,
-    color: "#0F172A",
+    color: C.slate900,
     lineHeight: 20,
     fontWeight: "600",
   },
@@ -2493,19 +2494,19 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   answerBoxCorrect: {
-    backgroundColor: "#F0FDF4",
-    borderColor: "#BBF7D0",
+    backgroundColor: C.green50,
+    borderColor: C.green200,
   },
   answerBoxIncorrect: {
-    backgroundColor: "#FEF2F2",
-    borderColor: "#FECACA",
+    backgroundColor: C.red50,
+    borderColor: C.red200,
   },
   answerBoxUnanswered: {
-    backgroundColor: "#F8FAFC",
-    borderColor: "#E2E8F0",
+    backgroundColor: C.canvas,
+    borderColor: C.slate200,
   },
   answerBoxCorrectKey: {
-    backgroundColor: "#ECFDF5",
+    backgroundColor: C.emerald50,
     borderColor: "#6EE7B7",
   },
   answerBoxHeader: {
@@ -2519,13 +2520,13 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   answerBoxLabelCorrect: {
-    color: "#065F46",
+    color: C.emerald800,
   },
   answerBoxLabelIncorrect: {
-    color: "#991B1B",
+    color: C.red800,
   },
   answerBoxLabelUnanswered: {
-    color: "#64748B",
+    color: C.slate500,
   },
   answerBoxValue: {
     fontSize: 13,
@@ -2533,20 +2534,20 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   ansCorrect: {
-    color: "#065F46",
+    color: C.emerald800,
   },
   ansIncorrect: {
-    color: "#991B1B",
+    color: C.red800,
   },
   ansMuted: {
-    color: "#64748B",
+    color: C.slate500,
     fontStyle: "italic",
   },
 
   explanationBox: {
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
     borderRadius: 10,
     padding: 12,
     gap: 4,
@@ -2560,7 +2561,7 @@ const styles = StyleSheet.create({
   explanationLabel: {
     fontSize: 10,
     fontWeight: "800",
-    color: "#4338CA",
+    color: C.indigo700,
     letterSpacing: 0.5,
   },
   explanationText: {
@@ -2571,11 +2572,11 @@ const styles = StyleSheet.create({
   },
 
   qRemarkBox: {
-    backgroundColor: "#FFFBEB",
+    backgroundColor: C.amber50,
     borderRadius: 10,
     padding: 10,
     borderWidth: 1,
-    borderColor: "#FDE68A",
+    borderColor: C.amber200,
     gap: 6,
   },
   qRemarkLabel: {
@@ -2585,14 +2586,14 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   qRemarkInput: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderWidth: 1,
-    borderColor: "#FDE68A",
+    borderColor: C.amber200,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 6,
     fontSize: 12,
-    color: "#0F172A",
+    color: C.slate900,
   },
 
   qFooterGrid: {
@@ -2602,9 +2603,9 @@ const styles = StyleSheet.create({
   },
   qMetricChip: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     borderRadius: 10,
     paddingVertical: 6,
     paddingHorizontal: 8,
@@ -2613,34 +2614,34 @@ const styles = StyleSheet.create({
   qMetricChipLabel: {
     fontSize: 9,
     fontWeight: "700",
-    color: "#64748B",
+    color: C.slate500,
     letterSpacing: 0.5,
   },
   qMetricChipVal: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
     marginTop: 2,
   },
 
   emptyQuestionsBox: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 12,
     padding: 24,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     alignItems: "center",
     justifyContent: "center",
   },
   emptyQuestionsText: {
     fontSize: 13,
-    color: "#64748B",
+    color: C.slate500,
     fontWeight: "500",
     textAlign: "center",
   },
 
   homeBtn: {
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     borderRadius: 14,
     paddingVertical: 14,
     flexDirection: "row",
@@ -2650,16 +2651,16 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   homeBtnText: {
-    color: "#FFFFFF",
+    color: C.white,
     fontSize: 15,
     fontWeight: "700",
   },
 
   // Math Diagnostic Question Breakdown Styles
   mathDiagCard: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     borderRadius: 12,
     padding: 12,
     marginTop: 8,
@@ -2673,13 +2674,13 @@ const styles = StyleSheet.create({
   mathDiagTitle: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#4F46E5",
+    color: C.primary,
     letterSpacing: 0.5,
   },
   mathProblemTypeBadge: {
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
@@ -2688,7 +2689,7 @@ const styles = StyleSheet.create({
   mathProblemTypeBadgeText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#3730A3",
+    color: C.indigo800,
   },
   mathDiagMetaRow: {
     flexDirection: "row",
@@ -2696,13 +2697,13 @@ const styles = StyleSheet.create({
   },
   mathDiagMetaText: {
     fontSize: 12,
-    color: "#475569",
+    color: C.slate600,
     lineHeight: 18,
   },
   mathFormulaBox: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: C.slate300,
     borderRadius: 8,
     padding: 10,
     gap: 4,
@@ -2710,19 +2711,19 @@ const styles = StyleSheet.create({
   mathFormulaLabel: {
     fontSize: 10,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
     letterSpacing: 0.5,
   },
   mathFormulaText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#4338CA",
+    color: C.indigo700,
     fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
   },
   mathRemedyBox: {
-    backgroundColor: "#F0FDF4",
+    backgroundColor: C.green50,
     borderWidth: 1,
-    borderColor: "#BBF7D0",
+    borderColor: C.green200,
     borderRadius: 8,
     padding: 8,
     gap: 3,
@@ -2745,26 +2746,26 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
   },
   aiPillBadgeText: {
     fontSize: 10,
     fontWeight: "700",
-    color: "#4F46E5",
+    color: C.primary,
   },
   struggledList: {
     gap: 10,
   },
   struggledCardItem: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     padding: 12,
     gap: 6,
   },
@@ -2782,35 +2783,35 @@ const styles = StyleSheet.create({
   struggledQNumPillText: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#DC2626",
+    color: C.red600,
   },
   struggledProblemTypeTitle: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
     flex: 1,
   },
   struggledChapterTopic: {
     fontSize: 12,
-    color: "#64748B",
+    color: C.slate500,
   },
   struggledFormulaBox: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     borderRadius: 8,
     padding: 8,
   },
   struggledFormulaLabel: {
     fontSize: 10,
     fontWeight: "700",
-    color: "#64748B",
+    color: C.slate500,
     marginBottom: 2,
   },
   struggledFormulaText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#4338CA",
+    color: C.indigo700,
     fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
   },
   struggledRemedyText: {
@@ -2818,7 +2819,7 @@ const styles = StyleSheet.create({
     color: "#166534",
     lineHeight: 18,
     fontWeight: "500",
-    backgroundColor: "#F0FDF4",
+    backgroundColor: C.green50,
     padding: 8,
     borderRadius: 6,
   },

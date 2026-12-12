@@ -208,7 +208,7 @@ export default function QuestionBankVersionsPage() {
                 <div
                   key={ver.id}
                   className={`p-5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-                    isArchived ? "bg-slate-50 border-slate-200 opacity-60" : "bg-white border-slate-200 hover:border-indigo-300 shadow-2xs"
+                    isArchived ? "bg-canvas border-slate-200 opacity-60" : "bg-white border-slate-200 hover:border-indigo-300 shadow-2xs"
                   }`}
                 >
                   <div className="space-y-1.5">
@@ -308,7 +308,7 @@ export default function QuestionBankVersionsPage() {
             <Input
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
-              placeholder="e.g. Version 1 – 10 July 2026"
+              aria-label="e.g. Version 1 – 10 July 2026" placeholder="e.g. Version 1 – 10 July 2026"
               className="h-11 rounded-2xl bg-white border-slate-200 text-sm font-bold"
             />
           </div>
@@ -340,7 +340,7 @@ export default function QuestionBankVersionsPage() {
             {allQuestions
               .filter((q) => (previewVersion?.questionIds || []).includes(q.id))
               .map((q, idx) => (
-                <div key={q.id || idx} className="p-3 bg-slate-50 rounded-2xl border border-slate-200 text-xs space-y-1">
+                <div key={q.id || idx} className="p-3 bg-canvas rounded-2xl border border-slate-200 text-xs space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="font-extrabold text-indigo-700">Q{idx + 1}.</span>
                     <div className="flex items-center gap-1.5">

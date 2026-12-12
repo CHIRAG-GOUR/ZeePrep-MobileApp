@@ -12,6 +12,7 @@ import { WebView } from "react-native-webview";
 import { X, FileText, Video, Music, Image as ImageIcon, FileCode, FileSpreadsheet, Link as LinkIcon } from "lucide-react-native";
 import { ZEEPREP_THEME } from "../constants/theme";
 import { autoDetectFileFormat, ResourceTypeFormat } from "../services/resource.service";
+import { C } from "../constants/tokens";
 
 export interface ResourceItem {
   id?: string;
@@ -98,17 +99,17 @@ export function ResourceViewerModal({ visible, onClose, resource }: ResourceView
               {format === "video" ? (
                 <Video size={18} color={ZEEPREP_THEME.colors.primary} />
               ) : format === "audio" ? (
-                <Music size={18} color="#D97706" />
+                <Music size={18} color={C.amber600} />
               ) : format === "pdf" || format === "word" ? (
                 <FileText size={18} color={ZEEPREP_THEME.colors.primary} />
               ) : format === "excel" ? (
-                <FileSpreadsheet size={18} color="#059669" />
+                <FileSpreadsheet size={18} color={C.emerald600} />
               ) : format === "image" ? (
-                <ImageIcon size={18} color="#059669" />
+                <ImageIcon size={18} color={C.emerald600} />
               ) : format === "text" ? (
                 <FileCode size={18} color={ZEEPREP_THEME.colors.primary} />
               ) : (
-                <LinkIcon size={18} color="#4F46E5" />
+                <LinkIcon size={18} color={C.primary} />
               )}
             </View>
             <View style={styles.headerTextCol}>
@@ -122,7 +123,7 @@ export function ResourceViewerModal({ visible, onClose, resource }: ResourceView
           </View>
 
           <TouchableOpacity style={styles.closeBtn} onPress={onClose} accessibilityLabel="Close viewer">
-            <X size={20} color="#0F172A" />
+            <X size={20} color={C.slate900} />
           </TouchableOpacity>
         </View>
 
@@ -135,7 +136,7 @@ export function ResourceViewerModal({ visible, onClose, resource }: ResourceView
                 width: "100%",
                 height: "100%",
                 border: "none",
-                backgroundColor: isYouTube ? "#000000" : "#F8FAFC",
+                backgroundColor: isYouTube ? C.black : C.canvas,
               }}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowFullScreen
@@ -143,7 +144,7 @@ export function ResourceViewerModal({ visible, onClose, resource }: ResourceView
           ) : isYouTube ? (
             <WebView
               source={{ html: youtubeHtml, baseUrl: "https://www.youtube-nocookie.com" }}
-              style={{ flex: 1, backgroundColor: "#000000" }}
+              style={{ flex: 1, backgroundColor: C.black }}
               originWhitelist={["*"]}
               javaScriptEnabled
               domStorageEnabled
@@ -200,7 +201,7 @@ export function ResourceViewerModal({ visible, onClose, resource }: ResourceView
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
   },
   header: {
     height: 60,
@@ -209,8 +210,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
-    backgroundColor: "#FFFFFF",
+    borderBottomColor: C.slate200,
+    backgroundColor: C.white,
     marginTop: Platform.OS === "ios" ? 44 : 0,
   },
   headerLeft: {
@@ -223,7 +224,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 10,
@@ -234,26 +235,26 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 15,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   headerSub: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 1,
   },
   closeBtn: {
     padding: 8,
     borderRadius: 8,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
   },
   contentBody: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
   },
   webView: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
   },
   centerLoader: {
     position: "absolute",
@@ -263,12 +264,12 @@ const styles = StyleSheet.create({
     bottom: 0,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
   },
   loaderText: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 12,
   },
 });

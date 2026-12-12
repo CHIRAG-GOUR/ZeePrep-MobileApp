@@ -175,11 +175,11 @@ function SignUpFormContent() {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <Label className="text-xs font-bold text-slate-600 mb-1 block">Student Name *</Label>
-            <Input id="name" name="name" type="text" placeholder="Full Name" value={formData.name} onChange={handleChange} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-4 py-3 h-12 text-sm focus:outline-none focus:ring-2 focus:ring-[#8a1c24]" required />
+            <Input id="name" name="name" type="text" placeholder="Full Name" value={formData.name} onChange={handleChange} className="w-full bg-canvas border border-slate-200 text-slate-900 rounded-xl px-4 py-3 h-12 text-sm focus:outline-none focus:ring-2 focus:ring-[#8a1c24]" required />
           </div>
           <div>
             <Label className="text-xs font-bold text-slate-600 mb-1 block">Phone Number *</Label>
-            <Input id="phone" name="phone" type="tel" placeholder="Phone Number" value={formData.phone} onChange={handleChange} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-4 py-3 h-12 text-sm focus:outline-none focus:ring-2 focus:ring-[#8a1c24]" required />
+            <Input id="phone" name="phone" type="tel" placeholder="Phone Number" value={formData.phone} onChange={handleChange} className="w-full bg-canvas border border-slate-200 text-slate-900 rounded-xl px-4 py-3 h-12 text-sm focus:outline-none focus:ring-2 focus:ring-[#8a1c24]" required />
           </div>
         </div>
 
@@ -193,7 +193,7 @@ function SignUpFormContent() {
             value={formData.email}
             onChange={handleChange}
             readOnly={isGoogleMode}
-            className={`w-full border border-slate-200 rounded-xl px-4 py-3 h-12 text-sm focus:outline-none focus:ring-2 focus:ring-[#8a1c24] ${isGoogleMode ? "bg-slate-100 text-slate-600 font-mono cursor-not-allowed" : "bg-slate-50 text-slate-900"}`}
+            className={`w-full border border-slate-200 rounded-xl px-4 py-3 h-12 text-sm focus:outline-none focus:ring-2 focus:ring-[#8a1c24] ${isGoogleMode ? "bg-slate-100 text-slate-600 font-mono cursor-not-allowed" : "bg-canvas text-slate-900"}`}
             required
           />
         </div>
@@ -201,7 +201,7 @@ function SignUpFormContent() {
         {!isGoogleMode && (
           <div className="relative">
             <Label className="text-xs font-bold text-slate-600 mb-1 block">Password *</Label>
-            <Input id="password" name="password" type={showPassword ? "text" : "password"} placeholder="Set Password" value={formData.password} onChange={handleChange} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-4 py-3 pr-10 h-12 text-sm focus:outline-none focus:ring-2 focus:ring-[#8a1c24]" required />
+            <Input id="password" name="password" type={showPassword ? "text" : "password"} placeholder="Set Password" value={formData.password} onChange={handleChange} className="w-full bg-canvas border border-slate-200 text-slate-900 rounded-xl px-4 py-3 pr-10 h-12 text-sm focus:outline-none focus:ring-2 focus:ring-[#8a1c24]" required />
             <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-8 text-slate-400 hover:text-slate-600">
               {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
             </button>
@@ -211,7 +211,7 @@ function SignUpFormContent() {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <Label className="text-xs font-bold text-slate-600 mb-1 block">School *</Label>
-            <select id="schoolName" name="schoolName" value={formData.schoolName} onChange={handleChange} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-4 h-12 text-sm focus:outline-none focus:ring-2 focus:ring-[#8a1c24]" required>
+            <select id="schoolName" name="schoolName" value={formData.schoolName} onChange={handleChange} className="w-full bg-canvas border border-slate-200 text-slate-900 rounded-xl px-4 h-12 text-sm focus:outline-none focus:ring-2 focus:ring-[#8a1c24]" required>
               <option value="CCIS">CCIS (Cambridge Court Int. School)</option>
               <option value="CCHS">CCHS (Cambridge Court High School)</option>
               <option value="CCWS">CCWS (Cambridge Court World School)</option>
@@ -219,7 +219,7 @@ function SignUpFormContent() {
           </div>
           <div>
             <Label className="text-xs font-bold text-slate-600 mb-1 block">Grade / Class *</Label>
-            <select id="grade" name="grade" value={formData.grade} onChange={handleChange} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-4 h-12 text-sm focus:outline-none focus:ring-2 focus:ring-[#8a1c24]" required>
+            <select id="grade" name="grade" value={formData.grade} onChange={handleChange} className="w-full bg-canvas border border-slate-200 text-slate-900 rounded-xl px-4 h-12 text-sm focus:outline-none focus:ring-2 focus:ring-[#8a1c24]" required>
               <option value="6">Grade 6</option>
               <option value="7">Grade 7</option>
               <option value="8">Grade 8</option>
@@ -234,7 +234,7 @@ function SignUpFormContent() {
         {(formData.grade === "11" || formData.grade === "12") && (
           <div>
             <Label className="text-xs font-bold text-slate-600 mb-1 block">Stream *</Label>
-            <select id="stream" name="stream" value={formData.stream} onChange={handleChange} className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-4 h-12 text-sm focus:outline-none focus:ring-2 focus:ring-[#8a1c24]" required>
+            <select id="stream" name="stream" value={formData.stream} onChange={handleChange} className="w-full bg-canvas border border-slate-200 text-slate-900 rounded-xl px-4 h-12 text-sm focus:outline-none focus:ring-2 focus:ring-[#8a1c24]" required>
               <option value="" disabled>Select Stream</option>
               <option value="PCM">PCM (Physics, Chemistry, Math)</option>
               <option value="PCB">PCB (Physics, Chemistry, Biology)</option>
@@ -267,7 +267,7 @@ function SignUpFormContent() {
               type="button"
               onClick={handleGoogleRegisterClick}
               disabled={googleLoading}
-              className="w-full h-12 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl font-bold text-xs text-slate-700 transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-60"
+              className="w-full h-12 bg-white hover:bg-canvas border border-slate-200 rounded-xl font-bold text-xs text-slate-700 transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-60"
             >
               <svg className="h-5 w-5" viewBox="0 0 24 24">
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />

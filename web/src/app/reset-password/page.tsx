@@ -85,7 +85,7 @@ function ResetPasswordContent() {
   // 1. Loading Verification State
   if (verifying) {
     return (
-      <div className="min-h-screen bg-[#F4F5F9] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
         <div className="bg-white rounded-3xl p-8 max-w-md w-full text-center space-y-4 shadow-xl border border-slate-200">
           <ZeePrepLogo size="md" />
           <p className="text-xs font-bold text-slate-500">Verifying Password Reset Security Code...</p>
@@ -97,7 +97,7 @@ function ResetPasswordContent() {
   // 2. Invalid / Expired Code Error State
   if (verifyError) {
     return (
-      <div className="min-h-screen bg-[#F4F5F9] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
         <div className="bg-white rounded-3xl p-8 max-w-md w-full text-center space-y-4 shadow-xl border border-slate-200">
           <div className="h-16 w-16 rounded-3xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto">
             <AlertCircle className="h-8 w-8" />
@@ -119,7 +119,7 @@ function ResetPasswordContent() {
   // 3. Success State (Spotify-style)
   if (isCompleted) {
     return (
-      <div className="min-h-screen bg-[#F4F5F9] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -149,7 +149,7 @@ function ResetPasswordContent() {
 
   // 4. Set New Password Form (Spotify Flow)
   return (
-    <div className="min-h-screen bg-[#F4F5F9] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
       <motion.div
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
@@ -180,10 +180,10 @@ function ResetPasswordContent() {
             <div className="relative">
               <Input
                 type={showPassword ? "text" : "password"}
-                placeholder="At least 8 characters"
+                aria-label="At least 8 characters" placeholder="At least 8 characters"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className="h-11 bg-slate-50 border-slate-200 rounded-xl text-sm pr-10 font-medium"
+                className="h-11 bg-canvas border-slate-200 rounded-xl text-sm pr-10 font-medium"
                 required
               />
               <button
@@ -200,10 +200,10 @@ function ResetPasswordContent() {
             <label className="text-[11px] font-extrabold text-slate-700 uppercase">Confirm New Password</label>
             <Input
               type="password"
-              placeholder="Re-enter your new password"
+              aria-label="Re-enter your new password" placeholder="Re-enter your new password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="h-11 bg-slate-50 border-slate-200 rounded-xl text-sm font-medium"
+              className="h-11 bg-canvas border-slate-200 rounded-xl text-sm font-medium"
               required
             />
           </div>
@@ -231,7 +231,7 @@ function ResetPasswordContent() {
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#F4F5F9] flex items-center justify-center text-xs font-bold text-slate-500">Loading Password Reset...</div>}>
+    <Suspense fallback={<div className="min-h-screen bg-canvas flex items-center justify-center text-xs font-bold text-slate-500">Loading Password Reset...</div>}>
       <ResetPasswordContent />
     </Suspense>
   );

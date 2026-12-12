@@ -10,6 +10,7 @@ import { FileText, X } from "lucide-react-native";
 import { buildReportHtml } from "../services/report-html";
 import type { ReportHtmlInput } from "../services/report-html";
 import { ZEEPREP_THEME as TH } from "../constants/theme";
+import { C } from "../constants/tokens";
 
 type Props = ReportHtmlInput & { compact?: boolean };
 
@@ -88,7 +89,7 @@ export default function ReportPdfButton(props: Props) {
   return (
     <>
       <Pressable onPress={onPress} style={[styles.btn, compact && styles.btnCompact]} accessibilityRole="button">
-        <FileText size={compact ? 14 : 16} color="#FFFFFF" />
+        <FileText size={compact ? 14 : 16} color={C.white} />
         {!compact && <Text style={styles.btnText}>Download PDF Report</Text>}
       </Pressable>
 
@@ -101,7 +102,7 @@ export default function ReportPdfButton(props: Props) {
                 onPress={() => webRef.current?.injectJavaScript("window.print(); true;")}
                 style={styles.printBtn}
               >
-                <FileText size={15} color="#FFFFFF" />
+                <FileText size={15} color={C.white} />
                 <Text style={styles.printBtnText}>Save / Print PDF</Text>
               </Pressable>
               <Pressable onPress={() => setOpen(false)} style={styles.closeBtn}>
@@ -113,7 +114,7 @@ export default function ReportPdfButton(props: Props) {
             ref={webRef}
             originWhitelist={["*"]}
             source={{ html: getHtml() }}
-            style={{ flex: 1, backgroundColor: "#FFFFFF" }}
+            style={{ flex: 1, backgroundColor: C.white }}
             javaScriptEnabled={true}
             domStorageEnabled={true}
             startInLoadingState
@@ -138,7 +139,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   btnCompact: { paddingHorizontal: 10, paddingVertical: 8 },
-  btnText: { color: "#FFFFFF", fontWeight: "700", fontSize: 13 },
+  btnText: { color: C.white, fontWeight: "700", fontSize: 13 },
   modalHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -161,6 +162,6 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 8,
   },
-  printBtnText: { color: "#FFFFFF", fontWeight: "700", fontSize: 13 },
+  printBtnText: { color: C.white, fontWeight: "700", fontSize: 13 },
   closeBtn: { padding: 6 },
 });

@@ -144,10 +144,10 @@ export default function LiveExamMonitorPage() {
           <div className="relative flex-1 w-full">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <Input
-              placeholder="Search by student name or email..."
+              aria-label="Search by student name or email..." placeholder="Search by student name or email..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-10 h-10 rounded-2xl border-slate-200 text-xs bg-slate-50 focus:bg-white"
+              className="pl-10 h-10 rounded-2xl border-slate-200 text-xs bg-canvas focus:bg-white"
             />
           </div>
 
@@ -156,7 +156,7 @@ export default function LiveExamMonitorPage() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-10 rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 w-full sm:w-auto"
+              className="h-10 rounded-2xl border border-slate-200 bg-canvas px-3 text-xs font-bold text-slate-700 w-full sm:w-auto"
             >
               <option value="all">All Candidates ({attempts.length})</option>
               <option value="in_progress">Active Now ({activeCount})</option>
@@ -178,7 +178,7 @@ export default function LiveExamMonitorPage() {
             </div>
           ) : (
             <Table>
-              <TableHeader className="bg-slate-50">
+              <TableHeader className="bg-canvas">
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="font-black text-xs text-slate-700 uppercase pl-6">Student Candidate</TableHead>
                   <TableHead className="font-black text-xs text-slate-700 uppercase">Assigned Exam</TableHead>

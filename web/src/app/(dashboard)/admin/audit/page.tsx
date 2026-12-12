@@ -60,7 +60,7 @@ export default function AuditLogsPage() {
                     : new Date().toLocaleString();
 
                   return (
-                    <tr key={log.id} className="hover:bg-slate-50">
+                    <tr key={log.id} className="hover:bg-canvas">
                       <td className="p-3 font-extrabold text-slate-900 flex items-center gap-2">
                         <User className="h-4 w-4 text-indigo-600" />
                         <span>{log.userName || log.userId}</span>

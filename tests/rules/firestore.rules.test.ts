@@ -246,3 +246,19 @@ describe("no email allowlists", () => {
     await assertFails(updateDoc(doc(as("sa_1", "sa@school.test"), "users", STUDENT), { role: "admin" })); // only via setUserRole
   });
 });
+
+describe("answer keys and presence", () => {
+  it("hides the question bank (answer keys) from students", async () => {
+    await assertFails(getDoc(doc(as(STUDENT), "questions", "q1")));
+    await assertFails(getDocs(collection(as(STUDENT), "questions")));
+    await assertSucceeds(getDoc(doc(as(TEACHER), "questions", "q1")));
+  });
+
+  it("lets users write only their own presence, admins read it", async () => {
+    await assertSucceeds(setDoc(doc(as(STUDENT), "presence", STUDENT), { isOnline: true }));
+    await assertFails(setDoc(doc(as(STUDENT), "presence", OTHER_STUDENT), { isOnline: true }));
+    await assertFails(setDoc(doc(as(STUDENT), "presence", STUDENT), { isOnline: true, role: "admin" }));
+    await assertFails(getDoc(doc(as(STUDENT), "presence", STUDENT)));
+    await assertSucceeds(getDoc(doc(as(ADMIN), "presence", STUDENT)));
+  });
+});

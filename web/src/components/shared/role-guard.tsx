@@ -71,7 +71,7 @@ function UnauthorizedState({ role, path, message }: { role: string; path: string
           <h2 className="text-xl font-black text-slate-900 font-display">Access Restricted</h2>
           <p className="text-xs text-slate-500 font-medium leading-relaxed">{message}</p>
         </div>
-        <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 text-[11px] font-mono text-slate-600">
+        <div className="p-3 bg-canvas rounded-2xl border border-slate-200 text-[11px] font-mono text-slate-600">
           Authenticated Role: <strong className="uppercase text-indigo-600">{role}</strong> | Route: {path}
         </div>
         <Link href={defaultDashboard}>

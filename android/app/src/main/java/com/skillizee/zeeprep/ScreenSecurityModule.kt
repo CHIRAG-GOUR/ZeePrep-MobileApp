@@ -9,8 +9,13 @@ class ScreenSecurityModule(reactContext: ReactApplicationContext) : ReactContext
 
     override fun getName(): String = "ScreenSecurityModule"
 
+    companion object {
+        @Volatile var screenshotsAllowed = false
+    }
+
     @ReactMethod
     fun allowScreenshots(allow: Boolean) {
+        screenshotsAllowed = allow
         val activity = reactApplicationContext.currentActivity ?: return
         activity.runOnUiThread {
             if (allow) {

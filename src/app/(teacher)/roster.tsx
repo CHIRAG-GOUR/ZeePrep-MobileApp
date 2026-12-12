@@ -30,6 +30,7 @@ import {
 } from "lucide-react-native";
 
 import { AppHeader } from "../../components/AppHeader";
+import { C as TK } from "../../constants/tokens";
 
 export default function TeacherRosterScreen() {
   const teacher = useAuthStore((state) => state.user);
@@ -106,23 +107,23 @@ export default function TeacherRosterScreen() {
     const studentReports = reports.filter((r) => r.studentId === studentUid);
     const attemptedCount = studentReports.length;
     if (attemptedCount === 0) {
-      return { attemptedCount: 0, avgScore: 0, status: "Pending Evaluation", color: "#64748B", bg: "#F1F5F9" };
+      return { attemptedCount: 0, avgScore: 0, status: "Pending Evaluation", color: TK.slate500, bg: TK.slate100 };
     }
     const totalScore = studentReports.reduce((acc, r) => acc + (r.percentage || 0), 0);
     const avgScore = Math.round(totalScore / attemptedCount);
 
     let status = "On Track";
-    let color = "#059669";
-    let bg = "#ECFDF5";
+    let color = TK.emerald600;
+    let bg = TK.emerald50;
 
     if (avgScore >= 80) {
       status = "High Performer";
-      color = "#4F46E5";
-      bg = "#EEF2FF";
+      color = TK.primary;
+      bg = TK.indigo50;
     } else if (avgScore < 60) {
       status = "Needs Attention";
-      color = "#DC2626";
-      bg = "#FEF2F2";
+      color = TK.red600;
+      bg = TK.red50;
     }
 
     return { attemptedCount, avgScore, status, color, bg };
@@ -178,7 +179,7 @@ export default function TeacherRosterScreen() {
         <Search color={ZEEPREP_THEME.colors.textSecondary} size={18} />
         <TextInput
           style={styles.searchInput}
-          placeholder="Search student name or Login ID..."
+          accessibilityLabel="Search student name or Login ID..." placeholder="Search student name or Login ID..."
           placeholderTextColor={ZEEPREP_THEME.colors.textSecondary}
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -242,7 +243,7 @@ export default function TeacherRosterScreen() {
                       style={styles.remarkBtn}
                       onPress={() => setSelectedStudentForRemark(s)}
                     >
-                      <MessageSquare size={14} color="#4F46E5" />
+                      <MessageSquare size={14} color={TK.primary} />
                       <Text style={styles.remarkBtnText}>Remark</Text>
                     </TouchableOpacity>
                   </View>
@@ -259,7 +260,7 @@ export default function TeacherRosterScreen() {
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <MessageSquare size={18} color="#4F46E5" />
+                <MessageSquare size={18} color={TK.primary} />
                 <Text style={styles.modalTitle}>Send Teacher Feedback</Text>
               </View>
               <TouchableOpacity onPress={() => setSelectedStudentForRemark(null)}>
@@ -273,7 +274,7 @@ export default function TeacherRosterScreen() {
 
             <TextInput
               style={styles.remarkInput}
-              placeholder="Type academic feedback or improvement guidance..."
+              accessibilityLabel="Type academic feedback or improvement guidance..." placeholder="Type academic feedback or improvement guidance..."
               placeholderTextColor={ZEEPREP_THEME.colors.textSecondary}
               multiline
               numberOfLines={4}
@@ -295,10 +296,10 @@ export default function TeacherRosterScreen() {
                 disabled={sendingRemark || !remarkText.trim()}
               >
                 {sendingRemark ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
+                  <ActivityIndicator color={TK.white} size="small" />
                 ) : (
                   <>
-                    <Send size={14} color="#FFFFFF" />
+                    <Send size={14} color={TK.white} />
                     <Text style={styles.sendText}>Send Feedback</Text>
                   </>
                 )}
@@ -359,8 +360,8 @@ const styles = StyleSheet.create({
     borderColor: ZEEPREP_THEME.colors.border,
   },
   chipActive: {
-    backgroundColor: "#EEF2FF",
-    borderColor: "#A5B4FC",
+    backgroundColor: TK.indigo50,
+    borderColor: TK.indigo300,
   },
   chipText: {
     fontSize: 11,
@@ -368,7 +369,7 @@ const styles = StyleSheet.create({
     color: ZEEPREP_THEME.colors.textSecondary,
   },
   chipTextActive: {
-    color: "#4338CA",
+    color: TK.indigo700,
     fontWeight: "800",
   },
   searchBar: {
@@ -421,7 +422,7 @@ const styles = StyleSheet.create({
     padding: 16,
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
-    shadowColor: "#000",
+    shadowColor: TK.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.02,
     shadowRadius: 4,
@@ -435,16 +436,16 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: TK.indigo50,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: TK.indigo200,
   },
   avatarText: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#4338CA",
+    color: TK.indigo700,
   },
   studentName: {
     fontSize: 14,
@@ -467,7 +468,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: TK.slate100,
     marginVertical: 12,
   },
   cardStatsRow: {
@@ -493,17 +494,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: TK.indigo50,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: TK.indigo200,
   },
   remarkBtnText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#4338CA",
+    color: TK.indigo700,
   },
   modalBackdrop: {
     flex: 1,
@@ -514,10 +515,10 @@ const styles = StyleSheet.create({
   },
   modalCard: {
     width: "100%",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: TK.white,
     borderRadius: 20,
     padding: 20,
-    shadowColor: "#000",
+    shadowColor: TK.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 12,
@@ -541,7 +542,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   remarkInput: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: TK.canvas,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
@@ -561,7 +562,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 10,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: TK.slate100,
   },
   cancelText: {
     fontSize: 12,
@@ -580,6 +581,6 @@ const styles = StyleSheet.create({
   sendText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: TK.white,
   },
 });

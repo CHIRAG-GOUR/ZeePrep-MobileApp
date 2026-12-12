@@ -687,8 +687,8 @@ export function JEEExamPortalPage() {
                     step="any"
                     value={typeof currentSelectedAnswer === "string" ? currentSelectedAnswer : ""}
                     onChange={(e) => handleNumericalChange(e.target.value)}
-                    placeholder="Type value..."
-                    className="w-full sm:w-64 h-12 px-4 rounded-xl bg-slate-50 border border-slate-300 font-mono font-bold text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                    aria-label="Type value..." placeholder="Type value..."
+                    className="w-full sm:w-64 h-12 px-4 rounded-xl bg-canvas border border-slate-300 font-mono font-bold text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"
                   />
                 </div>
               ) : (
@@ -706,7 +706,7 @@ export function JEEExamPortalPage() {
                         "w-full text-left p-4 rounded-2xl border transition-all flex items-center gap-4 text-xs font-bold leading-relaxed",
                         isSelected
                           ? "bg-indigo-50/80 border-indigo-600 text-indigo-950 ring-2 ring-indigo-600/30 shadow-xs"
-                          : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300"
+                          : "bg-white border-slate-200 text-slate-700 hover:bg-canvas hover:border-slate-300"
                       )}
                     >
                       <span
@@ -727,7 +727,7 @@ export function JEEExamPortalPage() {
             </div>
           </div>
 
-          <div className="min-h-16 bg-slate-50 border-t border-slate-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0 font-sans">
+          <div className="min-h-16 bg-canvas border-t border-slate-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0 font-sans">
             <div className="flex items-center gap-2">
               <Button
                 onClick={handleMarkForReviewAndNext}
@@ -765,7 +765,7 @@ export function JEEExamPortalPage() {
         </main>
 
         {/* Responsive Candidate Summary & Question Palette Sidebar with Unclipped Fit */}
-        <aside className="w-full lg:w-84 xl:w-92 bg-slate-50 flex flex-col justify-between p-4 sm:p-5 border-t lg:border-t-0 lg:border-l border-slate-200 overflow-y-auto shrink-0 font-sans">
+        <aside className="w-full lg:w-84 xl:w-92 bg-canvas flex flex-col justify-between p-4 sm:p-5 border-t lg:border-t-0 lg:border-l border-slate-200 overflow-y-auto shrink-0 font-sans">
           <div className="space-y-6">
             <div className="bg-white p-4 rounded-2xl border border-slate-200 space-y-3 shadow-2xs">
               <h3 className="font-extrabold text-xs text-slate-900 uppercase tracking-wider font-display">Candidate Summary</h3>
@@ -833,7 +833,7 @@ export function JEEExamPortalPage() {
           </DialogHeader>
 
           <div className="space-y-4 py-3">
-            <div className="grid grid-cols-3 gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center font-mono text-xs">
+            <div className="grid grid-cols-3 gap-2 bg-canvas p-3 rounded-2xl border border-slate-200 text-center font-mono text-xs">
               <div>
                 <p className="text-[10px] text-slate-400 uppercase font-bold">Duration</p>
                 <p className="font-extrabold text-indigo-600 text-sm mt-0.5">{examDurationMinutes(exam)} Mins</p>
@@ -953,7 +953,7 @@ export function JEEExamPortalPage() {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 my-2 font-mono text-xs space-y-2">
+          <div className="bg-canvas p-4 rounded-2xl border border-slate-200 my-2 font-mono text-xs space-y-2">
             <div className="flex justify-between border-b border-slate-200/60 pb-1.5">
               <span className="text-slate-500 font-bold">Total Questions:</span>
               <span className="font-extrabold text-slate-900">{questions.length}</span>

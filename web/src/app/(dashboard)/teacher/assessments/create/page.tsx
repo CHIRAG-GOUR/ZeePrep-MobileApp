@@ -363,7 +363,7 @@ export default function CreateAssessmentPage() {
                   <Input
                     value={data.subjectId}
                     disabled
-                    className="h-11 rounded-2xl bg-slate-50 border-slate-200 font-bold text-slate-700"
+                    className="h-11 rounded-2xl bg-canvas border-slate-200 font-bold text-slate-700"
                   />
                 ) : (
                   <Select value={data.subjectId} onValueChange={(v) => update("subjectId", v)}>
@@ -546,7 +546,7 @@ export default function CreateAssessmentPage() {
             </div>
 
             {data.selectionMode !== "manual" && (
-              <div className="space-y-2 p-4 bg-slate-50 rounded-2xl border border-slate-100">
+              <div className="space-y-2 p-4 bg-canvas rounded-2xl border border-slate-100">
                 <Label htmlFor="max-questions">Number of Questions to Pick</Label>
                 <Input
                   type="number"
@@ -567,7 +567,7 @@ export default function CreateAssessmentPage() {
             )}
 
             {data.selectionMode === "manual" && (
-              <div className="space-y-2 p-4 bg-slate-50 rounded-2xl border border-slate-100">
+              <div className="space-y-2 p-4 bg-canvas rounded-2xl border border-slate-100">
                 <div className="flex items-center justify-between mb-2">
                   <Label>Manually Select Questions</Label>
                   <Badge variant="outline" className="bg-indigo-50 text-indigo-700 font-bold">

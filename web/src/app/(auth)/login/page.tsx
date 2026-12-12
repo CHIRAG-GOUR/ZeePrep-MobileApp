@@ -24,7 +24,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen w-full bg-white flex flex-col lg:flex-row overflow-x-hidden">
       {/* Left Side: Animated Illustration */}
-      <div className="hidden lg:flex lg:w-1/2 bg-slate-50 relative items-center justify-center p-8 lg:sticky lg:top-0 lg:h-screen border-r border-slate-200">
+      <div className="hidden lg:flex lg:w-1/2 bg-canvas relative items-center justify-center p-8 lg:sticky lg:top-0 lg:h-screen border-r border-slate-200">
         <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]"></div>
 
@@ -36,6 +36,8 @@ export default function LoginPage() {
         className="w-full lg:w-1/2 flex flex-col items-center justify-center p-4 sm:p-8 md:p-12 min-h-screen overflow-y-auto bg-white relative z-10"
         onMouseEnter={() => setIsHoveringForm(true)}
         onMouseLeave={() => setIsHoveringForm(false)}
+        onFocusCapture={() => setIsHoveringForm(true)}
+        onBlurCapture={() => setIsHoveringForm(false)}
       >
         <div className="w-full max-w-md my-auto py-6 flex flex-col justify-center space-y-5">
           {/* Logo & Branding */}

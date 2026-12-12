@@ -42,7 +42,7 @@ export default function StudentReportsPage() {
         </CardHeader>
         <CardContent>
           {attempts.length === 0 ? (
-            <div className="p-12 text-center bg-slate-50 rounded-2xl border border-slate-200 border-dashed space-y-3">
+            <div className="p-12 text-center bg-canvas rounded-2xl border border-slate-200 border-dashed space-y-3">
               <Layers className="h-10 w-10 text-slate-400 mx-auto" />
               <p className="text-sm font-bold text-slate-800">No Reports</p>
               <p className="text-xs text-slate-500 max-w-sm mx-auto">
@@ -71,7 +71,7 @@ export default function StudentReportsPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-200 bg-white">
                   {attempts.map((att) => (
-                    <tr key={att.id} className="hover:bg-slate-50">
+                    <tr key={att.id} className="hover:bg-canvas">
                       <td className="p-3 font-mono font-bold text-slate-800">{att.examId}</td>
                       <td className="p-3 font-black text-indigo-600 font-display">{att.score} / {att.totalMarks}</td>
                       <td className="p-3 font-bold text-emerald-600">{att.correctCount} Qs</td>

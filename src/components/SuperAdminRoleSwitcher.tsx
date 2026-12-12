@@ -11,6 +11,7 @@ import { useRouter } from "expo-router";
 import { useAuthStore, isSuperAdminUser, ViewMode } from "../stores/auth-store";
 import { ZEEPREP_THEME } from "../constants/theme";
 import { Crown, ChevronDown, ShieldAlert, ShieldCheck, GraduationCap, UserCheck, Check } from "lucide-react-native";
+import { C } from "../constants/tokens";
 
 export default function SuperAdminRoleSwitcher() {
   const router = useRouter();
@@ -59,13 +60,13 @@ export default function SuperAdminRoleSwitcher() {
         activeOpacity={0.85}
       >
         <View style={styles.badgeLeft}>
-          <Crown size={14} color="#4F46E5" />
+          <Crown size={14} color={C.primary} />
           <Text style={styles.viewModeTag}>SUPER ADMIN VIEW:</Text>
         </View>
 
         <View style={styles.selectedPill}>
           <Text style={styles.selectedLabel}>{getLabel(currentMode)}</Text>
-          <ChevronDown size={14} color="#4F46E5" />
+          <ChevronDown size={14} color={C.primary} />
         </View>
       </TouchableOpacity>
 
@@ -74,7 +75,7 @@ export default function SuperAdminRoleSwitcher() {
         <Pressable style={styles.modalBackdrop} onPress={() => setModalVisible(false)}>
           <View style={styles.dropdownCard}>
             <View style={styles.dropdownHeader}>
-              <Crown size={18} color="#4F46E5" />
+              <Crown size={18} color={C.primary} />
               <Text style={styles.dropdownTitle}>Switch Portal View</Text>
             </View>
             <Text style={styles.dropdownSub}>
@@ -86,7 +87,7 @@ export default function SuperAdminRoleSwitcher() {
               onPress={() => handleSelectRole("superadmin")}
             >
               <View style={styles.optionLeft}>
-                <ShieldAlert size={18} color={currentMode === "superadmin" ? "#4F46E5" : "#64748B"} />
+                <ShieldAlert size={18} color={currentMode === "superadmin" ? C.primary : C.slate500} />
                 <View>
                   <Text style={[styles.optionTitle, currentMode === "superadmin" && styles.optionTitleActive]}>
                     Super Admin
@@ -94,7 +95,7 @@ export default function SuperAdminRoleSwitcher() {
                   <Text style={styles.optionSub}>Control center, governance & approvals</Text>
                 </View>
               </View>
-              {currentMode === "superadmin" ? <Check size={18} color="#4F46E5" /> : null}
+              {currentMode === "superadmin" ? <Check size={18} color={C.primary} /> : null}
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -102,7 +103,7 @@ export default function SuperAdminRoleSwitcher() {
               onPress={() => handleSelectRole("admin")}
             >
               <View style={styles.optionLeft}>
-                <ShieldCheck size={18} color={currentMode === "admin" ? "#4F46E5" : "#64748B"} />
+                <ShieldCheck size={18} color={currentMode === "admin" ? C.primary : C.slate500} />
                 <View>
                   <Text style={[styles.optionTitle, currentMode === "admin" && styles.optionTitleActive]}>
                     Admin
@@ -110,7 +111,7 @@ export default function SuperAdminRoleSwitcher() {
                   <Text style={styles.optionSub}>Institutional management & analytics</Text>
                 </View>
               </View>
-              {currentMode === "admin" ? <Check size={18} color="#4F46E5" /> : null}
+              {currentMode === "admin" ? <Check size={18} color={C.primary} /> : null}
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -118,7 +119,7 @@ export default function SuperAdminRoleSwitcher() {
               onPress={() => handleSelectRole("teacher")}
             >
               <View style={styles.optionLeft}>
-                <UserCheck size={18} color={currentMode === "teacher" ? "#4F46E5" : "#64748B"} />
+                <UserCheck size={18} color={currentMode === "teacher" ? C.primary : C.slate500} />
                 <View>
                   <Text style={[styles.optionTitle, currentMode === "teacher" && styles.optionTitleActive]}>
                     Teacher / Faculty
@@ -126,7 +127,7 @@ export default function SuperAdminRoleSwitcher() {
                   <Text style={styles.optionSub}>Question bank, creator & submissions</Text>
                 </View>
               </View>
-              {currentMode === "teacher" ? <Check size={18} color="#4F46E5" /> : null}
+              {currentMode === "teacher" ? <Check size={18} color={C.primary} /> : null}
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -134,7 +135,7 @@ export default function SuperAdminRoleSwitcher() {
               onPress={() => handleSelectRole("student")}
             >
               <View style={styles.optionLeft}>
-                <GraduationCap size={18} color={currentMode === "student" ? "#4F46E5" : "#64748B"} />
+                <GraduationCap size={18} color={currentMode === "student" ? C.primary : C.slate500} />
                 <View>
                   <Text style={[styles.optionTitle, currentMode === "student" && styles.optionTitleActive]}>
                     Student
@@ -142,7 +143,7 @@ export default function SuperAdminRoleSwitcher() {
                   <Text style={styles.optionSub}>Assigned exams, AI tutor & scorecards</Text>
                 </View>
               </View>
-              {currentMode === "student" ? <Check size={18} color="#4F46E5" /> : null}
+              {currentMode === "student" ? <Check size={18} color={C.primary} /> : null}
             </TouchableOpacity>
           </View>
         </Pressable>
@@ -159,12 +160,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     borderRadius: 14,
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
   },
   badgeLeft: {
     flexDirection: "row",
@@ -174,24 +175,24 @@ const styles = StyleSheet.create({
   viewModeTag: {
     fontSize: 10,
     fontWeight: "900",
-    color: "#4338CA",
+    color: C.indigo700,
     letterSpacing: 0.5,
   },
   selectedPill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#A5B4FC",
+    borderColor: C.indigo300,
   },
   selectedLabel: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#3730A3",
+    color: C.indigo800,
   },
   modalBackdrop: {
     flex: 1,
@@ -202,10 +203,10 @@ const styles = StyleSheet.create({
   },
   dropdownCard: {
     width: "100%",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 20,
     padding: 20,
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 12,
@@ -236,11 +237,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
     marginBottom: 10,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
   },
   roleOptionActive: {
-    backgroundColor: "#EEF2FF",
-    borderColor: "#A5B4FC",
+    backgroundColor: C.indigo50,
+    borderColor: C.indigo300,
   },
   optionLeft: {
     flexDirection: "row",
@@ -254,7 +255,7 @@ const styles = StyleSheet.create({
     color: ZEEPREP_THEME.colors.textPrimary,
   },
   optionTitleActive: {
-    color: "#4338CA",
+    color: C.indigo700,
     fontWeight: "800",
   },
   optionSub: {

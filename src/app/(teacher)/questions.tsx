@@ -12,6 +12,7 @@ import { getQuestionBank } from "../../services/firestore";
 import type { Question } from "../../types";
 import { ZEEPREP_THEME } from "../../constants/theme";
 import { HelpCircle } from "lucide-react-native";
+import { C } from "../../constants/tokens";
 
 export default function TeacherQuestionsScreen() {
   const user = useAuthStore((state) => state.user);
@@ -119,7 +120,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.02,
     shadowRadius: 6,

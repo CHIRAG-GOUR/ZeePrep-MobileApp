@@ -8,6 +8,7 @@ import {
   Platform,
 } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
+import { motion } from "../constants/tokens";
 
 interface AnimatedPressableProps extends PressableProps {
   children: React.ReactNode;
@@ -24,7 +25,7 @@ interface AnimatedPressableProps extends PressableProps {
 export const AnimatedPressable: React.FC<AnimatedPressableProps> = ({
   children,
   style,
-  scaleTo = 0.96,
+  scaleTo = motion.distance.press,
   disabled = false,
   onPress,
   ...rest

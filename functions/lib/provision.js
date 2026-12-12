@@ -55,12 +55,17 @@ async function provisionAccount(a) {
     stream: a.stream || "",
     subject: a.subject || "",
     schoolName: a.schoolName || "",
-    classIds: a.grade && a.role === "teacher" ? [String(a.grade)] : [],
+    classIds: a.grade && a.role === "teacher" ? [String(a.grade)] : undefined,
     updatedAt: FieldValue.serverTimestamp(),
     provisionedAt: FieldValue.serverTimestamp(),
   };
+  // merge:true must not blank fields the caller didn't send (e.g. a superadmin's existing grade).
+  for (const k of Object.keys(profile)) if (profile[k] === "" || profile[k] === undefined) delete profile[k];
+  const userRef = db.collection("users").doc(user.uid);
+  const oldLoginId = String(((await userRef.get()).get("loginId")) || "").toUpperCase();
   const batch = db.batch();
-  batch.set(db.collection("users").doc(user.uid), profile, { merge: true });
+  if (oldLoginId && oldLoginId !== loginId) batch.delete(db.collection("loginIds").doc(oldLoginId));
+  batch.set(userRef, profile, { merge: true });
   batch.set(db.collection("loginIds").doc(loginId), { uid: user.uid, email, role: a.role, updatedAt: FieldValue.serverTimestamp() });
   await batch.commit();
   return { email, uid: user.uid, loginId, role: a.role, action };

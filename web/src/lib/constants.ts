@@ -1,4 +1,6 @@
 import type { UserRole } from "@/types";
+import { C as TK } from "@/lib/design-tokens";
+
 
 // ─── Domain Configuration ─────────────────────────────────────────────
 
@@ -88,8 +90,8 @@ export const ROLE_DASHBOARD: Record<UserRole, string> = {
 export const GRADES = ["6", "7", "8", "9", "10", "11", "12"] as const;
 export const SECTIONS = ["A", "B", "C", "D", "E"] as const;
 export const DIFFICULTY_LEVELS = [
-  { value: 1, label: "Level 1 — Easy", color: "#16A34A" },
-  { value: 2, label: "Level 2 — Medium", color: "#F59E0B" },
+  { value: 1, label: "Level 1 — Easy", color: TK.green600 },
+  { value: 2, label: "Level 2 — Medium", color: TK.amber500 },
   { value: 3, label: "Level 3 — Hard", color: "#E05C4B" },
 ] as const;
 
@@ -147,26 +149,26 @@ export const PAGINATION = {
 } as const;
 
 export const SUBJECT_COLORS: Record<string, string> = {
-  Mathematics: "#6366f1",
-  Physics: "#f59e0b",
-  Chemistry: "#10b981",
+  Mathematics: TK.indigo500,
+  Physics: TK.amber500,
+  Chemistry: TK.emerald500,
   Biology: "#ec4899",
   English: "#3b82f6",
   "Social Studies": "#8b5cf6",
-  Hindi: "#ef4444",
+  Hindi: TK.red500,
   Computer: "#06b6d4",
   Science: "#14b8a6",
 };
 
 export const getSubjectColor = (name: string): string => {
-  return SUBJECT_COLORS[name] || "#6366f1";
+  return SUBJECT_COLORS[name] || TK.indigo500;
 };
 
 // ─── Palette Colors (JEE-Style) ──────────────────────────────────────
 
 export const PALETTE_COLORS = {
   not_visited: "#9CA3AF",    // Gray
-  answered: "#16A34A",       // Green
+  answered: TK.green600,       // Green
   not_answered: "#E05C4B",   // Red/Coral
   marked_review: "#7C5CBF",  // Violet
   answered_marked: "#38A3D4", // Blue/Sky

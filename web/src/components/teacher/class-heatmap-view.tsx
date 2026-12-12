@@ -76,7 +76,7 @@ export function ClassPerformanceHeatmapView() {
 
           <div className="flex items-center gap-3">
             <Select value={selectedClass} onValueChange={setSelectedClass}>
-              <SelectTrigger className="w-28 bg-slate-50 border-slate-200 text-xs font-bold rounded-xl">
+              <SelectTrigger className="w-28 bg-canvas border-slate-200 text-xs font-bold rounded-xl">
                 <SelectValue placeholder="Class" />
               </SelectTrigger>
               <SelectContent>
@@ -88,7 +88,7 @@ export function ClassPerformanceHeatmapView() {
             </Select>
 
             <Select value={selectedSection} onValueChange={setSelectedSection}>
-              <SelectTrigger className="w-32 bg-slate-50 border-slate-200 text-xs font-bold rounded-xl">
+              <SelectTrigger className="w-32 bg-canvas border-slate-200 text-xs font-bold rounded-xl">
                 <SelectValue placeholder="Section" />
               </SelectTrigger>
               <SelectContent>
@@ -137,7 +137,7 @@ export function ClassPerformanceHeatmapView() {
                 const topicAvg = Math.round(studentScores.reduce((a, b) => a + b, 0) / students.length);
 
                 return (
-                  <tr key={tp.id} className="border-b border-slate-100 hover:bg-slate-50">
+                  <tr key={tp.id} className="border-b border-slate-100 hover:bg-canvas">
                     <td className="p-3 font-bold text-slate-800 sticky left-0 bg-white shadow-xs z-10">
                       {tp.name}
                     </td>
@@ -151,7 +151,7 @@ export function ClassPerformanceHeatmapView() {
                         </td>
                       );
                     })}
-                    <td className="p-2 text-center border-l border-slate-200 bg-slate-50 font-bold">
+                    <td className="p-2 text-center border-l border-slate-200 bg-canvas font-bold">
                       <Badge className={topicAvg >= 75 ? "bg-emerald-600" : topicAvg >= 50 ? "bg-amber-600" : "bg-rose-600"}>
                         {topicAvg}%
                       </Badge>

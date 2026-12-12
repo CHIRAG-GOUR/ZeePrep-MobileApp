@@ -34,6 +34,7 @@ import {
   normalizeResource,
   NormalizedResource,
 } from "../../services/resource.service";
+import { C } from "../../constants/tokens";
 
 export default function StudentResourcesScreen() {
   const router = useRouter();
@@ -132,18 +133,18 @@ export default function StudentResourcesScreen() {
             </Text>
           </View>
           <View style={styles.classBadge}>
-            <GraduationCap size={14} color="#4F46E5" />
+            <GraduationCap size={14} color={C.primary} />
             <Text style={styles.classBadgeText}>Class {user?.grade || "11"}</Text>
           </View>
         </View>
 
         {/* Search Input */}
         <View style={styles.searchWrapper}>
-          <Search size={18} color="#64748B" style={{ marginRight: 8 }} />
+          <Search size={18} color={C.slate500} style={{ marginRight: 8 }} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search by topic, concept or chapter..."
-            placeholderTextColor="#94A3B8"
+            accessibilityLabel="Search by topic, concept or chapter..." placeholder="Search by topic, concept or chapter..."
+            placeholderTextColor={C.inkMuted}
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
@@ -207,7 +208,7 @@ export default function StudentResourcesScreen() {
             {(selectedMediaType === "all" || selectedMediaType === "video") && videoResources.length > 0 && (
               <View style={styles.sectionContainer}>
                 <View style={styles.sectionHeaderRow}>
-                  <Video size={18} color="#EF4444" />
+                  <Video size={18} color={C.red500} />
                   <Text style={styles.sectionTitle}>Video Lectures & Masterclasses</Text>
                   <Text style={styles.sectionSubtitle}>Topic-wise breakdown</Text>
                 </View>
@@ -225,11 +226,11 @@ export default function StudentResourcesScreen() {
                           <Image source={{ uri: res.thumbnailUrl }} style={styles.videoThumbImage} resizeMode="cover" />
                         ) : (
                           <View style={styles.videoThumbPlaceholder}>
-                            <Video size={32} color="#A5B4FC" />
+                            <Video size={32} color={C.indigo300} />
                           </View>
                         )}
                         <View style={styles.playButtonCircle}>
-                          <Play size={16} color="#FFFFFF" fill="#FFFFFF" />
+                          <Play size={16} color={C.white} fill={C.white} />
                         </View>
                         <View style={styles.topicTag}>
                           <Text style={styles.topicTagText}>{res.topic || "Lecture"}</Text>
@@ -258,7 +259,7 @@ export default function StudentResourcesScreen() {
             {(selectedMediaType === "all" || selectedMediaType === "doc") && docResources.length > 0 && (
               <View style={styles.sectionContainer}>
                 <View style={styles.sectionHeaderRow}>
-                  <FileText size={18} color="#4F46E5" />
+                  <FileText size={18} color={C.primary} />
                   <Text style={styles.sectionTitle}>Study Notes & Question Guides</Text>
                   <Text style={styles.sectionSubtitle}>Downloadable & printable</Text>
                 </View>
@@ -273,9 +274,9 @@ export default function StudentResourcesScreen() {
                     >
                       <View style={styles.docIconBox}>
                         {res.format === "pdf" ? (
-                          <FileText size={22} color="#EF4444" />
+                          <FileText size={22} color={C.red500} />
                         ) : (
-                          <Layers size={22} color="#4F46E5" />
+                          <Layers size={22} color={C.primary} />
                         )}
                       </View>
 
@@ -290,7 +291,7 @@ export default function StudentResourcesScreen() {
                       </View>
 
                       <View style={styles.openDocBadge}>
-                        <Eye size={12} color="#FFFFFF" style={{ marginRight: 4 }} />
+                        <Eye size={12} color={C.white} style={{ marginRight: 4 }} />
                         <Text style={styles.openDocText}>Open</Text>
                       </View>
                     </TouchableOpacity>
@@ -301,7 +302,7 @@ export default function StudentResourcesScreen() {
           </View>
         ) : (
           <View style={styles.emptyCard}>
-            <BookOpen size={48} color="#94A3B8" />
+            <BookOpen size={48} color={C.inkMuted} />
             <Text style={styles.emptyTitle}>No Study Material Found</Text>
             <Text style={styles.emptySubtitle}>
               Your faculty has not uploaded resources matching your current search or filters.
@@ -316,15 +317,15 @@ export default function StudentResourcesScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
   },
   header: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     paddingHorizontal: 16,
     paddingTop: 16,
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
+    borderBottomColor: C.slate200,
   },
   headerTop: {
     flexDirection: "row",
@@ -335,17 +336,17 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   headerSubtitle: {
     fontSize: 12,
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 2,
   },
   classBadge: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 12,
@@ -354,12 +355,12 @@ const styles = StyleSheet.create({
   classBadgeText: {
     fontSize: 11.5,
     fontWeight: "800",
-    color: "#4F46E5",
+    color: C.primary,
   },
   searchWrapper: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     borderRadius: 10,
     paddingHorizontal: 12,
     height: 40,
@@ -368,7 +369,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 13,
-    color: "#0F172A",
+    color: C.slate900,
   },
   mediaTabsRow: {
     flexDirection: "row",
@@ -379,18 +380,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
   },
   mediaTabActive: {
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
   },
   mediaTabText: {
     fontSize: 11.5,
     fontWeight: "700",
-    color: "#64748B",
+    color: C.slate500,
   },
   mediaTabTextActive: {
-    color: "#FFFFFF",
+    color: C.white,
   },
   topicScroll: {
     marginTop: 4,
@@ -399,22 +400,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     marginRight: 6,
   },
   topicChipActive: {
-    backgroundColor: "#EEF2FF",
-    borderColor: "#4F46E5",
+    backgroundColor: C.indigo50,
+    borderColor: C.primary,
   },
   topicChipText: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#475569",
+    color: C.slate600,
   },
   topicChipTextActive: {
-    color: "#4F46E5",
+    color: C.primary,
     fontWeight: "700",
   },
   scrollContent: {
@@ -433,23 +434,23 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   sectionSubtitle: {
     fontSize: 11,
-    color: "#94A3B8",
+    color: C.inkMuted,
     marginLeft: "auto",
   },
   videoGrid: {
     gap: 12,
   },
   videoCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 14,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    shadowColor: "#000",
+    borderColor: C.slate200,
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.04,
     shadowRadius: 3,
@@ -458,7 +459,7 @@ const styles = StyleSheet.create({
   videoThumbBox: {
     width: "100%",
     height: 140,
-    backgroundColor: "#0F172A",
+    backgroundColor: C.slate900,
     position: "relative",
     justifyContent: "center",
     alignItems: "center",
@@ -472,7 +473,7 @@ const styles = StyleSheet.create({
     height: "100%",
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#1E1B4B",
+    backgroundColor: C.indigo950,
   },
   playButtonCircle: {
     position: "absolute",
@@ -482,7 +483,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(220, 38, 38, 0.9)",
     justifyContent: "center",
     alignItems: "center",
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
     shadowRadius: 4,
@@ -500,7 +501,7 @@ const styles = StyleSheet.create({
   topicTagText: {
     fontSize: 10,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: C.white,
     textTransform: "uppercase",
   },
   videoInfo: {
@@ -509,14 +510,14 @@ const styles = StyleSheet.create({
   videoSubject: {
     fontSize: 10,
     fontWeight: "800",
-    color: "#6366F1",
+    color: C.indigo500,
     letterSpacing: 0.5,
     marginBottom: 4,
   },
   videoTitle: {
     fontSize: 13.5,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
     lineHeight: 18,
     marginBottom: 8,
   },
@@ -528,10 +529,10 @@ const styles = StyleSheet.create({
   videoClassText: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#64748B",
+    color: C.slate500,
   },
   watchBadge: {
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 6,
@@ -539,7 +540,7 @@ const styles = StyleSheet.create({
   watchBadgeText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: C.white,
   },
   docList: {
     gap: 8,
@@ -547,17 +548,17 @@ const styles = StyleSheet.create({
   docCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   docIconBox: {
     width: 40,
     height: 40,
     borderRadius: 8,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     justifyContent: "center",
     alignItems: "center",
     marginRight: 10,
@@ -568,24 +569,24 @@ const styles = StyleSheet.create({
   docTopic: {
     fontSize: 10.5,
     fontWeight: "700",
-    color: "#6366F1",
+    color: C.indigo500,
     textTransform: "uppercase",
     marginBottom: 2,
   },
   docTitle: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#1E293B",
+    color: C.slate800,
     marginBottom: 2,
   },
   docMeta: {
     fontSize: 11,
-    color: "#64748B",
+    color: C.slate500,
   },
   openDocBadge: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 6,
@@ -593,26 +594,26 @@ const styles = StyleSheet.create({
   openDocText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: C.white,
   },
   emptyCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 16,
     padding: 32,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     marginTop: 20,
   },
   emptyTitle: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#334155",
+    color: C.slate700,
     marginTop: 12,
   },
   emptySubtitle: {
     fontSize: 12.5,
-    color: "#64748B",
+    color: C.slate500,
     textAlign: "center",
     marginTop: 6,
     lineHeight: 18,

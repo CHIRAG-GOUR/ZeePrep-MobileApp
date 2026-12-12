@@ -256,7 +256,7 @@ export function StudentResultDetailPage() {
                     className={`w-full p-4 text-left rounded-2xl border font-bold text-xs transition-all ${
                       remedialAnswers[activeRemedialQuiz.questions[remedialStep].id] === opt.id
                         ? "bg-indigo-50 border-indigo-600 text-indigo-900 shadow-sm"
-                        : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+                        : "bg-canvas border-slate-200 text-slate-700 hover:bg-slate-100"
                     }`}
                   >
                     {opt.text}

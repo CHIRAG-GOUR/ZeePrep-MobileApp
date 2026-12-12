@@ -108,7 +108,7 @@ export default function HierarchyPage() {
                       <p className="text-xs text-slate-400 font-medium text-center py-4">No registered students in Class {grade}</p>
                     ) : (
                       gradeStudents.map((st) => (
-                        <div key={st.uid} className="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
+                        <div key={st.uid} className="flex items-center justify-between p-2.5 rounded-2xl bg-canvas border border-slate-100">
                           <div className="flex items-center gap-2.5">
                             <Avatar className="h-7 w-7 border border-indigo-200">
                               <AvatarFallback className="text-[10px] bg-indigo-600 text-white font-black">
@@ -161,11 +161,11 @@ export default function HierarchyPage() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                  <div className="p-3 rounded-2xl bg-canvas border border-slate-100">
                     <p className="text-[10px] font-extrabold text-slate-400 uppercase">Assigned Classes</p>
                     <p className="font-extrabold text-slate-800 mt-0.5">Classes 6, 7, 8, 9, 10</p>
                   </div>
-                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                  <div className="p-3 rounded-2xl bg-canvas border border-slate-100">
                     <p className="text-[10px] font-extrabold text-slate-400 uppercase">Department</p>
                     <p className="font-extrabold text-indigo-700 mt-0.5">Science & Mathematics</p>
                   </div>

@@ -23,6 +23,7 @@ import { ZEEPREP_THEME } from "../../constants/theme";
 import { Users, Search, ShieldCheck, Trash2, AlertTriangle, X, UserX, UserCheck, Globe } from "lucide-react-native";
 
 import { AppHeader } from "../../components/AppHeader";
+import { C } from "../../constants/tokens";
 
 export default function AdminUserManagementScreen() {
   const currentUser = useAuthStore((state) => state.user);
@@ -113,11 +114,11 @@ export default function AdminUserManagementScreen() {
       <View style={styles.controlsBar}>
         {/* Search Bar */}
         <View style={styles.searchWrapper}>
-          <Search size={18} color="#64748B" style={{ marginRight: 8 }} />
+          <Search size={18} color={C.slate500} style={{ marginRight: 8 }} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search by name, email, or ID..."
-            placeholderTextColor="#94A3B8"
+            accessibilityLabel="Search by name, email, or ID..." placeholder="Search by name, email, or ID..."
+            placeholderTextColor={C.inkMuted}
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
@@ -181,7 +182,7 @@ export default function AdminUserManagementScreen() {
 
                 {/* Login IP Address Badge */}
                 <View style={styles.ipBadgeRow}>
-                  <Globe size={13} color="#4F46E5" />
+                  <Globe size={13} color={C.primary} />
                   <Text style={styles.ipBadgeLabel}>Last IP:</Text>
                   <Text style={styles.ipBadgeValue}>{u.lastLoginIp || "Not logged yet"}</Text>
                   {u.lastLoginAt && (
@@ -199,9 +200,9 @@ export default function AdminUserManagementScreen() {
                   onPress={() => handleToggleStatus(u)}
                 >
                   {u.status === "active" ? (
-                    <UserCheck size={14} color="#059669" />
+                    <UserCheck size={14} color={C.emerald600} />
                   ) : (
-                    <UserX size={14} color="#DC2626" />
+                    <UserX size={14} color={C.red600} />
                   )}
                   <Text style={[styles.statusBtnText, u.status === "active" ? styles.statusTextActive : styles.statusTextDisabled]}>
                     {u.status === "active" ? "ACTIVE" : "DISABLED"}
@@ -238,7 +239,7 @@ export default function AdminUserManagementScreen() {
                 <AlertTriangle size={24} color={ZEEPREP_THEME.colors.error} />
               </View>
               <TouchableOpacity onPress={() => setTargetDeleteUser(null)}>
-                <X size={20} color="#64748B" />
+                <X size={20} color={C.slate500} />
               </TouchableOpacity>
             </View>
 
@@ -253,8 +254,8 @@ export default function AdminUserManagementScreen() {
               </Text>
               <TextInput
                 style={styles.confirmInput}
-                placeholder="Type DELETE"
-                placeholderTextColor="#94A3B8"
+                accessibilityLabel="Type DELETE" placeholder="Type DELETE"
+                placeholderTextColor={C.inkMuted}
                 value={confirmInput}
                 onChangeText={setConfirmInput}
                 autoCapitalize="characters"
@@ -278,7 +279,7 @@ export default function AdminUserManagementScreen() {
                 disabled={confirmInput !== "DELETE" || deleting}
               >
                 {deleting ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={C.white} />
                 ) : (
                   <Text style={styles.confirmDeleteText}>Purge Account</Text>
                 )}
@@ -306,7 +307,7 @@ const styles = StyleSheet.create({
   searchWrapper: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
@@ -327,7 +328,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: 10,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
   },
   roleChipActive: {
     backgroundColor: ZEEPREP_THEME.colors.primary,
@@ -335,10 +336,10 @@ const styles = StyleSheet.create({
   roleChipText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#64748B",
+    color: C.slate500,
   },
   roleChipTextActive: {
-    color: "#FFFFFF",
+    color: C.white,
   },
   scrollContent: {
     padding: 20,
@@ -351,7 +352,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.02,
     shadowRadius: 6,
@@ -371,20 +372,20 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 22,
     borderWidth: 1.5,
-    borderColor: "#4F46E5",
+    borderColor: C.primary,
   },
   userCardAvatarFallback: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   userCardAvatarText: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: C.white,
   },
   userName: {
     fontSize: 15,
@@ -398,7 +399,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   roleTagTeacher: {
-    backgroundColor: "#F3E8FF",
+    backgroundColor: C.purple100,
   },
   roleTagText: {
     fontSize: 10,
@@ -419,28 +420,28 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     alignSelf: "flex-start",
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
     marginTop: 6,
   },
   ipBadgeLabel: {
     fontSize: 10,
     fontWeight: "700",
-    color: "#4338CA",
+    color: C.indigo700,
   },
   ipBadgeValue: {
     fontSize: 10,
     fontWeight: "800",
-    color: "#1E1B4B",
+    color: C.indigo950,
   },
   ipBadgeTime: {
     fontSize: 10,
-    color: "#6366F1",
+    color: C.indigo500,
     fontWeight: "500",
   },
   actionRow: {
@@ -449,7 +450,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
+    borderTopColor: C.slate100,
   },
   statusBtn: {
     flexDirection: "row",
@@ -460,20 +461,20 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   statusBtnActive: {
-    backgroundColor: "#ECFDF5",
+    backgroundColor: C.emerald50,
   },
   statusBtnDisabled: {
-    backgroundColor: "#FEF2F2",
+    backgroundColor: C.red50,
   },
   statusBtnText: {
     fontSize: 11,
     fontWeight: "700",
   },
   statusTextActive: {
-    color: "#059669",
+    color: C.emerald600,
   },
   statusTextDisabled: {
-    color: "#DC2626",
+    color: C.red600,
   },
   deleteBtn: {
     padding: 8,
@@ -510,7 +511,7 @@ const styles = StyleSheet.create({
   },
   modalCard: {
     width: "100%",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 24,
     padding: 24,
   },
@@ -541,7 +542,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   confirmBox: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
@@ -554,7 +555,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   confirmInput: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
@@ -572,12 +573,12 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 46,
     borderRadius: 12,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     alignItems: "center",
     justifyContent: "center",
   },
   cancelBtnText: {
-    color: "#64748B",
+    color: C.slate500,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -593,7 +594,7 @@ const styles = StyleSheet.create({
     opacity: 0.4,
   },
   confirmDeleteText: {
-    color: "#FFFFFF",
+    color: C.white,
     fontSize: 14,
     fontWeight: "700",
   },

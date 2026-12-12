@@ -20,6 +20,7 @@ import { ZEEPREP_THEME } from "../../constants/theme";
 import { Layers, Calendar, School, Link2, Copy, CheckCircle2 } from "lucide-react-native";
 
 import { AppHeader } from "../../components/AppHeader";
+import { C } from "../../constants/tokens";
 
 export default function AcademicHierarchyScreen() {
   const { width } = useWindowDimensions();
@@ -111,15 +112,15 @@ export default function AcademicHierarchyScreen() {
           <View style={styles.inputRow}>
             <TextInput
               style={styles.input}
-              placeholder="faculty@externaldomain.com"
-              placeholderTextColor="#94A3B8"
+              accessibilityLabel="faculty@externaldomain.com" placeholder="faculty@externaldomain.com"
+              placeholderTextColor={C.inkMuted}
               value={inviteEmail}
               onChangeText={setInviteEmail}
               keyboardType="email-address"
               autoCapitalize="none"
             />
             <TouchableOpacity style={styles.generateBtn} onPress={handleGenerateLink}>
-              <Link2 size={16} color="#FFFFFF" />
+              <Link2 size={16} color={C.white} />
               <Text style={styles.generateBtnText}>Generate</Text>
             </TouchableOpacity>
           </View>
@@ -131,11 +132,11 @@ export default function AcademicHierarchyScreen() {
               </Text>
               <TouchableOpacity style={styles.copyBtn} onPress={handleCopyLink}>
                 {copied ? (
-                  <CheckCircle2 size={16} color="#059669" />
+                  <CheckCircle2 size={16} color={C.emerald600} />
                 ) : (
                   <Copy size={16} color={ZEEPREP_THEME.colors.primary} />
                 )}
-                <Text style={[styles.copyBtnText, copied && { color: "#059669" }]}>
+                <Text style={[styles.copyBtnText, copied && { color: C.emerald600 }]}>
                   {copied ? "Copied" : "Copy"}
                 </Text>
               </TouchableOpacity>
@@ -248,7 +249,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
     marginBottom: 24,
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.03,
     shadowRadius: 10,
@@ -277,7 +278,7 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
@@ -296,7 +297,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   generateBtnText: {
-    color: "#FFFFFF",
+    color: C.white,
     fontSize: 13,
     fontWeight: "700",
   },
@@ -321,7 +322,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
@@ -356,7 +357,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   currentBadge: {
-    backgroundColor: "#ECFDF5",
+    backgroundColor: C.emerald50,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
@@ -364,7 +365,7 @@ const styles = StyleSheet.create({
   currentBadgeText: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#059669",
+    color: C.emerald600,
   },
   gradeCard: {
     backgroundColor: ZEEPREP_THEME.colors.surface,
@@ -411,7 +412,7 @@ const styles = StyleSheet.create({
     marginRight: 4,
   },
   secChip: {
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -422,14 +423,14 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   streamChip: {
-    backgroundColor: "#F3E8FF",
+    backgroundColor: C.purple100,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
   },
   streamChipText: {
     fontSize: 11,
-    color: "#7C3AED",
+    color: C.violet600,
     fontWeight: "600",
   },
   emptyCard: {

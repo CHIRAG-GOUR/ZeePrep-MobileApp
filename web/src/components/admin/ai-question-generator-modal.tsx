@@ -192,7 +192,7 @@ export function AIQuestionGeneratorModal({ isOpen, onClose, onSuccess }: AIQuest
               <div className="space-y-1.5">
                 <Label className="text-xs font-bold text-slate-700">Board</Label>
                 <Select value={board} onValueChange={setBoard}>
-                  <SelectTrigger className="h-10 rounded-xl bg-slate-50 border-slate-200 text-xs font-bold">
+                  <SelectTrigger className="h-10 rounded-xl bg-canvas border-slate-200 text-xs font-bold">
                     <SelectValue placeholder="Select Board" />
                   </SelectTrigger>
                   <SelectContent>
@@ -209,7 +209,7 @@ export function AIQuestionGeneratorModal({ isOpen, onClose, onSuccess }: AIQuest
               <div className="space-y-1.5">
                 <Label className="text-xs font-bold text-slate-700">Class / Grade</Label>
                 <Select value={grade} onValueChange={setGrade}>
-                  <SelectTrigger className="h-10 rounded-xl bg-slate-50 border-slate-200 text-xs font-bold">
+                  <SelectTrigger className="h-10 rounded-xl bg-canvas border-slate-200 text-xs font-bold">
                     <SelectValue placeholder="Select Grade" />
                   </SelectTrigger>
                   <SelectContent>
@@ -223,7 +223,7 @@ export function AIQuestionGeneratorModal({ isOpen, onClose, onSuccess }: AIQuest
               <div className="space-y-1.5">
                 <Label className="text-xs font-bold text-slate-700">Stream</Label>
                 <Select value={stream} onValueChange={setStream}>
-                  <SelectTrigger className="h-10 rounded-xl bg-slate-50 border-slate-200 text-xs font-bold">
+                  <SelectTrigger className="h-10 rounded-xl bg-canvas border-slate-200 text-xs font-bold">
                     <SelectValue placeholder="Select Stream" />
                   </SelectTrigger>
                   <SelectContent>
@@ -252,7 +252,7 @@ export function AIQuestionGeneratorModal({ isOpen, onClose, onSuccess }: AIQuest
                   onValueChange={setSubjectId}
                   disabled={isTeacher}
                 >
-                  <SelectTrigger className={`h-10 rounded-xl border-slate-200 text-xs font-bold ${isTeacher ? "bg-amber-50/50 text-slate-700" : "bg-slate-50"}`}>
+                  <SelectTrigger className={`h-10 rounded-xl border-slate-200 text-xs font-bold ${isTeacher ? "bg-amber-50/50 text-slate-700" : "bg-canvas"}`}>
                     <SelectValue placeholder="Select Subject" />
                   </SelectTrigger>
                   <SelectContent>
@@ -267,10 +267,10 @@ export function AIQuestionGeneratorModal({ isOpen, onClose, onSuccess }: AIQuest
                 <Label className="text-xs font-bold text-slate-700">Topic / Chapter Name *</Label>
                 <Input
                   type="text"
-                  placeholder="e.g. Chemical Reactions, Kinematics, Trigonometry"
+                  aria-label="e.g. Chemical Reactions, Kinematics, Trigonometry" placeholder="e.g. Chemical Reactions, Kinematics, Trigonometry"
                   value={topic}
                   onChange={(e) => setTopic(e.target.value)}
-                  className="h-10 rounded-xl bg-slate-50 border-slate-200 text-xs font-bold text-slate-800"
+                  className="h-10 rounded-xl bg-canvas border-slate-200 text-xs font-bold text-slate-800"
                 />
               </div>
             </div>
@@ -285,14 +285,14 @@ export function AIQuestionGeneratorModal({ isOpen, onClose, onSuccess }: AIQuest
                   max={100}
                   value={count}
                   onChange={(e) => setCount(Math.min(100, Math.max(1, parseInt(e.target.value) || 1)))}
-                  className="h-10 rounded-xl bg-slate-50 border-slate-200 text-xs font-bold text-slate-800"
+                  className="h-10 rounded-xl bg-canvas border-slate-200 text-xs font-bold text-slate-800"
                 />
               </div>
 
               <div className="space-y-1.5">
                 <Label className="text-xs font-bold text-slate-700">Difficulty Level</Label>
                 <Select value={difficulty} onValueChange={(v: any) => setDifficulty(v)}>
-                  <SelectTrigger className="h-10 rounded-xl bg-slate-50 border-slate-200 text-xs font-bold">
+                  <SelectTrigger className="h-10 rounded-xl bg-canvas border-slate-200 text-xs font-bold">
                     <SelectValue placeholder="Select Difficulty" />
                   </SelectTrigger>
                   <SelectContent>
@@ -306,7 +306,7 @@ export function AIQuestionGeneratorModal({ isOpen, onClose, onSuccess }: AIQuest
               <div className="space-y-1.5">
                 <Label className="text-xs font-bold text-slate-700">Bloom's Taxonomy Level</Label>
                 <Select value={bloomsLevel} onValueChange={setBloomsLevel}>
-                  <SelectTrigger className="h-10 rounded-xl bg-slate-50 border-slate-200 text-xs font-bold">
+                  <SelectTrigger className="h-10 rounded-xl bg-canvas border-slate-200 text-xs font-bold">
                     <SelectValue placeholder="Select Bloom's" />
                   </SelectTrigger>
                   <SelectContent>
@@ -352,7 +352,7 @@ export function AIQuestionGeneratorModal({ isOpen, onClose, onSuccess }: AIQuest
         {step === "review" && (
           <div className="space-y-4 py-2">
             {/* Top Toolbar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-canvas p-4 rounded-2xl border border-slate-200">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
                   <FileCheck className="h-4 w-4 text-indigo-600" />
@@ -637,7 +637,7 @@ export function AIQuestionGeneratorModal({ isOpen, onClose, onSuccess }: AIQuest
                       <div
                         key={opt.id}
                         className={`p-2.5 rounded-xl border text-xs font-medium flex items-center justify-between ${
-                          isAns ? "bg-emerald-50 border-emerald-300 text-emerald-900 font-bold" : "bg-slate-50 border-slate-200 text-slate-700"
+                          isAns ? "bg-emerald-50 border-emerald-300 text-emerald-900 font-bold" : "bg-canvas border-slate-200 text-slate-700"
                         }`}
                       >
                         <span>{opt.text}</span>
@@ -647,7 +647,7 @@ export function AIQuestionGeneratorModal({ isOpen, onClose, onSuccess }: AIQuest
                   })}
                 </div>
                 {previewQuestion.explanation && (
-                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-[11px] text-slate-600">
+                  <div className="p-3 bg-canvas rounded-xl border border-slate-200 text-[11px] text-slate-600">
                     <strong>Explanation:</strong> {previewQuestion.explanation}
                   </div>
                 )}

@@ -141,11 +141,9 @@ service cloud.firestore {
       allow update, delete: if isAdmin() || (isTeacher() && resource.data.get('createdBy', '') == myUid());
     }
 
-    // TODO(hardening): answer keys are still readable by students because the website's exam
-    // portal and results pages read questions directly. Once both clients load questions only
-    // through startExamAttempt / reports, change `read` to `isStaff()`.
     match /questions/{questionId} {
-      allow read: if signedIn();
+      // Answer keys live here: students get questions only via startExamAttempt.
+      allow read: if isStaff();
       allow write: if isStaff();
     }
 
@@ -211,6 +209,13 @@ service cloud.firestore {
         // Student-side derived study recommendations on their own report.
         || (owns(resource.data) && changed().hasOnly(['weakTopicInsights', 'weakTopics', 'strongTopics', 'studentInsights', 'updatedAt']));
       allow delete: if isSuperadmin();
+    }
+
+    // Web heartbeat: users write only their own two fields; admins read.
+    match /presence/{uid} {
+      allow read: if isAdmin();
+      allow write: if signedIn() && uid == myUid()
+        && request.resource.data.keys().hasOnly(['isOnline', 'lastSeenAt', 'updatedAt']);
     }
 
     match /leaderboard/{studentId} {

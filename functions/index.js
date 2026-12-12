@@ -184,6 +184,16 @@ exports.deleteUserAccount = functions.region(REGION).https.onRequest(async (req,
       return res.status(403).json({ error: "Only a superadmin can delete a superadmin" });
     }
 
+    // Student-owned data first (recursiveDelete also removes examAttempts/*/private snapshots),
+    // so a failure here leaves the account intact and the request can be retried.
+    const owned = ["examAttempts", "reports", "subjectForecasts", "overall_reports", "study_time_logs", "predictions", "notifications"];
+    const snaps = await Promise.all(owned.flatMap((c) =>
+      ["studentId", "userId"].map((f) => db.collection(c).where(f, "==", uid).get())));
+    const refs = new Map();
+    snaps.forEach((s) => s.docs.forEach((d) => refs.set(d.ref.path, d.ref)));
+    refs.set(`presence/${uid}`, db.collection("presence").doc(uid));
+    await Promise.all([...refs.values()].map((ref) => db.recursiveDelete(ref)));
+
     try {
       await admin.auth().deleteUser(uid);
     } catch (authErr) {
@@ -200,7 +210,7 @@ exports.deleteUserAccount = functions.region(REGION).https.onRequest(async (req,
       performedBy: caller.uid,
       performedByName: (caller.profile && caller.profile.name) || caller.email,
       targetUser: uid,
-      details: `Deleted auth account and profile for ${target.email || uid}`,
+      details: `Deleted auth account, profile and ${refs.size} owned documents for ${target.email || uid}`,
       timestamp: new Date().toISOString(),
     });
     await batch.commit();

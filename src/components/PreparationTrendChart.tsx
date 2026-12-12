@@ -17,6 +17,7 @@ import Animated, {
   FadeIn,
 } from "react-native-reanimated";
 import { ZEEPREP_THEME as T } from "../constants/theme";
+import { C as TK } from "../constants/tokens";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -42,9 +43,9 @@ const C = {
   actual: T.colors.primary, // indigo
   predicted: T.colors.warning, // amber
   band: "rgba(245, 158, 11, 0.14)",
-  grid: "#E2E8F0",
-  axisText: "#94A3B8",
-  surface: "#FFFFFF",
+  grid: TK.slate200,
+  axisText: TK.slate400,
+  surface: TK.white,
 };
 
 function fmtDate(iso: string): string {
@@ -298,18 +299,18 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   legendText: { fontSize: 11, color: T.colors.textSecondary, fontWeight: "600" },
   dot: { width: 10, height: 10, borderRadius: 5 },
-  dotHollow: { width: 10, height: 10, borderRadius: 5, borderWidth: 2, backgroundColor: "#FFFFFF" },
+  dotHollow: { width: 10, height: 10, borderRadius: 5, borderWidth: 2, backgroundColor: TK.white },
   bandSwatch: { width: 14, height: 10, borderRadius: 3, backgroundColor: "rgba(245, 158, 11, 0.28)" },
   tooltip: {
     position: "absolute",
     width: 144,
-    backgroundColor: "#0F172A",
+    backgroundColor: TK.slate900,
     borderRadius: 10,
     paddingVertical: 8,
     paddingHorizontal: 10,
     gap: 3,
   },
-  tooltipDate: { color: "#CBD5E1", fontSize: 10, fontWeight: "700", marginBottom: 2 },
+  tooltipDate: { color: TK.slate300, fontSize: 10, fontWeight: "700", marginBottom: 2 },
   tooltipRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  tooltipText: { color: "#FFFFFF", fontSize: 12, fontWeight: "600" },
+  tooltipText: { color: TK.white, fontSize: 12, fontWeight: "600" },
 });

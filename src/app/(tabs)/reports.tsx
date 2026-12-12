@@ -31,6 +31,7 @@ import {
   AlertCircle,
   RefreshCw,
 } from "lucide-react-native";
+import { C } from "../../constants/tokens";
 
 export default function StudentReportsScreen() {
   const router = useRouter();
@@ -149,9 +150,9 @@ export default function StudentReportsScreen() {
       <View style={[styles.globalReportBanner, globalStatus.isUnlocked ? styles.globalUnlocked : styles.globalLocked]}>
         <View style={styles.globalHeaderRow}>
           {globalStatus.isUnlocked ? (
-            <LineChart size={20} color="#4F46E5" />
+            <LineChart size={20} color={C.primary} />
           ) : (
-            <Lock size={20} color="#D97706" />
+            <Lock size={20} color={C.amber600} />
           )}
           <Text style={styles.globalTitle}>
             {globalStatus.isUnlocked ? "Global Diagnostic Report Available" : "Global Report Locked"}
@@ -181,11 +182,11 @@ export default function StudentReportsScreen() {
 
       {fetchError ? (
         <View style={styles.errorCard}>
-          <AlertCircle size={28} color="#DC2626" />
+          <AlertCircle size={28} color={C.red600} />
           <Text style={styles.errorCardTitle}>Unable to Load Reports</Text>
           <Text style={styles.errorCardSub}>{fetchError}</Text>
           <TouchableOpacity style={styles.retryButton} onPress={fetchReports} activeOpacity={0.8}>
-            <RefreshCw size={14} color="#FFFFFF" style={{ marginRight: 6 }} />
+            <RefreshCw size={14} color={C.white} style={{ marginRight: 6 }} />
             <Text style={styles.retryButtonText}>Retry Now</Text>
           </TouchableOpacity>
         </View>
@@ -210,9 +211,9 @@ export default function StudentReportsScreen() {
                     ]}
                   >
                     {report.passed ? (
-                      <CheckCircle2 size={14} color="#059669" />
+                      <CheckCircle2 size={14} color={C.emerald600} />
                     ) : (
-                      <XCircle size={14} color="#DC2626" />
+                      <XCircle size={14} color={C.red600} />
                     )}
                     <Text
                       style={[
@@ -225,7 +226,7 @@ export default function StudentReportsScreen() {
                   </View>
 
                   <View style={styles.timeBadge}>
-                    <Clock size={12} color="#64748B" />
+                    <Clock size={12} color={C.slate500} />
                     <Text style={styles.timeBadgeText}>Attempt {report.attemptNumber || 1} • {mins} mins</Text>
                   </View>
                 </View>
@@ -302,7 +303,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.02,
     shadowRadius: 6,
@@ -333,7 +334,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.03,
     shadowRadius: 10,
@@ -354,20 +355,20 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   passBadgePassed: {
-    backgroundColor: "#ECFDF5",
+    backgroundColor: C.emerald50,
   },
   passBadgeFailed: {
-    backgroundColor: "#FEF2F2",
+    backgroundColor: C.red50,
   },
   passBadgeText: {
     fontSize: 11,
     fontWeight: "700",
   },
   passTextPassed: {
-    color: "#059669",
+    color: C.emerald600,
   },
   passTextFailed: {
-    color: "#DC2626",
+    color: C.red600,
   },
   timeBadge: {
     flexDirection: "row",
@@ -376,7 +377,7 @@ const styles = StyleSheet.create({
   },
   timeBadgeText: {
     fontSize: 12,
-    color: "#64748B",
+    color: C.slate500,
     fontWeight: "500",
   },
   examTitle: {
@@ -391,7 +392,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 10,
     paddingHorizontal: 12,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 12,
     marginBottom: 14,
   },
@@ -427,7 +428,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
+    borderTopColor: C.slate100,
   },
   viewDetailsText: {
     fontSize: 13,
@@ -462,12 +463,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   globalUnlocked: {
-    backgroundColor: "#EEF2FF",
-    borderColor: "#C7D2FE",
+    backgroundColor: C.indigo50,
+    borderColor: C.indigo200,
   },
   globalLocked: {
-    backgroundColor: "#FFFBEB",
-    borderColor: "#FDE68A",
+    backgroundColor: C.amber50,
+    borderColor: C.amber200,
   },
   globalHeaderRow: {
     flexDirection: "row",
@@ -488,7 +489,7 @@ const styles = StyleSheet.create({
   },
   globalProgressTrack: {
     height: 6,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: C.slate200,
     borderRadius: 3,
     overflow: "hidden",
   },
@@ -498,18 +499,18 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   errorCard: {
-    backgroundColor: "#FEF2F2",
+    backgroundColor: C.red50,
     borderRadius: 16,
     padding: 24,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#FECACA",
+    borderColor: C.red200,
     marginVertical: 12,
   },
   errorCardTitle: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#991B1B",
+    color: C.red800,
     marginTop: 8,
   },
   errorCardSub: {
@@ -522,13 +523,13 @@ const styles = StyleSheet.create({
   retryButton: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#DC2626",
+    backgroundColor: C.red600,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 10,
   },
   retryButtonText: {
-    color: "#FFFFFF",
+    color: C.white,
     fontSize: 13,
     fontWeight: "700",
   },

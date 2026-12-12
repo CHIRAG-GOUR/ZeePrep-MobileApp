@@ -22,6 +22,7 @@ import {
   CheckCircle2,
   ExternalLink,
 } from "lucide-react-native";
+import { C } from "../constants/tokens";
 
 export default function PrivacyPolicyScreen() {
   const router = useRouter();
@@ -44,11 +45,11 @@ export default function PrivacyPolicyScreen() {
           onPress={() => (router.canGoBack() ? router.back() : router.replace("/(auth)/login" as any))}
           activeOpacity={0.7}
         >
-          <ArrowLeft size={18} color="#0F172A" />
+          <ArrowLeft size={18} color={C.slate900} />
           <Text style={styles.backBtnText}>Back to App</Text>
         </TouchableOpacity>
         <View style={styles.headerBadge}>
-          <ShieldCheck size={16} color="#16A34A" style={{ marginRight: 5 }} />
+          <ShieldCheck size={16} color={C.green600} style={{ marginRight: 5 }} />
           <Text style={styles.headerBadgeText}>Google Play Compliant</Text>
         </View>
       </View>
@@ -56,7 +57,7 @@ export default function PrivacyPolicyScreen() {
       {/* 2. Hero Header */}
       <View style={styles.heroCard}>
         <View style={styles.heroIconCircle}>
-          <ShieldCheck size={36} color="#4F46E5" />
+          <ShieldCheck size={36} color={C.primary} />
         </View>
         <Text style={styles.heroTitle}>Privacy Policy</Text>
         <Text style={styles.heroSubtitle}>
@@ -72,7 +73,7 @@ export default function PrivacyPolicyScreen() {
       {/* 3. Core Policy Sections */}
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <Eye size={20} color="#4F46E5" style={{ marginRight: 8 }} />
+          <Eye size={20} color={C.primary} style={{ marginRight: 8 }} />
           <Text style={styles.sectionTitle}>1. Introduction & Scope</Text>
         </View>
         <Text style={styles.paragraph}>
@@ -85,7 +86,7 @@ export default function PrivacyPolicyScreen() {
 
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <Database size={20} color="#4F46E5" style={{ marginRight: 8 }} />
+          <Database size={20} color={C.primary} style={{ marginRight: 8 }} />
           <Text style={styles.sectionTitle}>2. Information We Collect</Text>
         </View>
         <Text style={styles.paragraph}>
@@ -93,7 +94,7 @@ export default function PrivacyPolicyScreen() {
         </Text>
 
         <View style={styles.bulletItem}>
-          <CheckCircle2 size={16} color="#4F46E5" style={styles.bulletIcon} />
+          <CheckCircle2 size={16} color={C.primary} style={styles.bulletIcon} />
           <Text style={styles.bulletText}>
             <Text style={styles.boldText}>Account & Identification Data: </Text>
             Full name, email address, school-assigned Login ID (e.g., ZP-STU-1101), academic grade/class (e.g., Class 11), section, educational board (e.g., CBSE), and affiliated school name.
@@ -101,7 +102,7 @@ export default function PrivacyPolicyScreen() {
         </View>
 
         <View style={styles.bulletItem}>
-          <CheckCircle2 size={16} color="#4F46E5" style={styles.bulletIcon} />
+          <CheckCircle2 size={16} color={C.primary} style={styles.bulletIcon} />
           <Text style={styles.bulletText}>
             <Text style={styles.boldText}>Examination & Academic Telemetry: </Text>
             Responses to examination questions, timestamps, time spent per question, marked-for-review indicators, calculated scores, accuracy percentages, and derived weak-topic insights.
@@ -109,7 +110,7 @@ export default function PrivacyPolicyScreen() {
         </View>
 
         <View style={styles.bulletItem}>
-          <CheckCircle2 size={16} color="#4F46E5" style={styles.bulletIcon} />
+          <CheckCircle2 size={16} color={C.primary} style={styles.bulletIcon} />
           <Text style={styles.bulletText}>
             <Text style={styles.boldText}>Technical & Security Audit Data: </Text>
             Device operating system, application version, client IP address (solely for authorized login audit records and session verification), and temporary test proctoring state (app background/foreground status during active exams).
@@ -119,7 +120,7 @@ export default function PrivacyPolicyScreen() {
 
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <Lock size={20} color="#4F46E5" style={{ marginRight: 8 }} />
+          <Lock size={20} color={C.primary} style={{ marginRight: 8 }} />
           <Text style={styles.sectionTitle}>3. How We Use Your Information</Text>
         </View>
         <Text style={styles.paragraph}>
@@ -136,7 +137,7 @@ export default function PrivacyPolicyScreen() {
 
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <Users size={20} color="#4F46E5" style={{ marginRight: 8 }} />
+          <Users size={20} color={C.primary} style={{ marginRight: 8 }} />
           <Text style={styles.sectionTitle}>4. Third-Party Service Providers & Subprocessors</Text>
         </View>
         <Text style={styles.paragraph}>
@@ -174,7 +175,7 @@ export default function PrivacyPolicyScreen() {
 
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <ShieldCheck size={20} color="#4F46E5" style={{ marginRight: 8 }} />
+          <ShieldCheck size={20} color={C.primary} style={{ marginRight: 8 }} />
           <Text style={styles.sectionTitle}>5. Children's & Student Privacy (COPPA Compliance)</Text>
         </View>
         <Text style={styles.paragraph}>
@@ -189,7 +190,7 @@ export default function PrivacyPolicyScreen() {
 
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <Lock size={20} color="#4F46E5" style={{ marginRight: 8 }} />
+          <Lock size={20} color={C.primary} style={{ marginRight: 8 }} />
           <Text style={styles.sectionTitle}>6. Data Security & Storage</Text>
         </View>
         <Text style={styles.paragraph}>
@@ -204,7 +205,7 @@ export default function PrivacyPolicyScreen() {
 
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <UserX size={20} color="#EF4444" style={{ marginRight: 8 }} />
+          <UserX size={20} color={C.red500} style={{ marginRight: 8 }} />
           <Text style={styles.sectionTitle}>7. Data Retention & Account Deletion (Google Play Compliance)</Text>
         </View>
         <Text style={styles.paragraph}>
@@ -220,7 +221,7 @@ export default function PrivacyPolicyScreen() {
           onPress={() => router.push("/delete-account" as any)}
           activeOpacity={0.85}
         >
-          <UserX size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
+          <UserX size={18} color={C.white} style={{ marginRight: 8 }} />
           <Text style={styles.deletePortalBtnText}>Open Account & Data Deletion Portal</Text>
         </TouchableOpacity>
         <Text style={styles.smallNote}>
@@ -230,7 +231,7 @@ export default function PrivacyPolicyScreen() {
 
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <Mail size={20} color="#4F46E5" style={{ marginRight: 8 }} />
+          <Mail size={20} color={C.primary} style={{ marginRight: 8 }} />
           <Text style={styles.sectionTitle}>8. Contact Information</Text>
         </View>
         <Text style={styles.paragraph}>
@@ -250,7 +251,7 @@ export default function PrivacyPolicyScreen() {
           style={styles.footerLinkBtn}
           onPress={() => router.push("/terms" as any)}
         >
-          <FileText size={15} color="#4F46E5" style={{ marginRight: 5 }} />
+          <FileText size={15} color={C.primary} style={{ marginRight: 5 }} />
           <Text style={styles.footerLinkText}>Terms & Conditions</Text>
         </TouchableOpacity>
 
@@ -260,8 +261,8 @@ export default function PrivacyPolicyScreen() {
           style={styles.footerLinkBtn}
           onPress={() => router.push("/delete-account" as any)}
         >
-          <UserX size={15} color="#EF4444" style={{ marginRight: 5 }} />
-          <Text style={[styles.footerLinkText, { color: "#EF4444" }]}>Delete Account</Text>
+          <UserX size={15} color={C.red500} style={{ marginRight: 5 }} />
+          <Text style={[styles.footerLinkText, { color: C.red500 }]}>Delete Account</Text>
         </TouchableOpacity>
       </View>
 
@@ -275,7 +276,7 @@ export default function PrivacyPolicyScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0F172A",
+    backgroundColor: C.slate900,
   },
   contentContainer: {
     paddingHorizontal: 20,
@@ -298,17 +299,17 @@ const styles = StyleSheet.create({
   backBtn: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   backBtnText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
     marginLeft: 6,
   },
   headerBadge: {
@@ -324,15 +325,15 @@ const styles = StyleSheet.create({
   headerBadgeText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#4ADE80",
+    color: C.green400,
   },
   heroCard: {
-    backgroundColor: "#1E293B",
+    backgroundColor: C.slate800,
     borderRadius: 16,
     padding: 24,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: "#334155",
+    borderColor: C.slate700,
     alignItems: "center",
     textAlign: "center",
   },
@@ -350,14 +351,14 @@ const styles = StyleSheet.create({
   heroTitle: {
     fontSize: 28,
     fontWeight: "900",
-    color: "#FFFFFF",
+    color: C.white,
     letterSpacing: -0.5,
     marginBottom: 6,
     textAlign: "center",
   },
   heroSubtitle: {
     fontSize: 14,
-    color: "#94A3B8",
+    color: C.inkMuted,
     textAlign: "center",
     marginBottom: 16,
   },
@@ -368,25 +369,25 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: "#334155",
+    borderTopColor: C.slate700,
     width: "100%",
   },
   metaItem: {
     fontSize: 12,
-    color: "#64748B",
+    color: C.slate500,
   },
   metaBold: {
-    color: "#CBD5E1",
+    color: C.slate300,
     fontWeight: "700",
   },
   sectionCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 14,
     padding: 20,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    shadowColor: "#000",
+    borderColor: C.slate200,
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 6,
@@ -397,30 +398,30 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: C.slate100,
     paddingBottom: 8,
   },
   sectionTitle: {
     fontSize: 17,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
     letterSpacing: -0.2,
   },
   paragraph: {
     fontSize: 14,
     lineHeight: 22,
-    color: "#334155",
+    color: C.slate700,
     marginBottom: 10,
   },
   boldText: {
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
   },
   codeText: {
     fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
     fontSize: 12.5,
-    backgroundColor: "#F1F5F9",
-    color: "#4F46E5",
+    backgroundColor: C.slate100,
+    color: C.primary,
     paddingHorizontal: 4,
     paddingVertical: 1,
     borderRadius: 4,
@@ -438,39 +439,39 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13.5,
     lineHeight: 21,
-    color: "#334155",
+    color: C.slate700,
   },
   subprocessorBox: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 8,
     padding: 12,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   subprocessorTitle: {
     fontSize: 13.5,
     fontWeight: "800",
-    color: "#1E293B",
+    color: C.slate800,
     marginBottom: 4,
   },
   subprocessorDesc: {
     fontSize: 12.5,
     lineHeight: 18,
-    color: "#475569",
+    color: C.slate600,
   },
   highlightCard: {
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     borderRadius: 14,
     padding: 18,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
   },
   highlightTitle: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#3730A3",
+    color: C.indigo800,
     marginBottom: 6,
   },
   highlightText: {
@@ -482,7 +483,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#DC2626",
+    backgroundColor: C.red600,
     paddingVertical: 13,
     paddingHorizontal: 20,
     borderRadius: 10,
@@ -492,34 +493,34 @@ const styles = StyleSheet.create({
   deletePortalBtnText: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: C.white,
   },
   smallNote: {
     fontSize: 12,
     lineHeight: 18,
-    color: "#64748B",
+    color: C.slate500,
   },
   contactCard: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 10,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: C.slate300,
     marginTop: 4,
   },
   contactName: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
     marginBottom: 6,
   },
   contactItem: {
     fontSize: 13,
-    color: "#475569",
+    color: C.slate600,
     marginBottom: 4,
   },
   contactLink: {
-    color: "#4F46E5",
+    color: C.primary,
     fontWeight: "700",
   },
   footerRow: {
@@ -536,15 +537,15 @@ const styles = StyleSheet.create({
   footerLinkText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#818CF8",
+    color: C.indigo400,
   },
   footerDivider: {
-    color: "#475569",
+    color: C.slate600,
     fontSize: 14,
   },
   copyrightText: {
     fontSize: 11.5,
-    color: "#64748B",
+    color: C.slate500,
     textAlign: "center",
   },
 });

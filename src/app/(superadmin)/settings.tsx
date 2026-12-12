@@ -13,6 +13,7 @@ import { ZEEPREP_THEME } from "../../constants/theme";
 import { Settings, Shield, Bell, Database, Lock, Server, CheckCircle2 } from "lucide-react-native";
 
 import { AppHeader } from "../../components/AppHeader";
+import { C } from "../../constants/tokens";
 
 export default function SuperAdminSettingsScreen() {
   const [autoApproval, setAutoApproval] = useState(false);
@@ -38,8 +39,8 @@ export default function SuperAdminSettingsScreen() {
           <Switch
             value={autoApproval}
             onValueChange={setAutoApproval}
-            trackColor={{ false: "#E2E8F0", true: "#A5B4FC" }}
-            thumbColor={autoApproval ? ZEEPREP_THEME.colors.primary : "#94A3B8"}
+            trackColor={{ false: C.slate200, true: C.indigo300 }}
+            thumbColor={autoApproval ? ZEEPREP_THEME.colors.primary : C.slate400}
           />
         </View>
 
@@ -53,8 +54,8 @@ export default function SuperAdminSettingsScreen() {
           <Switch
             value={auditLogging}
             onValueChange={setAuditLogging}
-            trackColor={{ false: "#E2E8F0", true: "#A5B4FC" }}
-            thumbColor={auditLogging ? ZEEPREP_THEME.colors.primary : "#94A3B8"}
+            trackColor={{ false: C.slate200, true: C.indigo300 }}
+            thumbColor={auditLogging ? ZEEPREP_THEME.colors.primary : C.slate400}
           />
         </View>
 
@@ -73,8 +74,8 @@ export default function SuperAdminSettingsScreen() {
                 showZeeAlert("Maintenance Mode", "System maintenance mode activated.", [{ text: "OK" }], "warning");
               }
             }}
-            trackColor={{ false: "#E2E8F0", true: "#FCA5A5" }}
-            thumbColor={maintenanceMode ? "#DC2626" : "#94A3B8"}
+            trackColor={{ false: C.slate200, true: "#FCA5A5" }}
+            thumbColor={maintenanceMode ? C.red600 : C.slate400}
           />
         </View>
       </View>
@@ -89,14 +90,14 @@ export default function SuperAdminSettingsScreen() {
         <View style={styles.divider} />
 
         <View style={styles.infoRow}>
-          <Database size={18} color="#059669" />
+          <Database size={18} color={C.emerald600} />
           <Text style={styles.infoText}>Firestore Project ID: zeeprep01</Text>
         </View>
 
         <View style={styles.divider} />
 
         <View style={styles.infoRow}>
-          <CheckCircle2 size={18} color="#059669" />
+          <CheckCircle2 size={18} color={C.emerald600} />
           <Text style={styles.infoText}>App Version: ZeePrep Mobile v2.5.0</Text>
         </View>
       </View>
@@ -173,7 +174,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     marginVertical: 10,
   },
   infoRow: {

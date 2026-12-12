@@ -106,7 +106,7 @@ export default function AdminSettingsPage() {
               <Input
                 value={schoolName}
                 onChange={(e) => setSchoolName(e.target.value)}
-                className="h-11 rounded-xl bg-slate-50 font-bold text-xs"
+                className="h-11 rounded-xl bg-canvas font-bold text-xs"
               />
             </div>
             <div className="space-y-1.5">
@@ -114,7 +114,7 @@ export default function AdminSettingsPage() {
               <Input
                 value={allowedDomain}
                 onChange={(e) => setAllowedDomain(e.target.value)}
-                className="h-11 rounded-xl bg-slate-50 font-bold text-xs"
+                className="h-11 rounded-xl bg-canvas font-bold text-xs"
               />
             </div>
             <div className="p-3 bg-indigo-50/70 border border-indigo-100 rounded-2xl flex items-center gap-3">
@@ -149,7 +149,7 @@ export default function AdminSettingsPage() {
               <select
                 value={aiModel}
                 onChange={(e) => setAiModel(e.target.value)}
-                className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 font-bold text-xs text-slate-800"
+                className="w-full h-11 px-3 rounded-xl bg-canvas border border-slate-200 font-bold text-xs text-slate-800"
               >
                 <option value="zeeprep-ai-v2">ZeePrep AI Engine v2 (Recommended - Sub-second Latency)</option>
                 <option value="zeeprep-ai-pro">ZeePrep AI Engine Pro (Deep Diagnostic Reasoning)</option>
@@ -163,7 +163,7 @@ export default function AdminSettingsPage() {
                 max={100}
                 value={maxQuestionBatch}
                 onChange={(e) => setMaxQuestionBatch(Number(e.target.value))}
-                className="h-11 rounded-xl bg-slate-50 font-bold text-xs"
+                className="h-11 rounded-xl bg-canvas font-bold text-xs"
               />
             </div>
             <div className="p-3 bg-purple-50/70 border border-purple-100 rounded-2xl flex items-center gap-3">
@@ -199,7 +199,7 @@ export default function AdminSettingsPage() {
                 <Input
                   value={smtpUser}
                   onChange={(e) => setSmtpUser(e.target.value)}
-                  className="h-11 rounded-xl bg-slate-50 font-bold text-xs"
+                  className="h-11 rounded-xl bg-canvas font-bold text-xs"
                 />
               </div>
               <div className="space-y-1.5">
@@ -207,17 +207,17 @@ export default function AdminSettingsPage() {
                 <Input
                   value={smtpHost}
                   onChange={(e) => setSmtpHost(e.target.value)}
-                  className="h-11 rounded-xl bg-slate-50 font-bold text-xs"
+                  className="h-11 rounded-xl bg-canvas font-bold text-xs"
                 />
               </div>
               <div className="pt-2 border-t border-slate-100 space-y-2">
                 <label className="text-xs font-bold text-slate-700">Dispatch Test Email</label>
                 <div className="flex items-center gap-2">
                   <Input
-                    placeholder="Enter recipient email..."
+                    aria-label="Enter recipient email..." placeholder="Enter recipient email..."
                     value={testEmail}
                     onChange={(e) => setTestEmail(e.target.value)}
-                    className="h-10 rounded-xl bg-slate-50 text-xs"
+                    className="h-10 rounded-xl bg-canvas text-xs"
                   />
                   <Button
                     onClick={handleSendTestEmail}
@@ -265,7 +265,7 @@ export default function AdminSettingsPage() {
             </div>
           </CardHeader>
           <CardContent className="pt-5 space-y-4">
-            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+            <div className="p-4 bg-canvas rounded-2xl border border-slate-200 space-y-2">
               <div className="flex items-center justify-between text-xs font-bold">
                 <span className="text-slate-600">Google Auth Provider:</span>
                 <Badge className="bg-emerald-100 text-emerald-800 font-extrabold">ENABLED</Badge>

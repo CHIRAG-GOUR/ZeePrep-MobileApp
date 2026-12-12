@@ -24,6 +24,7 @@ import {
   ALL_GRADES,
   ALL_STREAMS,
 } from "../../constants/academic-subjects";
+import { C } from "../../constants/tokens";
 
 export default function TeacherExamBuilderScreen() {
   const router = useRouter();
@@ -128,8 +129,8 @@ export default function TeacherExamBuilderScreen() {
           <Text style={styles.inputLabel}>Assessment Title</Text>
           <TextInput
             style={styles.input}
-            placeholder="e.g. Term 1 Physics Diagnostic Exam"
-            placeholderTextColor="#94A3B8"
+            accessibilityLabel="e.g. Term 1 Physics Diagnostic Exam" placeholder="e.g. Term 1 Physics Diagnostic Exam"
+            placeholderTextColor={C.inkMuted}
             value={title}
             onChangeText={setTitle}
           />
@@ -199,8 +200,8 @@ export default function TeacherExamBuilderScreen() {
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <Text style={styles.inputLabel}>Exam Type / Purpose</Text>
             {["8", "10", "12"].includes(grade.replace(/\D/g, "")) && (
-              <View style={{ backgroundColor: "#FEF3C7", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4 }}>
-                <Text style={{ fontSize: 10, fontWeight: "700", color: "#B45309" }}>
+              <View style={{ backgroundColor: C.amber100, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4 }}>
+                <Text style={{ fontSize: 10, fontWeight: "700", color: C.amber700 }}>
                   Class {grade} Board Options Enabled
                 </Text>
               </View>
@@ -214,8 +215,8 @@ export default function TeacherExamBuilderScreen() {
                   style={[
                     styles.attemptPill,
                     examType === t.id && styles.attemptPillSelected,
-                    t.category === "board" && { borderColor: "#F59E0B" },
-                    t.category === "board" && examType === t.id && { backgroundColor: "#D97706" },
+                    t.category === "board" && { borderColor: C.amber500 },
+                    t.category === "board" && examType === t.id && { backgroundColor: C.amber600 },
                     { paddingHorizontal: 12 },
                   ]}
                   onPress={() => setExamType(t.id)}
@@ -241,8 +242,8 @@ export default function TeacherExamBuilderScreen() {
                 style={styles.input}
                 value={subject}
                 onChangeText={setSubject}
-                placeholder="e.g. Mathematics"
-                placeholderTextColor="#94A3B8"
+                accessibilityLabel="e.g. Mathematics" placeholder="e.g. Mathematics"
+                placeholderTextColor={C.inkMuted}
               />
             </View>
 
@@ -252,8 +253,8 @@ export default function TeacherExamBuilderScreen() {
                 style={styles.input}
                 value={section}
                 onChangeText={setSection}
-                placeholder="e.g. A"
-                placeholderTextColor="#94A3B8"
+                accessibilityLabel="e.g. A" placeholder="e.g. A"
+                placeholderTextColor={C.inkMuted}
               />
             </View>
           </View>
@@ -323,7 +324,7 @@ export default function TeacherExamBuilderScreen() {
                   >
                     <View style={styles.qSelectHeader}>
                       <View style={[styles.checkbox, isSelected && styles.checkboxSelected]}>
-                        {isSelected ? <CheckCircle2 size={14} color="#FFFFFF" /> : null}
+                        {isSelected ? <CheckCircle2 size={14} color={C.white} /> : null}
                       </View>
                       <Text style={styles.qSelectTitle}>Question {idx + 1}</Text>
                       <View style={styles.marksBadge}>
@@ -338,7 +339,7 @@ export default function TeacherExamBuilderScreen() {
               })}
             </View>
           ) : (
-            <Text style={{ fontSize: 12, color: "#64748B", marginVertical: 10 }}>
+            <Text style={{ fontSize: 12, color: C.slate500, marginVertical: 10 }}>
               No questions found in Question Bank. Add questions to Question Bank first.
             </Text>
           )}
@@ -350,10 +351,10 @@ export default function TeacherExamBuilderScreen() {
             activeOpacity={0.85}
           >
             {publishing ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={C.white} />
             ) : (
               <>
-                <CheckCircle2 color="#FFFFFF" size={18} />
+                <CheckCircle2 color={C.white} size={18} />
                 <Text style={styles.publishBtnText}>
                   Publish Assessment ({selectedQuestions.length} Qs • {computedTotalMarks} Marks)
                 </Text>
@@ -395,7 +396,7 @@ const styles = StyleSheet.create({
     padding: 20,
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.03,
     shadowRadius: 10,
@@ -409,7 +410,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   input: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
@@ -419,10 +420,10 @@ const styles = StyleSheet.create({
     color: ZEEPREP_THEME.colors.textPrimary,
   },
   computedMarksCard: {
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
     height: 44,
     alignItems: "center",
     justifyContent: "center",
@@ -430,7 +431,7 @@ const styles = StyleSheet.create({
   computedMarksText: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#4F46E5",
+    color: C.primary,
   },
   row: {
     flexDirection: "row",
@@ -440,15 +441,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   qSelectCard: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   qSelectCardSelected: {
-    backgroundColor: "#EEF2FF",
-    borderColor: "#4F46E5",
+    backgroundColor: C.indigo50,
+    borderColor: C.primary,
   },
   qSelectHeader: {
     flexDirection: "row",
@@ -461,23 +462,23 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 6,
     borderWidth: 1.5,
-    borderColor: "#94A3B8",
+    borderColor: C.inkMuted,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
   },
   checkboxSelected: {
-    backgroundColor: "#4F46E5",
-    borderColor: "#4F46E5",
+    backgroundColor: C.primary,
+    borderColor: C.primary,
   },
   qSelectTitle: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
     flex: 1,
   },
   marksBadge: {
-    backgroundColor: "#ECFDF5",
+    backgroundColor: C.emerald50,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
@@ -485,11 +486,11 @@ const styles = StyleSheet.create({
   marksBadgeText: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#059669",
+    color: C.emerald600,
   },
   qSelectText: {
     fontSize: 13,
-    color: "#475569",
+    color: C.slate600,
     lineHeight: 18,
   },
   publishBtn: {
@@ -505,7 +506,7 @@ const styles = StyleSheet.create({
   publishBtnText: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: C.white,
   },
   inputSublabel: {
     fontSize: 12,
@@ -522,9 +523,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 12,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     borderWidth: 1.5,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   attemptPillSelected: {
     backgroundColor: ZEEPREP_THEME.colors.primary,
@@ -536,6 +537,6 @@ const styles = StyleSheet.create({
     color: ZEEPREP_THEME.colors.textSecondary,
   },
   attemptPillTextSelected: {
-    color: "#FFFFFF",
+    color: C.white,
   },
 });

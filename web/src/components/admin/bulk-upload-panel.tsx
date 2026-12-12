@@ -181,7 +181,7 @@ export function BulkUploadPanel() {
 
               {/* Metrics Grid */}
               <div className="grid grid-cols-4 gap-3 text-center">
-                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200">
+                <div className="p-3 bg-canvas rounded-2xl border border-slate-200">
                   <p className="text-xl font-black text-slate-900 font-display">{validationResult.totalRows}</p>
                   <p className="text-[10px] font-bold text-slate-500 uppercase">Total Rows</p>
                 </div>
@@ -228,7 +228,7 @@ export function BulkUploadPanel() {
                 <Input
                   value={versionNotes}
                   onChange={(e) => setVersionNotes(e.target.value)}
-                  placeholder="e.g. Added Chapter 3 Mechanics Level 2 questions"
+                  aria-label="e.g. Added Chapter 3 Mechanics Level 2 questions" placeholder="e.g. Added Chapter 3 Mechanics Level 2 questions"
                   className="h-10 rounded-xl bg-white border-slate-200 text-xs font-medium"
                 />
               </div>

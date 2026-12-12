@@ -179,10 +179,10 @@ export function DoubtDiscussionBoard({ defaultGrade }: DoubtDiscussionBoardProps
         <div className="relative w-full sm:w-64">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <Input
-            placeholder="Search doubt questions..."
+            aria-label="Search doubt questions..." placeholder="Search doubt questions..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 h-10 rounded-2xl bg-slate-50 border-slate-200 text-xs font-medium"
+            className="pl-9 h-10 rounded-2xl bg-canvas border-slate-200 text-xs font-medium"
           />
         </div>
       </div>
@@ -300,7 +300,7 @@ export function DoubtDiscussionBoard({ defaultGrade }: DoubtDiscussionBoardProps
               </Label>
               <Input
                 required
-                placeholder="e.g. How to balance chemical equations with odd oxygen atoms?"
+                aria-label="e.g. How to balance chemical equations with odd oxygen atoms?" placeholder="e.g. How to balance chemical equations with odd oxygen atoms?"
                 value={formData.title}
                 onChange={(e) => setFormData((prev) => ({ ...prev, title: e.target.value }))}
                 className="rounded-xl border-slate-200 text-xs h-10 font-medium"
@@ -331,7 +331,7 @@ export function DoubtDiscussionBoard({ defaultGrade }: DoubtDiscussionBoardProps
                 </Label>
                 <Input
                   required
-                  placeholder="e.g. Science, Mathematics, Physics"
+                  aria-label="e.g. Science, Mathematics, Physics" placeholder="e.g. Science, Mathematics, Physics"
                   value={formData.subjectName}
                   onChange={(e) => setFormData((prev) => ({ ...prev, subjectName: e.target.value }))}
                   className="rounded-xl border-slate-200 text-xs h-10 font-medium"
@@ -346,7 +346,7 @@ export function DoubtDiscussionBoard({ defaultGrade }: DoubtDiscussionBoardProps
               <textarea
                 required
                 rows={3}
-                placeholder="Describe your exact doubt or equation you are stuck on..."
+                aria-label="Describe your exact doubt or equation you are stuck on..." placeholder="Describe your exact doubt or equation you are stuck on..."
                 value={formData.description}
                 onChange={(e) => setFormData((prev) => ({ ...prev, description: e.target.value }))}
                 className="w-full rounded-xl border border-slate-200 p-3 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -399,7 +399,7 @@ export function DoubtDiscussionBoard({ defaultGrade }: DoubtDiscussionBoardProps
                     className={`p-4 rounded-2xl border space-y-1.5 ${
                       reply.authorRole === "teacher" || reply.authorRole === "admin"
                         ? "bg-indigo-50/80 border-indigo-200"
-                        : "bg-slate-50 border-slate-200"
+                        : "bg-canvas border-slate-200"
                     }`}
                   >
                     <div className="flex items-center justify-between text-xs">
@@ -435,10 +435,10 @@ export function DoubtDiscussionBoard({ defaultGrade }: DoubtDiscussionBoardProps
             >
               <Input
                 required
-                placeholder={role === "teacher" ? "Write official teacher solution..." : "Write your response..."}
+                aria-label={role === "teacher" ? "Write official teacher solution..." : "Write your response..."} placeholder={role === "teacher" ? "Write official teacher solution..." : "Write your response..."}
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
-                className="h-10 rounded-2xl bg-slate-50 border-slate-200 text-xs font-medium flex-1"
+                className="h-10 rounded-2xl bg-canvas border-slate-200 text-xs font-medium flex-1"
               />
               <Button
                 type="submit"

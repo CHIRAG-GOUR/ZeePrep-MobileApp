@@ -23,6 +23,7 @@ import {
   FileSpreadsheet,
   HelpCircle,
 } from "lucide-react-native";
+import { C as TK } from "../constants/tokens";
 
 interface Props {
   visible: boolean;
@@ -110,20 +111,20 @@ export function QuestionSheetUploadModal({ visible, onClose, onSuccess }: Props)
           {/* Header */}
           <View style={styles.header}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <FileSpreadsheet color="#4F46E5" size={22} />
+              <FileSpreadsheet color={TK.primary} size={22} />
               <Text style={styles.title}>
                 {step === "input" ? "Import Question Sheet" : "Sheet Validation & Preview"}
               </Text>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <X size={20} color="#64748B" />
+              <X size={20} color={TK.slate500} />
             </TouchableOpacity>
           </View>
 
           {step === "input" ? (
             <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 20 }}>
               <Text style={styles.sectionSubtitle}>
-                Paste your CSV / Excel text. Supported headers: <Text style={{ fontWeight: "800", color: "#4F46E5" }}>Question, Option A, Option B, Option C, Option D, Correct Answer, Marks</Text>.
+                Paste your CSV / Excel text. Supported headers: <Text style={{ fontWeight: "800", color: TK.primary }}>Question, Option A, Option B, Option C, Option D, Correct Answer, Marks</Text>.
               </Text>
 
               <TextInput
@@ -131,20 +132,20 @@ export function QuestionSheetUploadModal({ visible, onClose, onSuccess }: Props)
                 multiline
                 value={sheetText}
                 onChangeText={setSheetText}
-                placeholder="Paste CSV / Excel text here..."
-                placeholderTextColor="#94A3B8"
+                accessibilityLabel="Paste CSV / Excel text here..." placeholder="Paste CSV / Excel text here..."
+                placeholderTextColor={TK.inkMuted}
               />
 
               <TouchableOpacity
                 style={styles.sampleTemplateBtn}
                 onPress={() => setSheetText(SAMPLE_CSV_TEMPLATE)}
               >
-                <FileSpreadsheet size={15} color="#D97706" />
+                <FileSpreadsheet size={15} color={TK.amber600} />
                 <Text style={styles.sampleTemplateText}>Load Sample CSV Template with Marks</Text>
               </TouchableOpacity>
 
               <TouchableOpacity style={styles.validateBtn} onPress={handleValidateSheet}>
-                <Upload color="#FFFFFF" size={18} />
+                <Upload color={TK.white} size={18} />
                 <Text style={styles.validateBtnText}>Validate Sheet & Preview Marks</Text>
               </TouchableOpacity>
             </ScrollView>
@@ -190,7 +191,7 @@ export function QuestionSheetUploadModal({ visible, onClose, onSuccess }: Props)
                         </View>
                       ) : (
                         <View style={styles.errorPill}>
-                          <AlertTriangle size={12} color="#EF4444" />
+                          <AlertTriangle size={12} color={TK.red500} />
                           <Text style={styles.errorPillText}>Invalid Row</Text>
                         </View>
                       )}
@@ -200,7 +201,7 @@ export function QuestionSheetUploadModal({ visible, onClose, onSuccess }: Props)
                       <>
                         <Text style={styles.previewQuestionText}>{row.questionText}</Text>
                         <Text style={styles.previewMetaText}>
-                          Correct Answer: <Text style={{ fontWeight: "700", color: "#059669" }}>{row.correctAnswer}</Text> • Marks: <Text style={{ fontWeight: "800", color: "#4F46E5" }}>{row.marks}</Text>
+                          Correct Answer: <Text style={{ fontWeight: "700", color: TK.emerald600 }}>{row.correctAnswer}</Text> • Marks: <Text style={{ fontWeight: "800", color: TK.primary }}>{row.marks}</Text>
                         </Text>
                       </>
                     ) : (
@@ -229,10 +230,10 @@ export function QuestionSheetUploadModal({ visible, onClose, onSuccess }: Props)
                   disabled={importing || !validationResult || validationResult.validCount === 0}
                 >
                   {importing ? (
-                    <ActivityIndicator color="#FFFFFF" />
+                    <ActivityIndicator color={TK.white} />
                   ) : (
                     <>
-                      <CheckCircle2 color="#FFFFFF" size={16} />
+                      <CheckCircle2 color={TK.white} size={16} />
                       <Text style={styles.publishBtnText}>
                         Publish {validationResult?.validCount || 0} Questions ({validationResult?.totalMarks || 0} Marks)
                       </Text>
@@ -257,7 +258,7 @@ const styles = StyleSheet.create({
   },
   content: {
     height: "85%",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: TK.white,
     borderRadius: 24,
     padding: 20,
   },
@@ -268,33 +269,33 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: TK.slate100,
   },
   title: {
     fontSize: 17,
     fontWeight: "800",
-    color: "#0F172A",
+    color: TK.slate900,
   },
   closeBtn: {
     padding: 6,
     borderRadius: 8,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: TK.slate100,
   },
   sectionSubtitle: {
     fontSize: 12,
-    color: "#64748B",
+    color: TK.slate500,
     marginBottom: 12,
     lineHeight: 18,
   },
   sheetTextArea: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: TK.canvas,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: TK.slate200,
     padding: 14,
     height: 240,
     fontSize: 12,
-    color: "#0F172A",
+    color: TK.slate900,
     fontFamily: "monospace",
     textAlignVertical: "top",
   },
@@ -302,42 +303,42 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#FFFBEB",
+    backgroundColor: TK.amber50,
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#FDE68A",
+    borderColor: TK.amber200,
     marginVertical: 12,
   },
   sampleTemplateText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#D97706",
+    color: TK.amber600,
   },
   validateBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: "#4F46E5",
+    backgroundColor: TK.primary,
     height: 48,
     borderRadius: 14,
     marginTop: 6,
   },
   validateBtnText: {
-    color: "#FFFFFF",
+    color: TK.white,
     fontSize: 14,
     fontWeight: "700",
   },
   statsCard: {
     flexDirection: "row",
-    backgroundColor: "#F8FAFC",
+    backgroundColor: TK.canvas,
     borderRadius: 16,
     padding: 14,
     justifyContent: "space-around",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: TK.slate200,
     marginBottom: 14,
   },
   statBox: {
@@ -346,44 +347,44 @@ const styles = StyleSheet.create({
   statValSuccess: {
     fontSize: 20,
     fontWeight: "800",
-    color: "#059669",
+    color: TK.emerald600,
   },
   statValError: {
     fontSize: 20,
     fontWeight: "800",
-    color: "#EF4444",
+    color: TK.red500,
   },
   statValMuted: {
     fontSize: 20,
     fontWeight: "800",
-    color: "#64748B",
+    color: TK.slate500,
   },
   statValMarks: {
     fontSize: 20,
     fontWeight: "800",
-    color: "#4F46E5",
+    color: TK.primary,
   },
   statLbl: {
     fontSize: 10,
     fontWeight: "700",
-    color: "#64748B",
+    color: TK.slate500,
     marginTop: 2,
   },
   previewCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: TK.white,
     borderRadius: 14,
     padding: 12,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: TK.slate200,
   },
   cardValid: {
     borderColor: "rgba(16, 185, 129, 0.3)",
-    backgroundColor: "#F0FDF4",
+    backgroundColor: TK.green50,
   },
   cardError: {
     borderColor: "rgba(239, 68, 68, 0.3)",
-    backgroundColor: "#FEF2F2",
+    backgroundColor: TK.red50,
   },
   previewHeader: {
     flexDirection: "row",
@@ -394,10 +395,10 @@ const styles = StyleSheet.create({
   previewNumber: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#0F172A",
+    color: TK.slate900,
   },
   marksChip: {
-    backgroundColor: "#ECFDF5",
+    backgroundColor: TK.emerald50,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
@@ -405,13 +406,13 @@ const styles = StyleSheet.create({
   marksChipText: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#059669",
+    color: TK.emerald600,
   },
   errorPill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#FEF2F2",
+    backgroundColor: TK.red50,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
@@ -419,22 +420,22 @@ const styles = StyleSheet.create({
   errorPillText: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#EF4444",
+    color: TK.red500,
   },
   previewQuestionText: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#1E293B",
+    color: TK.slate800,
     marginBottom: 4,
   },
   previewMetaText: {
     fontSize: 11,
-    color: "#64748B",
+    color: TK.slate500,
   },
   errorReasonText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#DC2626",
+    color: TK.red600,
     lineHeight: 16,
   },
   bottomActionsRow: {
@@ -442,20 +443,20 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
+    borderTopColor: TK.slate100,
   },
   backBtn: {
     paddingHorizontal: 16,
     height: 46,
     borderRadius: 12,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: TK.slate100,
     alignItems: "center",
     justifyContent: "center",
   },
   backBtnText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#475569",
+    color: TK.slate600,
   },
   publishBtn: {
     flex: 1,
@@ -465,11 +466,11 @@ const styles = StyleSheet.create({
     gap: 6,
     height: 46,
     borderRadius: 12,
-    backgroundColor: "#4F46E5",
+    backgroundColor: TK.primary,
   },
   publishBtnText: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: TK.white,
   },
 });

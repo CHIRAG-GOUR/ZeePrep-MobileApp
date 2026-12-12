@@ -11,7 +11,7 @@ export default function SignupStudentRedirect() {
   }, [router]);
 
   return (
-    <div className="min-h-screen bg-[#F4F5F9] flex items-center justify-center text-xs font-bold text-slate-500">
+    <div className="min-h-screen bg-canvas flex items-center justify-center text-xs font-bold text-slate-500">
       Redirecting to Student Registration...
     </div>
   );

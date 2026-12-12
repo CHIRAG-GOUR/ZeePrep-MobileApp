@@ -138,7 +138,7 @@ function TeacherRegisterContent() {
   if (registrationResult) {
     if (registrationResult.requiresApproval) {
       return (
-        <div className="min-h-screen bg-[#F4F5F9] flex items-center justify-center p-4">
+        <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -174,7 +174,7 @@ function TeacherRegisterContent() {
       );
     } else {
       return (
-        <div className="min-h-screen bg-[#F4F5F9] flex items-center justify-center p-4">
+        <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -212,7 +212,7 @@ function TeacherRegisterContent() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F5F9] flex items-center justify-center p-4 py-8">
+    <div className="min-h-screen bg-canvas flex items-center justify-center p-4 py-8">
       <motion.div
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
@@ -237,7 +237,7 @@ function TeacherRegisterContent() {
           onClick={handleGoogleSignIn}
           disabled={isLoading}
           variant="outline"
-          className="w-full h-11 bg-white hover:bg-slate-50 border-slate-200 text-slate-700 font-extrabold text-xs rounded-xl shadow-xs gap-3"
+          className="w-full h-11 bg-white hover:bg-canvas border-slate-200 text-slate-700 font-extrabold text-xs rounded-xl shadow-xs gap-3"
         >
           <svg className="h-4 w-4" viewBox="0 0 24 24">
             <path
@@ -268,7 +268,7 @@ function TeacherRegisterContent() {
         </div>
 
         {/* Domain Helper Banner */}
-        <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs space-y-1 text-slate-600">
+        <div className="p-3 bg-canvas border border-slate-200 rounded-2xl text-xs space-y-1 text-slate-600">
           <p className="font-extrabold text-slate-800 flex items-center gap-1.5">
             <ShieldCheck className="h-4 w-4 text-emerald-600" /> Trusted Institutional Domains (Instant Activation):
           </p>
@@ -296,10 +296,10 @@ function TeacherRegisterContent() {
               <label className="text-[11px] font-extrabold text-slate-700 uppercase">Full Name</label>
               <Input
                 type="text"
-                placeholder="Dr. Ramesh Sharma"
+                aria-label="Dr. Ramesh Sharma" placeholder="Dr. Ramesh Sharma"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="h-11 bg-slate-50 border-slate-200 rounded-xl text-sm font-medium"
+                className="h-11 bg-canvas border-slate-200 rounded-xl text-sm font-medium"
                 required
               />
             </div>
@@ -308,10 +308,10 @@ function TeacherRegisterContent() {
               <label className="text-[11px] font-extrabold text-slate-700 uppercase">Work Email</label>
               <Input
                 type="email"
-                placeholder="teacher@school.com"
+                aria-label="teacher@school.com" placeholder="teacher@school.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="h-11 bg-slate-50 border-slate-200 rounded-xl text-sm font-medium"
+                className="h-11 bg-canvas border-slate-200 rounded-xl text-sm font-medium"
                 required
               />
             </div>
@@ -332,7 +332,7 @@ function TeacherRegisterContent() {
               <select
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold px-3 text-slate-800"
+                className="w-full h-11 bg-canvas border border-slate-200 rounded-xl text-xs font-bold px-3 text-slate-800"
               >
                 <option value="Mathematics">Mathematics</option>
                 <option value="Physics">Physics</option>
@@ -350,7 +350,7 @@ function TeacherRegisterContent() {
               <select
                 value={grade}
                 onChange={(e) => setGrade(e.target.value)}
-                className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold px-3 text-slate-800"
+                className="w-full h-11 bg-canvas border border-slate-200 rounded-xl text-xs font-bold px-3 text-slate-800"
               >
                 <option value="6">Class 6</option>
                 <option value="7">Class 7</option>
@@ -369,7 +369,7 @@ function TeacherRegisterContent() {
               <select
                 value={section}
                 onChange={(e) => setSection(e.target.value)}
-                className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold px-3 text-slate-800"
+                className="w-full h-11 bg-canvas border border-slate-200 rounded-xl text-xs font-bold px-3 text-slate-800"
               >
                 <option value="A">Section A</option>
                 <option value="B">Section B</option>
@@ -385,7 +385,7 @@ function TeacherRegisterContent() {
                 <select
                   value={stream}
                   onChange={(e) => setStream(e.target.value)}
-                  className="w-full h-11 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold px-3 text-slate-800"
+                  className="w-full h-11 bg-canvas border border-slate-200 rounded-xl text-xs font-bold px-3 text-slate-800"
                 >
                   <option value="Science">Science (PCM/PCB)</option>
                   <option value="Commerce">Commerce</option>
@@ -400,10 +400,10 @@ function TeacherRegisterContent() {
             <div className="relative">
               <Input
                 type={showPassword ? "text" : "password"}
-                placeholder="At least 8 characters"
+                aria-label="At least 8 characters" placeholder="At least 8 characters"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="h-11 bg-slate-50 border-slate-200 rounded-xl text-sm pr-10 font-medium"
+                className="h-11 bg-canvas border-slate-200 rounded-xl text-sm pr-10 font-medium"
                 required
               />
               <button
@@ -420,10 +420,10 @@ function TeacherRegisterContent() {
             <label className="text-[11px] font-extrabold text-slate-700 uppercase">Confirm Password</label>
             <Input
               type="password"
-              placeholder="Confirm your password"
+              aria-label="Confirm your password" placeholder="Confirm your password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="h-11 bg-slate-50 border-slate-200 rounded-xl text-sm font-medium"
+              className="h-11 bg-canvas border-slate-200 rounded-xl text-sm font-medium"
               required
             />
           </div>
@@ -457,7 +457,7 @@ function TeacherRegisterContent() {
 
 export default function RegisterTeacherPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#F4F5F9] flex items-center justify-center text-xs font-bold text-slate-500">Loading Teacher Registration...</div>}>
+    <Suspense fallback={<div className="min-h-screen bg-canvas flex items-center justify-center text-xs font-bold text-slate-500">Loading Teacher Registration...</div>}>
       <TeacherRegisterContent />
     </Suspense>
   );

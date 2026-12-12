@@ -49,7 +49,7 @@ export default function TeacherLeaderboardPage() {
         <div>
           <label className="text-[11px] font-bold text-slate-500">Class</label>
           <Select value={selectedClass} onValueChange={setSelectedClass}>
-            <SelectTrigger className="mt-1 h-10 rounded-xl bg-slate-50 border-slate-200 text-xs">
+            <SelectTrigger className="mt-1 h-10 rounded-xl bg-canvas border-slate-200 text-xs">
               <SelectValue placeholder="Select Class" />
             </SelectTrigger>
             <SelectContent>
@@ -63,7 +63,7 @@ export default function TeacherLeaderboardPage() {
         <div>
           <label className="text-[11px] font-bold text-slate-500">Section</label>
           <Select value={selectedSection} onValueChange={setSelectedSection}>
-            <SelectTrigger className="mt-1 h-10 rounded-xl bg-slate-50 border-slate-200 text-xs">
+            <SelectTrigger className="mt-1 h-10 rounded-xl bg-canvas border-slate-200 text-xs">
               <SelectValue placeholder="Select Section" />
             </SelectTrigger>
             <SelectContent>
@@ -77,7 +77,7 @@ export default function TeacherLeaderboardPage() {
         <div>
           <label className="text-[11px] font-bold text-slate-500">Subject</label>
           <Select value={selectedSubject} onValueChange={setSelectedSubject}>
-            <SelectTrigger className="mt-1 h-10 rounded-xl bg-slate-50 border-slate-200 text-xs">
+            <SelectTrigger className="mt-1 h-10 rounded-xl bg-canvas border-slate-200 text-xs">
               <SelectValue placeholder="Select Subject" />
             </SelectTrigger>
             <SelectContent>
@@ -108,7 +108,7 @@ export default function TeacherLeaderboardPage() {
               <tbody className="divide-y divide-slate-200 bg-white">
                 {filteredLeaderboard.map((entry, idx) => {
                   const isTop3 = idx < 3;
-                  const rankBadge = idx === 0 ? "bg-amber-100 text-amber-900 border-amber-300" : idx === 1 ? "bg-slate-100 text-slate-800 border-slate-300" : idx === 2 ? "bg-orange-100 text-orange-900 border-orange-300" : "bg-slate-50 text-slate-600 border-slate-200";
+                  const rankBadge = idx === 0 ? "bg-amber-100 text-amber-900 border-amber-300" : idx === 1 ? "bg-slate-100 text-slate-800 border-slate-300" : idx === 2 ? "bg-orange-100 text-orange-900 border-orange-300" : "bg-canvas text-slate-600 border-slate-200";
 
                   return (
                     <motion.tr

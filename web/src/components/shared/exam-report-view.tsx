@@ -355,7 +355,7 @@ export function ExamReportView({
             <p className="text-2xl font-black text-rose-900 font-display mt-1">{incorrectCount} Qs</p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+          <div className="p-4 rounded-2xl bg-canvas border border-slate-200 text-center">
             <p className="text-xs font-bold text-slate-600 uppercase">Unattempted Questions</p>
             <p className="text-2xl font-black text-slate-800 font-display mt-1">{skippedCount} Qs</p>
           </div>
@@ -505,7 +505,7 @@ export function ExamReportView({
         {recommendedResources && recommendedResources.length > 0 ? (
           <div className="space-y-3">
             {recommendedResources.map((item, idx) => (
-              <div key={item.id || idx} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-indigo-300 transition-all">
+              <div key={item.id || idx} className="p-4 rounded-2xl bg-canvas border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-indigo-300 transition-all">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <Badge className="bg-indigo-600 text-white font-black text-xs">
@@ -533,7 +533,7 @@ export function ExamReportView({
             ))}
           </div>
         ) : (
-          <div className="p-8 text-center bg-slate-50 border border-slate-200 border-dashed rounded-2xl space-y-2">
+          <div className="p-8 text-center bg-canvas border border-slate-200 border-dashed rounded-2xl space-y-2">
             <BookOpen className="h-8 w-8 text-slate-300 mx-auto" />
             <p className="font-extrabold text-slate-700 text-xs">No Teacher Study Resources Uploaded Yet</p>
             <p className="text-[11px] text-slate-500">
@@ -593,7 +593,7 @@ export function ExamReportView({
                 <Textarea
                   value={academicText}
                   onChange={(e) => setAcademicText(e.target.value)}
-                  placeholder="Assess overall academic mastery..."
+                  aria-label="Assess overall academic mastery..." placeholder="Assess overall academic mastery..."
                   className="rounded-2xl bg-white border-slate-200 text-xs min-h-[75px]"
                 />
               </div>
@@ -603,7 +603,7 @@ export function ExamReportView({
                 <Textarea
                   value={gapsText}
                   onChange={(e) => setGapsText(e.target.value)}
-                  placeholder="Specific topics or formulas needing review..."
+                  aria-label="Specific topics or formulas needing review..." placeholder="Specific topics or formulas needing review..."
                   className="rounded-2xl bg-white border-slate-200 text-xs min-h-[75px]"
                 />
               </div>
@@ -613,7 +613,7 @@ export function ExamReportView({
                 <Textarea
                   value={timeText}
                   onChange={(e) => setTimeText(e.target.value)}
-                  placeholder="Pacing, question skipping, and time pressure..."
+                  aria-label="Pacing, question skipping, and time pressure..." placeholder="Pacing, question skipping, and time pressure..."
                   className="rounded-2xl bg-white border-slate-200 text-xs min-h-[75px]"
                 />
               </div>
@@ -623,7 +623,7 @@ export function ExamReportView({
                 <Textarea
                   value={behaviourText}
                   onChange={(e) => setBehaviourText(e.target.value)}
-                  placeholder="Focus, tab switches, discipline..."
+                  aria-label="Focus, tab switches, discipline..." placeholder="Focus, tab switches, discipline..."
                   className="rounded-2xl bg-white border-slate-200 text-xs min-h-[75px]"
                 />
               </div>
@@ -633,7 +633,7 @@ export function ExamReportView({
                 <Textarea
                   value={homeworkText}
                   onChange={(e) => setHomeworkText(e.target.value)}
-                  placeholder="Assigned worksheets, chapter exercises..."
+                  aria-label="Assigned worksheets, chapter exercises..." placeholder="Assigned worksheets, chapter exercises..."
                   className="rounded-2xl bg-white border-slate-200 text-xs min-h-[75px]"
                 />
               </div>
@@ -643,7 +643,7 @@ export function ExamReportView({
                 <Textarea
                   value={revisionText}
                   onChange={(e) => setRevisionText(e.target.value)}
-                  placeholder="Sprint schedule before terminal exams..."
+                  aria-label="Sprint schedule before terminal exams..." placeholder="Sprint schedule before terminal exams..."
                   className="rounded-2xl bg-white border-slate-200 text-xs min-h-[75px]"
                 />
               </div>
@@ -653,7 +653,7 @@ export function ExamReportView({
                 <Textarea
                   value={parentText}
                   onChange={(e) => setParentText(e.target.value)}
-                  placeholder="Feedback for parent-teacher meeting..."
+                  aria-label="Feedback for parent-teacher meeting..." placeholder="Feedback for parent-teacher meeting..."
                   className="rounded-2xl bg-white border-slate-200 text-xs min-h-[75px]"
                 />
               </div>
@@ -663,14 +663,14 @@ export function ExamReportView({
                 <Textarea
                   value={remarksText}
                   onChange={(e) => setRemarksText(e.target.value)}
-                  placeholder="General notes for student scorecard..."
+                  aria-label="General notes for student scorecard..." placeholder="General notes for student scorecard..."
                   className="rounded-2xl bg-white border-slate-200 text-xs min-h-[75px]"
                 />
               </div>
             </div>
 
             {/* Digital Signature & Verification Box */}
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="p-4 bg-canvas border border-slate-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1 flex-1">
                 <label className="text-[11px] font-black text-slate-700 uppercase">Faculty Digital Signature / Name</label>
                 <input
@@ -719,7 +719,7 @@ export function ExamReportView({
             </thead>
             <tbody className="divide-y divide-slate-200 bg-white">
               {questions.map((q, idx) => (
-                <tr key={q.id || idx} className="hover:bg-slate-50">
+                <tr key={q.id || idx} className="hover:bg-canvas">
                   <td className="p-3 font-mono font-bold text-slate-500">{idx + 1}</td>
                   <td className="p-3 font-bold text-slate-900 max-w-xs truncate">{q.questionText}</td>
                   <td className="p-3 font-mono font-bold text-slate-700">{q.userAnswer}</td>

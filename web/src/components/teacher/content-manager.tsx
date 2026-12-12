@@ -47,7 +47,7 @@ function TopicRow({
           {resources.map((resource) => {
             const Icon = resourceIcons[resource.type] || FileText;
             return (
-              <div key={resource.id} className="flex items-center gap-3 bg-slate-50 p-2 rounded-md group">
+              <div key={resource.id} className="flex items-center gap-3 bg-canvas p-2 rounded-md group">
                 <Icon className="h-4 w-4 text-indigo-500" />
                 <span className="text-xs font-medium text-slate-700 flex-1 truncate">{resource.title}</span>
                 <Badge variant="secondary" className="text-[10px]">{resource.type.replace("_", " ")}</Badge>
@@ -112,7 +112,7 @@ export function ContentManager() {
                 </button>
 
                 {expandedSubject === subject.id && (
-                  <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} className="border-t border-slate-100 bg-slate-50/50 p-4">
+                  <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} className="border-t border-slate-100 bg-canvas/50 p-4">
                     <div className="space-y-2 pl-14">
                       {topics.map((topic) => (
                         <TopicRow

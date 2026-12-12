@@ -117,7 +117,7 @@ export default function TeacherDashboardPage() {
         </CardHeader>
         <CardContent>
           {attemptsCount === 0 ? (
-            <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-200 border-dashed">
+            <div className="p-8 text-center bg-canvas rounded-2xl border border-slate-200 border-dashed">
               <p className="text-sm font-bold text-slate-800">No Student Submissions Yet</p>
               <p className="text-xs text-slate-500 mt-1">Student attempt records will appear here automatically upon exam completion.</p>
             </div>
@@ -134,7 +134,7 @@ export default function TeacherDashboardPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-200 bg-white">
                   {attempts.map((att) => (
-                    <tr key={att.id} className="hover:bg-slate-50">
+                    <tr key={att.id} className="hover:bg-canvas">
                       <td className="p-3 font-bold text-slate-900">{att.studentId}</td>
                       <td className="p-3 font-mono text-slate-600">{att.examId}</td>
                       <td className="p-3 font-black text-indigo-600 font-display">{att.score} / {att.totalMarks}</td>

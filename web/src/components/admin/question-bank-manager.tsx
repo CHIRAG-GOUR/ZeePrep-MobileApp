@@ -326,7 +326,7 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
         </div>
 
         <div className="w-full lg:w-auto min-w-[320px]">
-          <Card className="p-2.5 bg-slate-50/80 border border-slate-200/80 rounded-2xl space-y-2">
+          <Card className="p-2.5 bg-canvas/80 border border-slate-200/80 rounded-2xl space-y-2">
             {/* Row 1: Bank | Upload Questions | AI Question Generator */}
             <div className="grid grid-cols-3 gap-2">
               <Button
@@ -425,7 +425,7 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
           )}
 
           {/* Mandatory Pre-Upload Selection Grid */}
-          <div className="p-5 rounded-3xl bg-slate-50 border border-slate-200 space-y-4">
+          <div className="p-5 rounded-3xl bg-canvas border border-slate-200 space-y-4">
             <h4 className="text-xs font-extrabold uppercase text-slate-700 tracking-wider font-display">
               1. Target Classification & Class-Specific Subjects
             </h4>
@@ -497,7 +497,7 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
                 <div className="flex items-center gap-2 p-3 bg-indigo-50/80 rounded-2xl border border-indigo-200">
                   <Input
                     type="text"
-                    placeholder="Enter custom subject name (e.g., Regional Language, Applied Physics...)"
+                    aria-label="Enter custom subject name (e.g., Regional Language, Applied Physics...)" placeholder="Enter custom subject name (e.g., Regional Language, Applied Physics...)"
                     value={customSubjectInput}
                     onChange={(e) => setCustomSubjectInput(e.target.value)}
                     className="h-9 rounded-xl bg-white text-xs border-slate-200"
@@ -517,10 +517,10 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                   <input
                     type="text"
-                    placeholder={`Search subjects for Class ${uploadGrade}...`}
+                    aria-label={`Search subjects for Class ${uploadGrade}...`} placeholder={`Search subjects for Class ${uploadGrade}...`}
                     value={subjectSearchText}
                     onChange={(e) => setSubjectSearchText(e.target.value)}
-                    className="w-full h-8 rounded-xl bg-slate-50 border border-slate-200 pl-8 pr-3 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
+                    className="w-full h-8 rounded-xl bg-canvas border border-slate-200 pl-8 pr-3 text-xs text-slate-800 focus:outline-none focus:border-indigo-500"
                   />
                 </div>
 
@@ -553,7 +553,7 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
                 <Label className="text-xs font-bold text-slate-700">Chapter Name</Label>
                 <Input
                   type="text"
-                  placeholder="e.g. Motion & Kinematics"
+                  aria-label="e.g. Motion & Kinematics" placeholder="e.g. Motion & Kinematics"
                   value={uploadChapter}
                   onChange={(e) => setUploadChapter(e.target.value)}
                   className="mt-1.5 h-10 rounded-xl bg-white border-slate-200 text-xs"
@@ -564,7 +564,7 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
                 <Label className="text-xs font-bold text-slate-700">Topic Name</Label>
                 <Input
                   type="text"
-                  placeholder="e.g. Speed & Velocity"
+                  aria-label="e.g. Speed & Velocity" placeholder="e.g. Speed & Velocity"
                   value={uploadTopic}
                   onChange={(e) => setUploadTopic(e.target.value)}
                   className="mt-1.5 h-10 rounded-xl bg-white border-slate-200 text-xs"
@@ -713,7 +713,7 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
                 </DialogDescription>
               </DialogHeader>
               
-              <div className="flex-1 overflow-y-auto p-6 space-y-4 bg-slate-50/50">
+              <div className="flex-1 overflow-y-auto p-6 space-y-4 bg-canvas/50">
                 {parsedRows.map((row, idx) => (
                   <div key={idx} className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                     <div className="flex items-center gap-2 mb-2">
@@ -739,7 +739,7 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
                             className={`p-2.5 rounded-xl border flex items-center gap-2 font-medium ${
                               isCorrect
                                 ? "bg-emerald-50/70 border-emerald-300 text-emerald-900 font-extrabold"
-                                : "bg-slate-50 border-slate-200 text-slate-700"
+                                : "bg-canvas border-slate-200 text-slate-700"
                             }`}
                           >
                             <span className="h-5 w-5 rounded-full bg-white border text-[10px] font-bold flex items-center justify-center shrink-0">
@@ -819,7 +819,7 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
               <div>
                 <Label className="text-[10px] font-bold uppercase text-slate-400">Board</Label>
                 <Select value={selectedBoardFilter} onValueChange={(val) => { setSelectedBoardFilter(val); setIsFilterActive(true); }}>
-                  <SelectTrigger className="mt-1 h-9 rounded-xl text-xs font-bold bg-slate-50 border-slate-200">
+                  <SelectTrigger className="mt-1 h-9 rounded-xl text-xs font-bold bg-canvas border-slate-200">
                     <SelectValue placeholder="All Boards" />
                   </SelectTrigger>
                   <SelectContent>
@@ -833,7 +833,7 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
               <div>
                 <Label className="text-[10px] font-bold uppercase text-slate-400">Class / Grade</Label>
                 <Select value={selectedGradeFilter} onValueChange={(val) => { setSelectedGradeFilter(val); setIsFilterActive(true); }}>
-                  <SelectTrigger className="mt-1 h-9 rounded-xl text-xs font-bold bg-slate-50 border-slate-200">
+                  <SelectTrigger className="mt-1 h-9 rounded-xl text-xs font-bold bg-canvas border-slate-200">
                     <SelectValue placeholder="All Grades" />
                   </SelectTrigger>
                   <SelectContent>
@@ -848,7 +848,7 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
               <div>
                 <Label className="text-[10px] font-bold uppercase text-slate-400">Subject</Label>
                 <Select value={selectedSubjectFilter} onValueChange={(val) => { setSelectedSubjectFilter(val); setIsFilterActive(true); }}>
-                  <SelectTrigger className="mt-1 h-9 rounded-xl text-xs font-bold bg-slate-50 border-slate-200">
+                  <SelectTrigger className="mt-1 h-9 rounded-xl text-xs font-bold bg-canvas border-slate-200">
                     <SelectValue placeholder="All Subjects" />
                   </SelectTrigger>
                   <SelectContent>
@@ -863,7 +863,7 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
               <div>
                 <Label className="text-[10px] font-bold uppercase text-slate-400">Difficulty Level</Label>
                 <Select value={selectedDifficulty} onValueChange={(val) => { setSelectedDifficulty(val); setIsFilterActive(true); }}>
-                  <SelectTrigger className="mt-1 h-9 rounded-xl text-xs font-bold bg-slate-50 border-slate-200">
+                  <SelectTrigger className="mt-1 h-9 rounded-xl text-xs font-bold bg-canvas border-slate-200">
                     <SelectValue placeholder="All Levels" />
                   </SelectTrigger>
                   <SelectContent>
@@ -882,7 +882,7 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <Input
               type="text"
-              placeholder="Search by question text, Question ID, chapter, or topic..."
+              aria-label="Search by question text, Question ID, chapter, or topic..." placeholder="Search by question text, Question ID, chapter, or topic..."
               value={searchQuery}
               onChange={(e) => { setSearchQuery(e.target.value); if (e.target.value) setIsFilterActive(true); }}
               className="pl-10 h-11 rounded-2xl bg-white border-slate-200/80 text-xs shadow-xs focus:ring-2 focus:ring-indigo-100 font-medium"
@@ -963,7 +963,7 @@ Columns: Question ID, Board, Class, Section, Subject, Chapter, Topic, Difficulty
                                 className={`p-2.5 rounded-xl border flex items-center gap-2 font-medium ${
                                   isCorrect
                                     ? "bg-emerald-50/70 border-emerald-300 text-emerald-900 font-extrabold"
-                                    : "bg-slate-50 border-slate-200 text-slate-700"
+                                    : "bg-canvas border-slate-200 text-slate-700"
                                 }`}
                               >
                                 <span className="h-5 w-5 rounded-full bg-white border text-[10px] font-bold flex items-center justify-center shrink-0">

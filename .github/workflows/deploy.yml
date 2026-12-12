@@ -36,6 +36,8 @@ jobs:
       - run: npm i -g firebase-tools@15.31.0
       - name: Typecheck app
         run: npx tsc --noEmit
+      - name: Design tokens in sync
+        run: node scripts/sync-tokens.mjs --check
       - name: Unit tests
         run: npx vitest run
       - name: Rules and functions tests (emulators)

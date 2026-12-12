@@ -124,7 +124,7 @@ export function AddResourceDialog({ topicId, isOpen, onClose, onComplete }: AddR
           <div className="space-y-2">
             <Label>Title</Label>
             <Input 
-              placeholder="e.g., Chapter 1 Introduction" 
+              aria-label="e.g., Chapter 1 Introduction" placeholder="e.g., Chapter 1 Introduction" 
               value={title} 
               onChange={(e) => setTitle(e.target.value)} 
               disabled={isUploading}
@@ -148,7 +148,7 @@ export function AddResourceDialog({ topicId, isOpen, onClose, onComplete }: AddR
               <Label>{type === "video_link" ? "Video URL (YouTube/Vimeo)" : "Website URL"}</Label>
               <Input 
                 type="url" 
-                placeholder="https://..." 
+                aria-label="https://..." placeholder="https://..." 
                 value={url} 
                 onChange={(e) => setUrl(e.target.value)} 
                 disabled={isUploading}

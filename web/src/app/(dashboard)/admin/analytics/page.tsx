@@ -108,7 +108,7 @@ export default function AdminAnalyticsPage() {
               <select
                 value={selectedStudentUid || activeStudent?.uid || ""}
                 onChange={(e) => setSelectedStudentUid(e.target.value)}
-                className="h-10 px-4 rounded-2xl border border-slate-200 text-xs font-bold bg-slate-50 text-slate-900 w-full sm:w-80"
+                className="h-10 px-4 rounded-2xl border border-slate-200 text-xs font-bold bg-canvas text-slate-900 w-full sm:w-80"
               >
                 {studentList.map((s) => (
                   <option key={s.uid} value={s.uid}>
@@ -158,7 +158,7 @@ export default function AdminAnalyticsPage() {
                 ) : (
                   <div className="space-y-3">
                     {studentAtts.map((att, idx) => (
-                      <div key={att.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                      <div key={att.id} className="p-4 rounded-2xl bg-canvas border border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-3">
                         <div>
                           <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 block mb-0.5">
                             Exam Level {idx + 1} Diagnostic
@@ -197,7 +197,7 @@ export default function AdminAnalyticsPage() {
               <select
                 value={selectedClass}
                 onChange={(e) => setSelectedClass(e.target.value)}
-                className="h-10 px-4 rounded-2xl border border-slate-200 text-xs font-bold bg-slate-50 text-slate-900 w-48"
+                className="h-10 px-4 rounded-2xl border border-slate-200 text-xs font-bold bg-canvas text-slate-900 w-48"
               >
                 {["6", "7", "8", "9", "10", "11", "12"].map((c) => (
                   <option key={c} value={c}>Class {c}</option>
@@ -237,7 +237,7 @@ export default function AdminAnalyticsPage() {
               <select
                 value={selectedSubject}
                 onChange={(e) => setSelectedSubject(e.target.value)}
-                className="h-10 px-4 rounded-2xl border border-slate-200 text-xs font-bold bg-slate-50 text-slate-900 w-60"
+                className="h-10 px-4 rounded-2xl border border-slate-200 text-xs font-bold bg-canvas text-slate-900 w-60"
               >
                 {["Science", "Mathematics", "Physics", "Chemistry", "Biology", "English"].map((sub) => (
                   <option key={sub} value={sub}>{sub}</option>
@@ -308,7 +308,7 @@ export default function AdminAnalyticsPage() {
             </div>
 
             {/* 3-Level Accuracy Progression */}
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <div className="p-4 rounded-2xl bg-canvas border border-slate-200 space-y-3">
               <h3 className="font-extrabold text-xs text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
                 <TrendingUp className="h-4 w-4 text-indigo-600" /> 3-Level Performance Breakdown
               </h3>

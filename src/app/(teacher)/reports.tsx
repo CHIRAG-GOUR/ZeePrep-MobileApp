@@ -16,6 +16,7 @@ import type { Report } from "../../types";
 import { ZEEPREP_THEME } from "../../constants/theme";
 import { FileBarChart, Search, ChevronRight, GraduationCap, Award, TrendingUp, Users } from "lucide-react-native";
 import { AppHeader } from "../../components/AppHeader";
+import { C } from "../../constants/tokens";
 
 export default function TeacherReportsScreen() {
   const router = useRouter();
@@ -113,11 +114,11 @@ export default function TeacherReportsScreen() {
       {loadError && (
         <View
           accessibilityRole="alert"
-          style={{ marginHorizontal: 16, marginTop: 12, padding: 12, borderRadius: 10, backgroundColor: "#FEF2F2", borderWidth: 1, borderColor: "#FECACA" }}
+          style={{ marginHorizontal: 16, marginTop: 12, padding: 12, borderRadius: 10, backgroundColor: C.red50, borderWidth: 1, borderColor: C.red200 }}
         >
-          <Text style={{ color: "#991B1B", fontSize: 13, fontWeight: "600" }}>{loadError}</Text>
-          <TouchableOpacity onPress={() => fetchReports()} accessibilityRole="button" style={{ marginTop: 8, alignSelf: "flex-start", paddingVertical: 6, paddingHorizontal: 12, borderRadius: 8, backgroundColor: "#991B1B" }}>
-            <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 12 }}>Retry</Text>
+          <Text style={{ color: C.red800, fontSize: 13, fontWeight: "600" }}>{loadError}</Text>
+          <TouchableOpacity onPress={() => fetchReports()} accessibilityRole="button" style={{ marginTop: 8, alignSelf: "flex-start", paddingVertical: 6, paddingHorizontal: 12, borderRadius: 8, backgroundColor: C.red800 }}>
+            <Text style={{ color: C.white, fontWeight: "700", fontSize: 12 }}>Retry</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -151,11 +152,11 @@ export default function TeacherReportsScreen() {
       </View>
 
       <View style={styles.searchBarContainer}>
-        <Search size={18} color="#64748B" />
+        <Search size={18} color={C.slate500} />
         <TextInput
           style={styles.searchInput}
-          placeholder="Search by student name, exam title, grade..."
-          placeholderTextColor="#94A3B8"
+          accessibilityLabel="Search by student name, exam title, grade..." placeholder="Search by student name, exam title, grade..."
+          placeholderTextColor={C.inkMuted}
           value={searchQuery}
           onChangeText={setSearchQuery}
         />
@@ -181,16 +182,16 @@ export default function TeacherReportsScreen() {
                 {/* Class Header Banner */}
                 <View style={styles.classBanner}>
                   <View style={styles.classBannerLeft}>
-                    <GraduationCap size={20} color="#4F46E5" />
+                    <GraduationCap size={20} color={C.primary} />
                     <Text style={styles.classBannerTitle}>{className} Diagnostic Results</Text>
                   </View>
                   <View style={styles.classBannerStats}>
                     <View style={styles.statBadge}>
-                      <Users size={12} color="#6366F1" />
+                      <Users size={12} color={C.indigo500} />
                       <Text style={styles.statText}>{items.length} Submissions</Text>
                     </View>
                     <View style={styles.statBadge}>
-                      <TrendingUp size={12} color="#059669" />
+                      <TrendingUp size={12} color={C.emerald600} />
                       <Text style={styles.statText}>{avgScore}% Avg</Text>
                     </View>
                   </View>
@@ -214,13 +215,13 @@ export default function TeacherReportsScreen() {
                       <View
                         style={[
                           styles.scorePill,
-                          { backgroundColor: (r.percentage || 0) >= 50 ? "#ECFDF5" : "#FEF2F2" },
+                          { backgroundColor: (r.percentage || 0) >= 50 ? C.emerald50 : C.red50 },
                         ]}
                       >
                         <Text
                           style={[
                             styles.scoreText,
-                            { color: (r.percentage || 0) >= 50 ? "#059669" : "#DC2626" },
+                            { color: (r.percentage || 0) >= 50 ? C.emerald600 : C.red600 },
                           ]}
                         >
                           {r.percentage}%
@@ -244,7 +245,7 @@ export default function TeacherReportsScreen() {
 
                     <View style={styles.actionRow}>
                       <Text style={styles.actionText}>View Detailed Faculty Diagnostic & Predictions</Text>
-                      <ChevronRight size={16} color="#4F46E5" />
+                      <ChevronRight size={16} color={C.primary} />
                     </View>
                   </TouchableOpacity>
                 ))}
@@ -274,34 +275,34 @@ const styles = StyleSheet.create({
   },
   classFilterBar: {
     paddingVertical: 10,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
+    borderBottomColor: C.slate200,
   },
   classFilterChip: {
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 16,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: C.slate300,
   },
   classFilterChipActive: {
-    backgroundColor: "#4F46E5",
-    borderColor: "#4F46E5",
+    backgroundColor: C.primary,
+    borderColor: C.primary,
   },
   classFilterChipText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#475569",
+    color: C.slate600,
   },
   classFilterChipTextActive: {
-    color: "#FFFFFF",
+    color: C.white,
   },
   searchBarContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     marginHorizontal: 16,
     marginTop: 12,
     marginBottom: 6,
@@ -309,13 +310,13 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     gap: 10,
   },
   searchInput: {
     flex: 1,
     fontSize: 13,
-    color: "#0F172A",
+    color: C.slate900,
   },
   scrollContent: {
     padding: 16,
@@ -328,13 +329,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 12,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   classBannerLeft: {
     flexDirection: "row",
@@ -344,7 +345,7 @@ const styles = StyleSheet.create({
   classBannerTitle: {
     fontSize: 14.5,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   classBannerStats: {
     flexDirection: "row",
@@ -353,7 +354,7 @@ const styles = StyleSheet.create({
   statBadge: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,
@@ -362,16 +363,16 @@ const styles = StyleSheet.create({
   statText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#334155",
+    color: C.slate700,
   },
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 16,
     padding: 16,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    shadowColor: "#000",
+    borderColor: C.slate200,
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
     shadowRadius: 4,
@@ -389,11 +390,11 @@ const styles = StyleSheet.create({
   studentName: {
     fontSize: 15,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   studentMeta: {
     fontSize: 12,
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 2,
   },
   scorePill: {
@@ -408,7 +409,7 @@ const styles = StyleSheet.create({
   examTitle: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#334155",
+    color: C.slate700,
     marginBottom: 12,
   },
   metaRow: {
@@ -416,19 +417,19 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
+    borderTopColor: C.slate100,
     marginBottom: 12,
   },
   metaText: {
     fontSize: 12,
-    color: "#64748B",
+    color: C.slate500,
     fontWeight: "600",
   },
   actionRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
@@ -436,26 +437,26 @@ const styles = StyleSheet.create({
   actionText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#4F46E5",
+    color: C.primary,
   },
   emptyBox: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 16,
     padding: 32,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     marginTop: 20,
   },
   emptyTitle: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#334155",
+    color: C.slate700,
     marginTop: 12,
   },
   emptySubtitle: {
     fontSize: 13,
-    color: "#64748B",
+    color: C.slate500,
     textAlign: "center",
     marginTop: 6,
     lineHeight: 18,

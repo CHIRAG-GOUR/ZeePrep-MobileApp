@@ -61,7 +61,7 @@ export function ExcelViewer({ fileUrl, title }: ExcelViewerProps) {
 
   if (loading) {
     return (
-      <div className="w-full h-[500px] rounded-2xl border border-slate-200 bg-slate-50 flex flex-col items-center justify-center gap-3 p-6 text-center">
+      <div className="w-full h-[500px] rounded-2xl border border-slate-200 bg-canvas flex flex-col items-center justify-center gap-3 p-6 text-center">
         <div className="h-12 w-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shadow-xs">
           <Loader2 className="h-6 w-6 animate-spin" />
         </div>
@@ -138,7 +138,7 @@ export function ExcelViewer({ fileUrl, title }: ExcelViewerProps) {
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search spreadsheet data..."
+            aria-label="Search spreadsheet data..." placeholder="Search spreadsheet data..."
             className="h-8 text-xs pl-8 bg-slate-800 border-slate-700 text-white placeholder:text-slate-500 rounded-xl focus-visible:ring-emerald-500"
           />
         </div>
@@ -167,7 +167,7 @@ export function ExcelViewer({ fileUrl, title }: ExcelViewerProps) {
       )}
 
       {/* Grid Table Container */}
-      <div className="flex-1 overflow-auto bg-slate-50">
+      <div className="flex-1 overflow-auto bg-canvas">
         {filteredRows.length === 0 ? (
           <div className="h-full flex items-center justify-center p-8 text-center text-xs text-slate-500 font-bold">
             No rows match your search query "{searchQuery}".
@@ -196,7 +196,7 @@ export function ExcelViewer({ fileUrl, title }: ExcelViewerProps) {
                   <tr
                     key={rIdx}
                     className={`border-b border-slate-200 hover:bg-emerald-50/50 transition-colors ${
-                      isHeaderRow ? "bg-emerald-100/60 font-bold text-slate-900" : rIdx % 2 === 0 ? "bg-white" : "bg-slate-50/80"
+                      isHeaderRow ? "bg-emerald-100/60 font-bold text-slate-900" : rIdx % 2 === 0 ? "bg-white" : "bg-canvas/80"
                     }`}
                   >
                     <td className="py-1.5 px-2 text-center text-[10px] font-bold text-slate-400 border-r border-slate-200 bg-slate-100/80">

@@ -104,7 +104,7 @@ export default function TeacherAssessmentsPage() {
             onClick={handleBulkZipDownload}
             disabled={isZipping}
             variant="outline"
-            className="h-10 px-4 rounded-xl border border-slate-200 text-slate-800 bg-white hover:bg-slate-50 font-bold text-xs gap-2 shadow-xs"
+            className="h-10 px-4 rounded-xl border border-slate-200 text-slate-800 bg-white hover:bg-canvas font-bold text-xs gap-2 shadow-xs"
           >
             <Download className="h-4 w-4 text-emerald-600" />
             {isZipping ? "Creating ZIP..." : "Download Class Reports (.ZIP)"}

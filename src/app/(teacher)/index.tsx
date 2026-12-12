@@ -42,6 +42,8 @@ import {
   Check,
 } from "lucide-react-native";
 import SuperAdminRoleSwitcher from "../../components/SuperAdminRoleSwitcher";
+import { C } from "../../constants/tokens";
+
 
 export default function TeacherHomeScreen() {
   const router = useRouter();
@@ -215,11 +217,11 @@ export default function TeacherHomeScreen() {
             <View style={isDesktopWeb ? styles.desktopLeftCol : styles.stackedColItem}>
               {/* 2.5 STUDENT STUDY MATERIAL REQUESTS (Live Notifications) */}
               {resourceRequests.length > 0 && (
-                <View style={[styles.sectionCard, { borderColor: "#C7D2FE", borderWidth: 1.5, backgroundColor: "#F8FAFC", marginBottom: 16 }]}>
+                <View style={[styles.sectionCard, { borderColor: C.indigo200, borderWidth: 1.5, backgroundColor: C.canvas, marginBottom: 16 }]}>
                   <View style={styles.sectionHeaderRow}>
                     <View style={styles.sectionHeaderTitleGroup}>
-                      <Bell size={18} color="#4F46E5" />
-                      <Text style={[styles.sectionTitle, { color: "#4F46E5" }]}>
+                      <Bell size={18} color={C.primary} />
+                      <Text style={[styles.sectionTitle, { color: C.primary }]}>
                         Student Resource Requests ({resourceRequests.length})
                       </Text>
                     </View>
@@ -239,38 +241,38 @@ export default function TeacherHomeScreen() {
                       <View
                         key={req.id}
                         style={{
-                          backgroundColor: "#FFFFFF",
+                          backgroundColor: C.white,
                           borderRadius: 12,
                           padding: 12,
                           borderWidth: 1,
-                          borderColor: "#E2E8F0",
+                          borderColor: C.slate200,
                         }}
                       >
                         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
                           <View style={{ flex: 1 }}>
                             <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                              <Text style={{ fontWeight: "700", color: "#1E293B", fontSize: 13 }}>
+                              <Text style={{ fontWeight: "700", color: C.slate800, fontSize: 13 }}>
                                 {req.studentName || "Student"}
                               </Text>
-                              <View style={{ backgroundColor: "#EEF2FF", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
-                                <Text style={{ fontSize: 10, fontWeight: "700", color: "#4F46E5" }}>
+                              <View style={{ backgroundColor: C.indigo50, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
+                                <Text style={{ fontSize: 10, fontWeight: "700", color: C.primary }}>
                                   Class {req.grade || "10"}-{req.section || "A"}
                                 </Text>
                               </View>
                             </View>
-                            <Text style={{ fontSize: 12, color: "#475569", lineHeight: 17 }}>
-                              Requested practice & revision materials for <Text style={{ fontWeight: "700", color: "#1E293B" }}>"{req.topic}"</Text> in {req.subject || "Subject"}.
+                            <Text style={{ fontSize: 12, color: C.slate600, lineHeight: 17 }}>
+                              Requested practice & revision materials for <Text style={{ fontWeight: "700", color: C.slate800 }}>"{req.topic}"</Text> in {req.subject || "Subject"}.
                             </Text>
                           </View>
                         </View>
 
-                        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: "#F1F5F9" }}>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: C.slate100 }}>
                           <TouchableOpacity
                             style={{
                               flexDirection: "row",
                               alignItems: "center",
                               gap: 4,
-                              backgroundColor: "#4F46E5",
+                              backgroundColor: C.primary,
                               paddingHorizontal: 12,
                               paddingVertical: 6,
                               borderRadius: 8,
@@ -280,8 +282,8 @@ export default function TeacherHomeScreen() {
                               router.push("/(teacher)/resources" as any);
                             }}
                           >
-                            <BookOpen size={13} color="#FFFFFF" />
-                            <Text style={{ color: "#FFFFFF", fontSize: 11, fontWeight: "700" }}>
+                            <BookOpen size={13} color={C.white} />
+                            <Text style={{ color: C.white, fontSize: 11, fontWeight: "700" }}>
                               Upload Material
                             </Text>
                           </TouchableOpacity>
@@ -291,7 +293,7 @@ export default function TeacherHomeScreen() {
                               flexDirection: "row",
                               alignItems: "center",
                               gap: 4,
-                              backgroundColor: "#F1F5F9",
+                              backgroundColor: C.slate100,
                               paddingHorizontal: 10,
                               paddingVertical: 6,
                               borderRadius: 8,
@@ -300,8 +302,8 @@ export default function TeacherHomeScreen() {
                               await markNotificationAsRead(req.id).catch(() => {});
                             }}
                           >
-                            <Check size={13} color="#64748B" />
-                            <Text style={{ color: "#64748B", fontSize: 11, fontWeight: "600" }}>
+                            <Check size={13} color={C.slate500} />
+                            <Text style={{ color: C.slate500, fontSize: 11, fontWeight: "600" }}>
                               Dismiss
                             </Text>
                           </TouchableOpacity>
@@ -316,7 +318,7 @@ export default function TeacherHomeScreen() {
               <View style={styles.sectionCard}>
                 <View style={styles.sectionHeaderRow}>
                   <View style={styles.sectionHeaderTitleGroup}>
-                    <FileCheck size={18} color="#0F172A" />
+                    <FileCheck size={18} color={C.slate900} />
                     <Text style={styles.sectionTitle}>
                       Active & Published Examinations
                     </Text>
@@ -361,14 +363,14 @@ export default function TeacherHomeScreen() {
                           <Text style={styles.viewExamBtnText}>
                             View Submissions & Reports
                           </Text>
-                          <ArrowUpRight size={14} color="#4F46E5" />
+                          <ArrowUpRight size={14} color={C.primary} />
                         </TouchableOpacity>
                       </View>
                     ))}
                   </View>
                 ) : (
                   <View style={styles.emptyCardBox}>
-                    <FileCheck size={28} color="#94A3B8" />
+                    <FileCheck size={28} color={C.inkMuted} />
                     <Text style={styles.emptyCardTitle}>No Active Exams</Text>
                     <Text style={styles.emptyCardSub}>
                       Create an assessment from the question bank to assign it to your class.
@@ -378,7 +380,7 @@ export default function TeacherHomeScreen() {
                       onPress={() => router.push("/(teacher)/exam-builder")}
                       activeOpacity={0.85}
                     >
-                      <PlusCircle size={15} color="#FFFFFF" />
+                      <PlusCircle size={15} color={C.white} />
                       <Text style={styles.createExamBtnText}>Create Assessment</Text>
                     </TouchableOpacity>
                   </View>
@@ -389,7 +391,7 @@ export default function TeacherHomeScreen() {
               <View style={styles.sectionCard}>
                 <View style={styles.sectionHeaderRow}>
                   <View style={styles.sectionHeaderTitleGroup}>
-                    <AlertCircle size={18} color="#0F172A" />
+                    <AlertCircle size={18} color={C.slate900} />
                     <Text style={styles.sectionTitle}>
                       Submissions Needing Review
                     </Text>
@@ -424,19 +426,19 @@ export default function TeacherHomeScreen() {
                           <Text
                             style={[
                               styles.subScoreStatus,
-                              sub.percentage < 40 && { color: "#DC2626" },
+                              sub.percentage < 40 && { color: C.red600 },
                             ]}
                           >
                             {sub.percentage < 40 ? "Needs Remediation" : "Needs Review"}
                           </Text>
                         </View>
-                        <ChevronRight size={14} color="#94A3B8" />
+                        <ChevronRight size={14} color={C.inkMuted} />
                       </TouchableOpacity>
                     ))}
                   </View>
                 ) : (
                   <View style={styles.emptyAttentionBox}>
-                    <CheckCircle2 size={20} color="#16A34A" />
+                    <CheckCircle2 size={20} color={C.green600} />
                     <Text style={styles.emptyAttentionTitle}>
                       All submissions reviewed and evaluated.
                     </Text>
@@ -456,7 +458,7 @@ export default function TeacherHomeScreen() {
                     onPress={() => router.push("/(teacher)/exam-builder")}
                     activeOpacity={0.8}
                   >
-                    <PlusCircle size={16} color="#4F46E5" />
+                    <PlusCircle size={16} color={C.primary} />
                     <Text style={styles.shortcutBtnText}>Create Assessment</Text>
                   </TouchableOpacity>
 
@@ -465,7 +467,7 @@ export default function TeacherHomeScreen() {
                     onPress={() => router.push("/(teacher)/exams")}
                     activeOpacity={0.8}
                   >
-                    <FolderKanban size={16} color="#0F172A" />
+                    <FolderKanban size={16} color={C.slate900} />
                     <Text style={styles.shortcutBtnText}>Question Bank</Text>
                   </TouchableOpacity>
 
@@ -474,7 +476,7 @@ export default function TeacherHomeScreen() {
                     onPress={() => router.push("/(teacher)/reports")}
                     activeOpacity={0.8}
                   >
-                    <FileBarChart size={16} color="#0F172A" />
+                    <FileBarChart size={16} color={C.slate900} />
                     <Text style={styles.shortcutBtnText}>Gradebook Reports</Text>
                   </TouchableOpacity>
 
@@ -483,7 +485,7 @@ export default function TeacherHomeScreen() {
                     onPress={() => router.push("/(teacher)/resources")}
                     activeOpacity={0.8}
                   >
-                    <BookOpen size={16} color="#0F172A" />
+                    <BookOpen size={16} color={C.slate900} />
                     <Text style={styles.shortcutBtnText}>Upload Materials</Text>
                   </TouchableOpacity>
                 </View>
@@ -493,7 +495,7 @@ export default function TeacherHomeScreen() {
               <View style={styles.sectionCard}>
                 <View style={styles.sectionHeaderRow}>
                   <View style={styles.sectionHeaderTitleGroup}>
-                    <School size={18} color="#0F172A" />
+                    <School size={18} color={C.slate900} />
                     <Text style={styles.sectionTitle}>Cohort Performance</Text>
                   </View>
                 </View>
@@ -520,7 +522,7 @@ export default function TeacherHomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
   },
   contentContainer: {
     paddingHorizontal: 16,
@@ -530,11 +532,11 @@ const styles = StyleSheet.create({
 
   /* 1. Identity Card */
   identityCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     marginBottom: 16,
   },
   identityRow: {
@@ -550,20 +552,20 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 24,
     borderWidth: 1.5,
-    borderColor: "#4F46E5",
+    borderColor: C.primary,
   },
   avatarFallback: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   avatarInitial: {
     fontSize: 20,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: C.white,
   },
   identityTextCol: {
     flex: 1,
@@ -571,15 +573,15 @@ const styles = StyleSheet.create({
   greetingSub: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
     letterSpacing: -0.2,
   },
   greetingName: {
-    color: "#4F46E5",
+    color: C.primary,
   },
   academicMeta: {
     fontSize: 12,
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 3,
     fontWeight: "500",
   },
@@ -591,7 +593,7 @@ const styles = StyleSheet.create({
   sectionHeaderTitle: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
     letterSpacing: 0.5,
     marginBottom: 10,
   },
@@ -603,21 +605,21 @@ const styles = StyleSheet.create({
   overviewTile: {
     flex: 1,
     minWidth: 140,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 10,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   overviewNum: {
     fontSize: 22,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   overviewLabel: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 2,
   },
 
@@ -642,11 +644,11 @@ const styles = StyleSheet.create({
 
   /* Cards */
   sectionCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     marginBottom: 16,
   },
   sectionHeaderRow: {
@@ -666,12 +668,12 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
   },
   actionLinkText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#4F46E5",
+    color: C.primary,
   },
 
   /* Active Exams */
@@ -679,11 +681,11 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   examCard: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 10,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   examTopRow: {
     flexDirection: "row",
@@ -699,25 +701,25 @@ const styles = StyleSheet.create({
   examGradeBadge: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#64748B",
+    color: C.slate500,
   },
   activeStatusChip: {
-    backgroundColor: "#F0FDF4",
+    backgroundColor: C.green50,
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: "#BBF7D0",
+    borderColor: C.green200,
   },
   activeStatusText: {
     fontSize: 9,
     fontWeight: "800",
-    color: "#16A34A",
+    color: C.green600,
   },
   examTitle: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
   },
   examMetricsRow: {
     flexDirection: "row",
@@ -729,34 +731,34 @@ const styles = StyleSheet.create({
   },
   examMetaText: {
     fontSize: 11,
-    color: "#64748B",
+    color: C.slate500,
   },
   examSubmissionCount: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#0F172A",
+    color: C.slate900,
   },
   viewExamBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
   },
   viewExamBtnText: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#4F46E5",
+    color: C.primary,
   },
 
   /* Empty state */
   emptyCardBox: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 10,
     padding: 24,
     alignItems: "center",
@@ -765,12 +767,12 @@ const styles = StyleSheet.create({
   emptyCardTitle: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
     marginTop: 4,
   },
   emptyCardSub: {
     fontSize: 11,
-    color: "#64748B",
+    color: C.slate500,
     textAlign: "center",
     lineHeight: 16,
     maxWidth: 280,
@@ -779,7 +781,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 6,
@@ -788,7 +790,7 @@ const styles = StyleSheet.create({
   createExamBtnText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: C.white,
   },
 
   /* Submissions needing attention */
@@ -798,26 +800,26 @@ const styles = StyleSheet.create({
   submissionCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 10,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     gap: 10,
   },
   subStudentName: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
   },
   subExamTitle: {
     fontSize: 12,
-    color: "#475569",
+    color: C.slate600,
     marginTop: 1,
   },
   subMeta: {
     fontSize: 10,
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 2,
   },
   subRightCol: {
@@ -826,25 +828,25 @@ const styles = StyleSheet.create({
   subScoreNum: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   subScoreStatus: {
     fontSize: 10,
     fontWeight: "600",
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 1,
   },
   emptyAttentionBox: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 10,
     padding: 12,
   },
   emptyAttentionTitle: {
     fontSize: 12,
-    color: "#475569",
+    color: C.slate600,
     fontWeight: "500",
   },
 
@@ -857,41 +859,41 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   shortcutBtnText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#0F172A",
+    color: C.slate900,
   },
 
   /* Class overview */
   classOverviewBox: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 10,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     gap: 2,
   },
   classStatVal: {
     fontSize: 22,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   classStatLabel: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#475569",
+    color: C.slate600,
   },
   classStatDesc: {
     fontSize: 11,
-    color: "#64748B",
+    color: C.slate500,
     lineHeight: 15,
     marginTop: 4,
   },
@@ -903,7 +905,7 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontSize: 13,
-    color: "#64748B",
+    color: C.slate500,
     fontWeight: "500",
   },
 });

@@ -60,6 +60,8 @@ import {
   deleteNotification,
   type TeacherResourceNotification,
 } from "../services/firestore";
+import { C } from "../constants/tokens";
+
 
 interface WebDesktopShellProps {
   children?: React.ReactNode;
@@ -77,17 +79,17 @@ function ZeePrepLogoSvg({ size = 32 }: { size?: number }) {
       <Svg viewBox="0 0 512 512" style={{ width: "100%", height: "100%" }}>
         <Defs>
           <LinearGradient id="zpBgWeb" x1="0%" y1="0%" x2="100%" y2="100%">
-            <Stop offset="0%" stopColor="#4F46E5" />
-            <Stop offset="50%" stopColor="#4338CA" />
-            <Stop offset="100%" stopColor="#3730A3" />
+            <Stop offset="0%" stopColor={C.primary} />
+            <Stop offset="50%" stopColor={C.indigo700} />
+            <Stop offset="100%" stopColor={C.indigo800} />
           </LinearGradient>
           <LinearGradient id="zpGoldWeb" x1="0%" y1="0%" x2="100%" y2="100%">
-            <Stop offset="0%" stopColor="#FBBF24" />
-            <Stop offset="50%" stopColor="#F59E0B" />
+            <Stop offset="0%" stopColor={C.amber400} />
+            <Stop offset="50%" stopColor={C.amber500} />
           </LinearGradient>
           <LinearGradient id="zpSparkleWeb" x1="0%" y1="0%" x2="100%" y2="100%">
-            <Stop offset="0%" stopColor="#FFFFFF" />
-            <Stop offset="100%" stopColor="#E0E7FF" />
+            <Stop offset="0%" stopColor={C.white} />
+            <Stop offset="100%" stopColor={C.indigo100} />
           </LinearGradient>
         </Defs>
         <Rect x="32" y="32" width="448" height="448" rx="112" fill="url(#zpBgWeb)" />
@@ -98,28 +100,28 @@ function ZeePrepLogoSvg({ size = 32 }: { size?: number }) {
           height="432"
           rx="104"
           fill="none"
-          stroke="#818CF8"
+          stroke={C.indigo400}
           strokeWidth="10"
           strokeOpacity={0.4}
         />
         <Polygon points="256,112 400,184 256,256 112,184" fill="url(#zpGoldWeb)" />
         <Path
           d="M168,218 L168,280 C168,320 206,344 256,344 C306,344 344,320 344,280 L344,218 L256,262 Z"
-          fill="#FFFFFF"
+          fill={C.white}
           fillOpacity={0.95}
         />
         <Path
           d="M200,168 L312,168 L224,248 L312,248"
           fill="none"
-          stroke="#1E1B4B"
+          stroke={C.indigo950}
           strokeWidth="22"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
         {/* Golden Academic Distinction Seal */}
         <Circle cx="392" cy="144" r="22" fill="url(#zpGoldWeb)" />
-        <Circle cx="392" cy="144" r="16" fill="none" stroke="#FFFFFF" strokeWidth="2.5" strokeOpacity={0.8} />
-        <Path d="M386 144 L390 148 L398 140" stroke="#1E1B4B" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        <Circle cx="392" cy="144" r="16" fill="none" stroke={C.white} strokeWidth="2.5" strokeOpacity={0.8} />
+        <Path d="M386 144 L390 148 L398 140" stroke={C.indigo950} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
       </Svg>
     </View>
   );
@@ -383,7 +385,7 @@ export function WebDesktopShell({ children }: WebDesktopShellProps) {
               onPress={() => setMobileMenuOpen(!mobileMenuOpen)}
               activeOpacity={0.7}
             >
-              {mobileMenuOpen ? <X size={20} color="#0F172A" /> : <Menu size={20} color="#0F172A" />}
+              {mobileMenuOpen ? <X size={20} color={C.slate900} /> : <Menu size={20} color={C.slate900} />}
             </TouchableOpacity>
           )}
 
@@ -410,11 +412,11 @@ export function WebDesktopShell({ children }: WebDesktopShellProps) {
         {/* Center: Global Search Bar (Desktop Only) */}
         {isDesktop && !isExamScreen && (
           <View style={styles.searchBarContainer}>
-            <Search size={18} color="#94A3B8" style={{ marginRight: 12 }} />
+            <Search size={18} color={C.inkMuted} style={{ marginRight: 12 }} />
             <TextInput
               style={styles.searchInput}
-              placeholder="Global search across exams, questions, topics, candidates..."
-              placeholderTextColor="#94A3B8"
+              accessibilityLabel="Global search across exams, questions, topics, candidates..." placeholder="Global search across exams, questions, topics, candidates..."
+              placeholderTextColor={C.inkMuted}
               value={searchQuery}
               onChangeText={setSearchQuery}
             />
@@ -429,7 +431,7 @@ export function WebDesktopShell({ children }: WebDesktopShellProps) {
             onPress={() => setCopilotOpen(true)}
             activeOpacity={0.8}
           >
-            <Bot size={18} color="#FFFFFF" />
+            <Bot size={18} color={C.white} />
             <Text style={styles.aiTutorBtnText}>AI Copilot</Text>
           </TouchableOpacity>
 
@@ -439,7 +441,7 @@ export function WebDesktopShell({ children }: WebDesktopShellProps) {
             onPress={() => setNotificationsOpen(true)}
             activeOpacity={0.7}
           >
-            <Bell size={18} color="#64748B" />
+            <Bell size={18} color={C.slate500} />
             {unreadCount > 0 && (
               <View style={styles.bellBadge}>
                 <Text style={styles.bellBadgeText}>{unreadCount}</Text>
@@ -462,7 +464,7 @@ export function WebDesktopShell({ children }: WebDesktopShellProps) {
                   </Text>
                   <ChevronDown
                     size={13}
-                    color="#4F46E5"
+                    color={C.primary}
                     style={{
                       transform: [{ rotate: viewModeMenuOpen ? "180deg" : "0deg" }],
                     }}
@@ -494,10 +496,10 @@ export function WebDesktopShell({ children }: WebDesktopShellProps) {
                           <View
                             style={[
                               styles.dropdownItemIconCircle,
-                              { backgroundColor: "#EEF2FF" },
+                              { backgroundColor: C.indigo50 },
                             ]}
                           >
-                            <Shield size={14} color="#4F46E5" />
+                            <Shield size={14} color={C.primary} />
                           </View>
                           <View>
                             <Text
@@ -511,7 +513,7 @@ export function WebDesktopShell({ children }: WebDesktopShellProps) {
                             <Text style={styles.dropdownItemSubtitle}>Platform Command Center</Text>
                           </View>
                         </View>
-                        {activeRole === "superadmin" && <Check size={16} color="#4F46E5" />}
+                        {activeRole === "superadmin" && <Check size={16} color={C.primary} />}
                       </TouchableOpacity>
 
                       {/* Teacher Option */}
@@ -527,10 +529,10 @@ export function WebDesktopShell({ children }: WebDesktopShellProps) {
                           <View
                             style={[
                               styles.dropdownItemIconCircle,
-                              { backgroundColor: "#ECFDF5" },
+                              { backgroundColor: C.emerald50 },
                             ]}
                           >
-                            <UserCheck size={14} color="#059669" />
+                            <UserCheck size={14} color={C.emerald600} />
                           </View>
                           <View>
                             <Text
@@ -544,7 +546,7 @@ export function WebDesktopShell({ children }: WebDesktopShellProps) {
                             <Text style={styles.dropdownItemSubtitle}>Exam & Question Authoring</Text>
                           </View>
                         </View>
-                        {activeRole === "teacher" && <Check size={16} color="#059669" />}
+                        {activeRole === "teacher" && <Check size={16} color={C.emerald600} />}
                       </TouchableOpacity>
 
                       {/* Student Option */}
@@ -560,10 +562,10 @@ export function WebDesktopShell({ children }: WebDesktopShellProps) {
                           <View
                             style={[
                               styles.dropdownItemIconCircle,
-                              { backgroundColor: "#EFF6FF" },
+                              { backgroundColor: C.blue50 },
                             ]}
                           >
-                            <GraduationCap size={14} color="#2563EB" />
+                            <GraduationCap size={14} color={C.blue600} />
                           </View>
                           <View>
                             <Text
@@ -577,7 +579,7 @@ export function WebDesktopShell({ children }: WebDesktopShellProps) {
                             <Text style={styles.dropdownItemSubtitle}>Tests, Practice & Resources</Text>
                           </View>
                         </View>
-                        {activeRole === "student" && <Check size={16} color="#2563EB" />}
+                        {activeRole === "student" && <Check size={16} color={C.blue600} />}
                       </TouchableOpacity>
                     </View>
                   </>
@@ -608,7 +610,7 @@ export function WebDesktopShell({ children }: WebDesktopShellProps) {
             accessibilityLabel="Sign out"
             activeOpacity={0.7}
           >
-            <LogOut size={16} color="#94A3B8" />
+            <LogOut size={16} color={C.inkMuted} />
           </TouchableOpacity>
         </View>
       </View>
@@ -633,7 +635,7 @@ export function WebDesktopShell({ children }: WebDesktopShellProps) {
               {/* Header Logo Badge matching original website */}
               <View style={[styles.sidebarLogoHeader, !sidebarHovered && { justifyContent: "center", paddingHorizontal: 0 }]}>
                 <View style={styles.sidebarLogoIconCircle}>
-                  <GraduationCap size={24} color="#FFFFFF" />
+                  <GraduationCap size={24} color={C.white} />
                 </View>
                 {sidebarHovered && (
                   <Text style={styles.sidebarLogoTitle}>ZeePrep</Text>
@@ -661,7 +663,7 @@ export function WebDesktopShell({ children }: WebDesktopShellProps) {
                       >
                         <IconComp
                           size={22}
-                          color={active ? "#FFFFFF" : "#64748B"}
+                          color={active ? C.white : C.slate500}
                         />
                         {sidebarHovered && (
                           <Text
@@ -697,7 +699,7 @@ export function WebDesktopShell({ children }: WebDesktopShellProps) {
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
                 <Text style={styles.sidebarSectionHeading}>MENU NAVIGATION</Text>
                 <TouchableOpacity onPress={() => setMobileMenuOpen(false)}>
-                  <X size={20} color="#64748B" />
+                  <X size={20} color={C.slate500} />
                 </TouchableOpacity>
               </View>
               <View style={styles.navList}>
@@ -714,7 +716,7 @@ export function WebDesktopShell({ children }: WebDesktopShellProps) {
                       }}
                       activeOpacity={0.8}
                     >
-                      <IconComp size={18} color={active ? "#FFFFFF" : "#64748B"} />
+                      <IconComp size={18} color={active ? C.white : C.slate500} />
                       <Text style={[styles.navItemLabel, active && styles.navItemLabelActive]}>
                         {item.label}
                       </Text>
@@ -745,7 +747,7 @@ export function WebDesktopShell({ children }: WebDesktopShellProps) {
             <View style={styles.drawerHeader}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                 <View style={styles.drawerHeaderIcon}>
-                  <Bell size={18} color="#4F46E5" />
+                  <Bell size={18} color={C.primary} />
                 </View>
                 <View>
                   <Text style={styles.drawerTitle}>Notifications</Text>
@@ -762,14 +764,14 @@ export function WebDesktopShell({ children }: WebDesktopShellProps) {
                     onPress={markAllNotificationsRead}
                     accessibilityLabel="Mark all as read"
                   >
-                    <CheckCircle2 size={16} color="#4F46E5" />
+                    <CheckCircle2 size={16} color={C.primary} />
                   </TouchableOpacity>
                 )}
                 <TouchableOpacity
                   style={styles.drawerCloseBtn}
                   onPress={() => setNotificationsOpen(false)}
                 >
-                  <X size={18} color="#64748B" />
+                  <X size={18} color={C.slate500} />
                 </TouchableOpacity>
               </View>
             </View>
@@ -790,14 +792,14 @@ export function WebDesktopShell({ children }: WebDesktopShellProps) {
                         <View
                           style={[
                             styles.notifTypeIcon,
-                            item.type === "exam" && { backgroundColor: "#EFF6FF" },
+                            item.type === "exam" && { backgroundColor: C.blue50 },
                             item.type === "ai" && { backgroundColor: "#FAF5FF" },
-                            item.type === "resource" && { backgroundColor: "#ECFDF5" },
+                            item.type === "resource" && { backgroundColor: C.emerald50 },
                           ]}
                         >
-                          {item.type === "exam" && <Brain size={16} color="#2563EB" />}
+                          {item.type === "exam" && <Brain size={16} color={C.blue600} />}
                           {item.type === "ai" && <BrainCircuit size={16} color="#9333EA" />}
-                          {item.type === "resource" && <BookOpen size={16} color="#059669" />}
+                          {item.type === "resource" && <BookOpen size={16} color={C.emerald600} />}
                         </View>
                         <View style={{ flex: 1 }}>
                           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
@@ -813,7 +815,7 @@ export function WebDesktopShell({ children }: WebDesktopShellProps) {
                                 alignItems: "center",
                                 alignSelf: "flex-start",
                                 gap: 5,
-                                backgroundColor: "#EEF2FF",
+                                backgroundColor: C.indigo50,
                                 paddingHorizontal: 10,
                                 paddingVertical: 5,
                                 borderRadius: 6,
@@ -824,14 +826,14 @@ export function WebDesktopShell({ children }: WebDesktopShellProps) {
                                 router.push("/(teacher)/resources" as any);
                               }}
                             >
-                              <Text style={{ fontSize: 11, fontWeight: "700", color: "#4F46E5" }}>
+                              <Text style={{ fontSize: 11, fontWeight: "700", color: C.primary }}>
                                 Upload Material for "{item.topic}"
                               </Text>
-                              <ArrowRight size={12} color="#4F46E5" />
+                              <ArrowRight size={12} color={C.primary} />
                             </TouchableOpacity>
                           ) : null}
                           <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6 }}>
-                            <Clock size={11} color="#94A3B8" />
+                            <Clock size={11} color={C.inkMuted} />
                             <Text style={styles.notifTime}>{item.time}</Text>
                           </View>
                         </View>
@@ -842,7 +844,7 @@ export function WebDesktopShell({ children }: WebDesktopShellProps) {
               ) : (
                 <View style={styles.drawerEmptyState}>
                   <View style={styles.emptyBellIconBox}>
-                    <Bell size={32} color="#94A3B8" />
+                    <Bell size={32} color={C.inkMuted} />
                   </View>
                   <Text style={styles.emptyStateTitle}>All caught up!</Text>
                   <Text style={styles.emptyStateSub}>
@@ -860,7 +862,7 @@ export function WebDesktopShell({ children }: WebDesktopShellProps) {
                   onPress={clearAllNotifications}
                   activeOpacity={0.8}
                 >
-                  <Trash2 size={14} color="#EF4444" />
+                  <Trash2 size={14} color={C.red500} />
                   <Text style={styles.clearAllBtnText}>Clear All</Text>
                 </TouchableOpacity>
               </View>
@@ -880,13 +882,13 @@ const styles = StyleSheet.create({
     flex: 1,
     width: "100%",
     minHeight: "100vh" as any,
-    backgroundColor: "#F4F5F9",
+    backgroundColor: C.canvas,
   },
   topbar: {
     height: 72,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
+    borderBottomColor: C.slate200,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -901,7 +903,7 @@ const styles = StyleSheet.create({
   menuToggleBtn: {
     padding: 10,
     borderRadius: 10,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
   },
   brandLogoBox: {
     flexDirection: "row",
@@ -911,19 +913,19 @@ const styles = StyleSheet.create({
   brandZee: {
     fontSize: 22,
     fontWeight: "900",
-    color: "#4F46E5",
+    color: C.primary,
     letterSpacing: -0.5,
   },
   brandPrep: {
     fontSize: 22,
     fontWeight: "900",
-    color: "#0F172A",
+    color: C.slate900,
     letterSpacing: -0.5,
   },
   brandSub: {
     fontSize: 10,
     fontWeight: "800",
-    color: "#64748B",
+    color: C.slate500,
     textTransform: "uppercase",
     letterSpacing: 1,
   },
@@ -931,19 +933,19 @@ const styles = StyleSheet.create({
     flex: 1,
     maxWidth: 580,
     marginHorizontal: 28,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     borderRadius: 24,
     paddingHorizontal: 18,
     height: 44,
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   searchInput: {
     flex: 1,
     fontSize: 14,
-    color: "#0F172A",
+    color: C.slate900,
     fontWeight: "500",
   },
   topbarRight: {
@@ -955,11 +957,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 12,
-    shadowColor: "#4F46E5",
+    shadowColor: C.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 4,
@@ -967,21 +969,21 @@ const styles = StyleSheet.create({
   aiTutorBtnText: {
     fontSize: 13.5,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: C.white,
   },
   bellBtn: {
     position: "relative",
     padding: 10,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    backgroundColor: "#FFFFFF",
+    borderColor: C.slate200,
+    backgroundColor: C.white,
   },
   bellBadge: {
     position: "absolute",
     top: -4,
     right: -4,
-    backgroundColor: "#EF4444",
+    backgroundColor: C.red500,
     borderRadius: 8,
     minWidth: 18,
     height: 18,
@@ -989,19 +991,19 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 3,
     borderWidth: 1.5,
-    borderColor: "#FFFFFF",
+    borderColor: C.white,
   },
   bellBadgeText: {
     fontSize: 10,
     fontWeight: "900",
-    color: "#FFFFFF",
+    color: C.white,
   },
   viewModeContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     borderWidth: 1,
-    borderColor: "#E0E7FF",
+    borderColor: C.indigo100,
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 12,
@@ -1011,24 +1013,24 @@ const styles = StyleSheet.create({
   viewModeLabel: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#4F46E5",
+    color: C.primary,
     letterSpacing: 0.5,
   },
   customDropdownBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: C.slate300,
     paddingHorizontal: 12,
     paddingVertical: 5,
   },
   customDropdownBtnText: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   dropdownBackdrop: {
     position: "fixed" as any,
@@ -1043,12 +1045,12 @@ const styles = StyleSheet.create({
     top: 40,
     right: 0,
     minWidth: 250,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     padding: 8,
-    shadowColor: "#0F172A",
+    shadowColor: C.slate900,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.12,
     shadowRadius: 20,
@@ -1058,13 +1060,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: C.slate100,
     marginBottom: 4,
   },
   dropdownHeaderLabel: {
     fontSize: 10.5,
     fontWeight: "800",
-    color: "#94A3B8",
+    color: C.inkMuted,
     letterSpacing: 0.6,
   },
   dropdownMenuItem: {
@@ -1076,7 +1078,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   dropdownMenuItemActive: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
   },
   dropdownItemLeft: {
     flexDirection: "row",
@@ -1093,15 +1095,15 @@ const styles = StyleSheet.create({
   dropdownItemTitle: {
     fontSize: 13.5,
     fontWeight: "700",
-    color: "#334155",
+    color: C.slate700,
   },
   dropdownItemTitleActive: {
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   dropdownItemSubtitle: {
     fontSize: 11,
-    color: "#94A3B8",
+    color: C.inkMuted,
     fontWeight: "500",
   },
   userProfileCapsule: {
@@ -1114,14 +1116,14 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   userAvatarText: {
     fontSize: 14.5,
     fontWeight: "900",
-    color: "#FFFFFF",
+    color: C.white,
   },
   userMetaText: {
     display: "flex",
@@ -1129,10 +1131,10 @@ const styles = StyleSheet.create({
   userName: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   userRoleBadgeWrapper: {
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     borderRadius: 5,
     paddingHorizontal: 6,
     paddingVertical: 2,
@@ -1142,7 +1144,7 @@ const styles = StyleSheet.create({
   userRoleBadge: {
     fontSize: 9.5,
     fontWeight: "800",
-    color: "#4F46E5",
+    color: C.primary,
     letterSpacing: 0.5,
   },
   logoutBtn: {
@@ -1154,9 +1156,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
   },
   sidebarWrapper: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRightWidth: 1,
-    borderRightColor: "#E2E8F0",
+    borderRightColor: C.slate200,
     flexDirection: "column",
     flexShrink: 0,
     minHeight: "100%" as any,
@@ -1185,17 +1187,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     paddingBottom: 18,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: C.slate100,
     marginBottom: 16,
   },
   sidebarLogoIconCircle: {
     width: 44,
     height: 44,
     borderRadius: 16,
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#4F46E5",
+    shadowColor: C.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.3,
     shadowRadius: 6,
@@ -1203,13 +1205,13 @@ const styles = StyleSheet.create({
   sidebarLogoTitle: {
     fontSize: 22,
     fontWeight: "900",
-    color: "#0F172A",
+    color: C.slate900,
     letterSpacing: -0.5,
   },
   sidebarSectionHeading: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#94A3B8",
+    color: C.inkMuted,
     letterSpacing: 1,
     paddingHorizontal: 10,
     marginBottom: 6,
@@ -1236,8 +1238,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   navItemActive: {
-    backgroundColor: "#4F46E5",
-    shadowColor: "#4F46E5",
+    backgroundColor: C.primary,
+    shadowColor: C.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
@@ -1250,24 +1252,24 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   navItemLabelActive: {
-    color: "#FFFFFF",
+    color: C.white,
     fontWeight: "800",
   },
   navItemLabelInactive: {
-    color: "#475569",
+    color: C.slate600,
     fontWeight: "700",
   },
   sidebarFooter: {
     paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
+    borderTopColor: C.slate100,
     alignItems: "center",
     justifyContent: "center",
   },
   sidebarVersionText: {
     fontSize: 10,
     fontWeight: "800",
-    color: "#94A3B8",
+    color: C.inkMuted,
     letterSpacing: 0.8,
   },
   mobileNavOverlay: {
@@ -1281,18 +1283,18 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   mobileNavCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 20,
     padding: 16,
     maxWidth: 320,
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.15,
     shadowRadius: 16,
   },
   mainContentSurface: {
     flex: 1,
-    backgroundColor: "#F4F5F9",
+    backgroundColor: C.canvas,
     overflow: "hidden",
   },
   contentContainer: {
@@ -1327,8 +1329,8 @@ const styles = StyleSheet.create({
     width: 380,
     maxWidth: "85vw" as any,
     height: "100%",
-    backgroundColor: "#FFFFFF",
-    shadowColor: "#000",
+    backgroundColor: C.white,
+    shadowColor: C.black,
     shadowOffset: { width: -4, height: 0 },
     shadowOpacity: 0.15,
     shadowRadius: 24,
@@ -1340,7 +1342,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     paddingVertical: 20,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: C.slate100,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -1349,44 +1351,44 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     alignItems: "center",
     justifyContent: "center",
   },
   drawerTitle: {
     fontSize: 16,
     fontWeight: "900",
-    color: "#0F172A",
+    color: C.slate900,
   },
   drawerSubtitle: {
     fontSize: 12,
-    color: "#64748B",
+    color: C.slate500,
     fontWeight: "500",
   },
   drawerActionBtn: {
     padding: 7,
     borderRadius: 8,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
   },
   drawerCloseBtn: {
     padding: 7,
     borderRadius: 8,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
   },
   drawerBody: {
     flex: 1,
     paddingHorizontal: 18,
   },
   notificationItemCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#F1F5F9",
+    borderColor: C.slate100,
   },
   notificationItemUnread: {
-    backgroundColor: "#F8FAFC",
-    borderColor: "#E2E8F0",
+    backgroundColor: C.canvas,
+    borderColor: C.slate200,
   },
   notifTypeIcon: {
     width: 34,
@@ -1398,23 +1400,23 @@ const styles = StyleSheet.create({
   notifTitle: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   unreadDot: {
     width: 7,
     height: 7,
     borderRadius: 4,
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
   },
   notifDesc: {
     fontSize: 12,
-    color: "#475569",
+    color: C.slate600,
     marginTop: 2,
     lineHeight: 17,
   },
   notifTime: {
     fontSize: 10.5,
-    color: "#94A3B8",
+    color: C.inkMuted,
     fontWeight: "600",
   },
   drawerEmptyState: {
@@ -1427,7 +1429,7 @@ const styles = StyleSheet.create({
     width: 68,
     height: 68,
     borderRadius: 34,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 16,
@@ -1435,19 +1437,19 @@ const styles = StyleSheet.create({
   emptyStateTitle: {
     fontSize: 17,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
     marginBottom: 4,
   },
   emptyStateSub: {
     fontSize: 12.5,
-    color: "#64748B",
+    color: C.slate500,
     textAlign: "center",
     lineHeight: 18,
   },
   drawerFooter: {
     padding: 18,
     borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
+    borderTopColor: C.slate100,
   },
   clearAllBtn: {
     flexDirection: "row",
@@ -1456,11 +1458,11 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 11,
     borderRadius: 10,
-    backgroundColor: "#FEF2F2",
+    backgroundColor: C.red50,
   },
   clearAllBtnText: {
     fontSize: 12.5,
     fontWeight: "800",
-    color: "#EF4444",
+    color: C.red500,
   },
 });

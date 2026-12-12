@@ -35,6 +35,7 @@ import {
   FileText,
   UserX,
 } from "lucide-react-native";
+import { C } from "../../constants/tokens";
 
 const FACULTY_AVATAR_PRESETS = [
   "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=200&auto=format&fit=crop&q=80",
@@ -160,7 +161,7 @@ export default function TeacherProfileScreen() {
         >
           {uploadingPhoto ? (
             <View style={styles.avatarLarge}>
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={C.white} />
             </View>
           ) : hasCustomPhoto ? (
             <Image source={{ uri: currentAvatar }} style={styles.avatarImage} />
@@ -171,7 +172,7 @@ export default function TeacherProfileScreen() {
           )}
 
           <View style={styles.cameraIconBadge}>
-            <Camera size={14} color="#FFFFFF" />
+            <Camera size={14} color={C.white} />
           </View>
         </TouchableOpacity>
 
@@ -189,7 +190,7 @@ export default function TeacherProfileScreen() {
           onPress={() => setPhotoPickerVisible(true)}
           activeOpacity={0.8}
         >
-          <Camera size={13} color="#4F46E5" />
+          <Camera size={13} color={C.primary} />
           <Text style={styles.changePhotoBtnText}>
             {hasCustomPhoto ? "Change Faculty Photo" : "Upload Faculty Photo"}
           </Text>
@@ -228,7 +229,7 @@ export default function TeacherProfileScreen() {
         <View style={styles.securityCard}>
           <View style={styles.securityRow}>
             <View style={styles.securityIconBox}>
-              <Globe size={16} color="#059669" />
+              <Globe size={16} color={C.emerald600} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.securityLabel}>Connected IP Address</Text>
@@ -237,7 +238,7 @@ export default function TeacherProfileScreen() {
               </Text>
             </View>
             <View style={styles.verifiedChip}>
-              <CheckCircle2 size={12} color="#059669" />
+              <CheckCircle2 size={12} color={C.emerald600} />
               <Text style={styles.verifiedText}>SECURE</Text>
             </View>
           </View>
@@ -246,7 +247,7 @@ export default function TeacherProfileScreen() {
 
           <View style={styles.securityRow}>
             <View style={styles.securityIconBox}>
-              <Clock size={16} color="#4F46E5" />
+              <Clock size={16} color={C.primary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.securityLabel}>Last Authenticated Session</Text>
@@ -276,13 +277,13 @@ export default function TeacherProfileScreen() {
             activeOpacity={0.7}
           >
             <View style={[styles.securityIconBox, { backgroundColor: "rgba(79, 70, 229, 0.1)" }]}>
-              <ShieldCheck size={18} color="#4F46E5" />
+              <ShieldCheck size={18} color={C.primary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.legalItemTitle}>Privacy Policy</Text>
               <Text style={styles.legalItemSub}>Google Play Data Safety & Compliance</Text>
             </View>
-            <ChevronRight size={18} color="#94A3B8" />
+            <ChevronRight size={18} color={C.inkMuted} />
           </TouchableOpacity>
 
           <View style={styles.legalDivider} />
@@ -293,13 +294,13 @@ export default function TeacherProfileScreen() {
             activeOpacity={0.7}
           >
             <View style={[styles.securityIconBox, { backgroundColor: "rgba(79, 70, 229, 0.1)" }]}>
-              <FileText size={18} color="#4F46E5" />
+              <FileText size={18} color={C.primary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.legalItemTitle}>Terms & Conditions</Text>
               <Text style={styles.legalItemSub}>Platform Rules & Intellectual Property</Text>
             </View>
-            <ChevronRight size={18} color="#94A3B8" />
+            <ChevronRight size={18} color={C.inkMuted} />
           </TouchableOpacity>
 
           <View style={styles.legalDivider} />
@@ -310,13 +311,13 @@ export default function TeacherProfileScreen() {
             activeOpacity={0.7}
           >
             <View style={[styles.securityIconBox, { backgroundColor: "rgba(239, 68, 68, 0.1)" }]}>
-              <UserX size={18} color="#EF4444" />
+              <UserX size={18} color={C.red500} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.legalItemTitle, { color: "#EF4444" }]}>Request Account & Data Deletion</Text>
+              <Text style={[styles.legalItemTitle, { color: C.red500 }]}>Request Account & Data Deletion</Text>
               <Text style={styles.legalItemSub}>Purge faculty profile & author records</Text>
             </View>
-            <ChevronRight size={18} color="#EF4444" />
+            <ChevronRight size={18} color={C.red500} />
           </TouchableOpacity>
         </View>
       </View>
@@ -338,7 +339,7 @@ export default function TeacherProfileScreen() {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Faculty Profile Photo</Text>
               <TouchableOpacity onPress={() => setPhotoPickerVisible(false)}>
-                <X size={20} color="#64748B" />
+                <X size={20} color={C.slate500} />
               </TouchableOpacity>
             </View>
 
@@ -347,7 +348,7 @@ export default function TeacherProfileScreen() {
               onPress={handlePickDeviceImage}
               activeOpacity={0.85}
             >
-              <Upload size={18} color="#4F46E5" />
+              <Upload size={18} color={C.primary} />
               <Text style={styles.modalActionText}>Upload from Device / Gallery</Text>
             </TouchableOpacity>
 
@@ -371,7 +372,7 @@ export default function TeacherProfileScreen() {
                 onPress={handleRemovePhoto}
                 activeOpacity={0.8}
               >
-                <Trash2 size={16} color="#DC2626" />
+                <Trash2 size={16} color={C.red600} />
                 <Text style={styles.removePhotoText}>Remove Custom Photo</Text>
               </TouchableOpacity>
             )}
@@ -400,7 +401,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
     marginBottom: 20,
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.03,
     shadowRadius: 10,
@@ -423,25 +424,25 @@ const styles = StyleSheet.create({
     height: 76,
     borderRadius: 38,
     borderWidth: 2,
-    borderColor: "#4F46E5",
+    borderColor: C.primary,
   },
   avatarText: {
     fontSize: 28,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: C.white,
   },
   cameraIconBadge: {
     position: "absolute",
     bottom: -2,
     right: -2,
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     width: 26,
     height: 26,
     borderRadius: 13,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: "#FFFFFF",
+    borderColor: C.white,
   },
   userName: {
     fontSize: 20,
@@ -475,17 +476,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     paddingVertical: 7,
     paddingHorizontal: 14,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
   },
   changePhotoBtnText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#4F46E5",
+    color: C.primary,
   },
 
   section: {
@@ -523,16 +524,16 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     marginVertical: 4,
   },
 
   securityCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     gap: 8,
   },
   securityRow: {
@@ -544,18 +545,18 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     alignItems: "center",
     justifyContent: "center",
   },
   securityLabel: {
     fontSize: 11,
-    color: "#64748B",
+    color: C.slate500,
     fontWeight: "600",
   },
   securityValue: {
     fontSize: 13,
-    color: "#0F172A",
+    color: C.slate900,
     fontWeight: "700",
     marginTop: 1,
   },
@@ -563,17 +564,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#ECFDF5",
+    backgroundColor: C.emerald50,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: "#A7F3D0",
+    borderColor: C.emerald200,
   },
   verifiedText: {
     fontSize: 10,
     fontWeight: "800",
-    color: "#059669",
+    color: C.emerald600,
   },
 
   logoutBtn: {
@@ -602,7 +603,7 @@ const styles = StyleSheet.create({
   modalCard: {
     width: "100%",
     maxWidth: 400,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 24,
     padding: 20,
     gap: 14,
@@ -615,28 +616,28 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 17,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   modalActionBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     paddingVertical: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
   },
   modalActionText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#4F46E5",
+    color: C.primary,
   },
   presetSectionTitle: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 4,
   },
   presetsGrid: {
@@ -648,7 +649,7 @@ const styles = StyleSheet.create({
   presetItem: {
     borderRadius: 25,
     borderWidth: 2,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     overflow: "hidden",
   },
   presetImage: {
@@ -666,7 +667,7 @@ const styles = StyleSheet.create({
   removePhotoText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#DC2626",
+    color: C.red600,
   },
 
   // Legal & Privacy styles
@@ -680,16 +681,16 @@ const styles = StyleSheet.create({
   legalItemTitle: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
     marginBottom: 2,
   },
   legalItemSub: {
     fontSize: 11.5,
-    color: "#64748B",
+    color: C.slate500,
   },
   legalDivider: {
     height: 1,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     marginLeft: 56,
   },
 });

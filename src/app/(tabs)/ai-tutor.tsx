@@ -12,6 +12,7 @@ import { useAuthStore } from "../../stores/auth-store";
 import { ZEEPREP_THEME } from "../../constants/theme";
 import { Bot, Send, BrainCircuit, BookOpen, CheckCircle2, HelpCircle } from "lucide-react-native";
 import { generateAITutorResponse } from "../../services/ai";
+import { C } from "../../constants/tokens";
 
 interface ChatMessage {
   id: string;
@@ -76,7 +77,7 @@ export default function StudentAITutorScreen() {
       <View style={styles.header}>
         <View style={styles.headerRow}>
           <View style={styles.botAvatar}>
-            <Bot color="#FFFFFF" size={22} />
+            <Bot color={C.white} size={22} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.headerTitle}>ZeePrep AI Study Copilot</Text>
@@ -113,14 +114,14 @@ export default function StudentAITutorScreen() {
       <View style={styles.inputContainer}>
         <TextInput
           style={styles.textInput}
-          placeholder="Ask a question or topic explanation..."
-          placeholderTextColor="#94A3B8"
+          accessibilityLabel="Ask a question or topic explanation..." placeholder="Ask a question or topic explanation..."
+          placeholderTextColor={C.inkMuted}
           value={inputQuery}
           onChangeText={setInputQuery}
           onSubmitEditing={handleSend}
         />
         <TouchableOpacity style={styles.sendBtn} onPress={handleSend} activeOpacity={0.85}>
-          <Send color="#FFFFFF" size={18} />
+          <Send color={C.white} size={18} />
         </TouchableOpacity>
       </View>
     </View>
@@ -178,7 +179,7 @@ const styles = StyleSheet.create({
     backgroundColor: ZEEPREP_THEME.colors.surface,
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.02,
     shadowRadius: 6,
@@ -205,7 +206,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   msgTextUser: {
-    color: "#FFFFFF",
+    color: C.white,
   },
   msgTime: {
     fontSize: 10,
@@ -244,7 +245,7 @@ const styles = StyleSheet.create({
   textInput: {
     flex: 1,
     height: 44,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,

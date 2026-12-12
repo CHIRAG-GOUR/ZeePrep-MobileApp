@@ -232,7 +232,7 @@ export function InviteActivationView() {
             <Input
               type="password"
               required
-              placeholder="Enter new password (min. 6 characters)"
+              aria-label="Enter new password (min. 6 characters)" placeholder="Enter new password (min. 6 characters)"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="h-11 rounded-2xl bg-slate-800 border-slate-700 text-white text-xs px-4"
@@ -244,7 +244,7 @@ export function InviteActivationView() {
             <Input
               type="password"
               required
-              placeholder="Re-enter password"
+              aria-label="Re-enter password" placeholder="Re-enter password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               className="h-11 rounded-2xl bg-slate-800 border-slate-700 text-white text-xs px-4"

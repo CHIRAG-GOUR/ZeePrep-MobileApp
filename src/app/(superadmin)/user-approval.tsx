@@ -39,6 +39,7 @@ import {
 } from "lucide-react-native";
 
 import { AppHeader } from "../../components/AppHeader";
+import { C } from "../../constants/tokens";
 
 export type AdminUserTab = "approvals" | "teachers" | "users" | "invitations" | "sessions";
 
@@ -264,7 +265,7 @@ export default function UserApprovalScreen() {
                     <Text style={styles.teacherName}>{t.name || "Faculty Applicant"}</Text>
                     {/* Clean Rectangular Badge - Requirement 1 */}
                     <View style={styles.pendingBadgeRect}>
-                      <Clock size={11} color="#D97706" />
+                      <Clock size={11} color={C.amber600} />
                       <Text style={styles.pendingBadgeText}>PENDING</Text>
                     </View>
                   </View>
@@ -277,12 +278,12 @@ export default function UserApprovalScreen() {
                 {/* Approvals Action Row */}
                 <View style={styles.approvalActionRow}>
                   <TouchableOpacity style={styles.rejectOutlineBtn} onPress={() => handleReject(t)}>
-                    <XCircle size={15} color="#DC2626" />
+                    <XCircle size={15} color={C.red600} />
                     <Text style={styles.rejectOutlineText}>Reject</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity style={styles.approveSolidBtn} onPress={() => handleApprove(t)}>
-                    <CheckCircle2 size={15} color="#FFFFFF" />
+                    <CheckCircle2 size={15} color={C.white} />
                     <Text style={styles.approveSolidText}>Approve Access</Text>
                   </TouchableOpacity>
                 </View>
@@ -306,7 +307,7 @@ export default function UserApprovalScreen() {
                   <Text style={styles.teacherName}>{u.name || u.email}</Text>
                   {/* Crisp Rectangular Tag */}
                   <View style={styles.approvedBadgeRect}>
-                    <ShieldCheck size={11} color="#059669" />
+                    <ShieldCheck size={11} color={C.emerald600} />
                     <Text style={styles.approvedBadgeText}>{u.role.toUpperCase()}</Text>
                   </View>
                 </View>
@@ -324,7 +325,7 @@ export default function UserApprovalScreen() {
                     style={styles.primaryIndigoBtn}
                     onPress={() => setSelectedUser(u)}
                   >
-                    <Eye size={14} color="#FFFFFF" />
+                    <Eye size={14} color={C.white} />
                     <Text style={styles.primaryIndigoText}>View Profile</Text>
                   </TouchableOpacity>
 
@@ -334,7 +335,7 @@ export default function UserApprovalScreen() {
                       showZeeAlert("Account Details", `ID: ${u.uid}\nEmail: ${u.email}\nRole: ${u.role}`, [{ text: "OK" }], "info")
                     }
                   >
-                    <FileText size={14} color="#334155" />
+                    <FileText size={14} color={C.slate700} />
                     <Text style={styles.secondarySlateText}>Details</Text>
                   </TouchableOpacity>
 
@@ -344,7 +345,7 @@ export default function UserApprovalScreen() {
                       showZeeAlert("Assignments", `Grade: ${u.grade || "All"}\nSubject: ${u.subject || "General"}`, [{ text: "OK" }], "info")
                     }
                   >
-                    <BookOpen size={14} color="#334155" />
+                    <BookOpen size={14} color={C.slate700} />
                     <Text style={styles.secondarySlateText}>Assignments</Text>
                   </TouchableOpacity>
                 </View>
@@ -355,7 +356,7 @@ export default function UserApprovalScreen() {
                     style={styles.destructiveRoseBtn}
                     onPress={() => handleDeleteUser(u)}
                   >
-                    <Trash2 size={14} color="#E11D48" />
+                    <Trash2 size={14} color={C.rose600} />
                     <Text style={styles.destructiveRoseText}>Delete Account</Text>
                   </TouchableOpacity>
                 </View>
@@ -370,7 +371,7 @@ export default function UserApprovalScreen() {
                 <View style={styles.nameRow}>
                   <Text style={styles.teacherName}>{inv.name}</Text>
                   <View style={styles.pendingBadgeRect}>
-                    <Mail size={11} color="#D97706" />
+                    <Mail size={11} color={C.amber600} />
                     <Text style={styles.pendingBadgeText}>{inv.status.toUpperCase()}</Text>
                   </View>
                 </View>
@@ -384,7 +385,7 @@ export default function UserApprovalScreen() {
                   style={styles.destructiveRoseBtn}
                   onPress={() => setTargetInvitation(inv)}
                 >
-                  <Trash2 size={14} color="#E11D48" />
+                  <Trash2 size={14} color={C.rose600} />
                   <Text style={styles.destructiveRoseText}>Delete Invitation</Text>
                 </TouchableOpacity>
               </View>
@@ -407,7 +408,7 @@ export default function UserApprovalScreen() {
 
             <View style={styles.sessionList}>
               <View style={styles.sessionItem}>
-                <Activity size={16} color="#059669" />
+                <Activity size={16} color={C.emerald600} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.sessionUser}>Chirag Gour (Super Admin)</Text>
                   <Text style={styles.sessionDetail}>Mobile Client • 192.168.1.4</Text>
@@ -430,7 +431,7 @@ export default function UserApprovalScreen() {
               <View style={styles.modalHeader}>
                 <Text style={styles.modalTitle}>User Profile View</Text>
                 <TouchableOpacity onPress={() => setSelectedUser(null)}>
-                  <X color="#64748B" size={24} />
+                  <X color={C.slate500} size={24} />
                 </TouchableOpacity>
               </View>
 
@@ -466,7 +467,7 @@ export default function UserApprovalScreen() {
                     );
                   }}
                 >
-                  <Mail size={16} color="#FFFFFF" />
+                  <Mail size={16} color={C.white} />
                   <Text style={styles.resetPasswordText}>Send Password Reset Email</Text>
                 </TouchableOpacity>
               </ScrollView>
@@ -481,7 +482,7 @@ export default function UserApprovalScreen() {
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
               <View style={styles.modalHeader}>
-                <AlertTriangle color="#E11D48" size={24} />
+                <AlertTriangle color={C.rose600} size={24} />
                 <Text style={styles.modalTitle}>Delete Invitation</Text>
               </View>
 
@@ -496,13 +497,13 @@ export default function UserApprovalScreen() {
               </View>
 
               <Text style={styles.confirmInstruction}>
-                Type <Text style={{ fontWeight: "800", color: "#E11D48" }}>DELETE</Text> to confirm:
+                Type <Text style={{ fontWeight: "800", color: C.rose600 }}>DELETE</Text> to confirm:
               </Text>
               <TextInput
                 style={styles.confirmInput}
                 value={confirmInput}
                 onChangeText={setConfirmInput}
-                placeholder="DELETE"
+                accessibilityLabel="DELETE" placeholder="DELETE"
                 autoCapitalize="characters"
               />
 
@@ -526,7 +527,7 @@ export default function UserApprovalScreen() {
                   onPress={handleConfirmDeleteInvitation}
                 >
                   {deleting ? (
-                    <ActivityIndicator color="#FFFFFF" />
+                    <ActivityIndicator color={C.white} />
                   ) : (
                     <Text style={styles.confirmModalBtnText}>Purge Invitation</Text>
                   )}
@@ -559,7 +560,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
   },
   tabChipActive: {
     backgroundColor: ZEEPREP_THEME.colors.primary,
@@ -567,10 +568,10 @@ const styles = StyleSheet.create({
   tabChipText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#64748B",
+    color: C.slate500,
   },
   tabChipTextActive: {
-    color: "#FFFFFF",
+    color: C.white,
   },
   scrollContent: {
     paddingHorizontal: 20,
@@ -584,7 +585,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.03,
     shadowRadius: 4,
@@ -611,7 +612,7 @@ const styles = StyleSheet.create({
   },
   teacherMeta: {
     fontSize: 12,
-    color: "#64748B",
+    color: C.slate500,
   },
 
   // Crisp Rectangular Badges (Requirement 1 & 5)
@@ -619,33 +620,33 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#FEF3C7",
+    backgroundColor: C.amber100,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: "#FDE68A",
+    borderColor: C.amber200,
   },
   pendingBadgeText: {
     fontSize: 10,
     fontWeight: "800",
-    color: "#D97706",
+    color: C.amber600,
   },
   approvedBadgeRect: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#ECFDF5",
+    backgroundColor: C.emerald50,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: "#A7F3D0",
+    borderColor: C.emerald200,
   },
   approvedBadgeText: {
     fontSize: 10,
     fontWeight: "800",
-    color: "#059669",
+    color: C.emerald600,
   },
 
   // Approvals Actions
@@ -669,7 +670,7 @@ const styles = StyleSheet.create({
   rejectOutlineText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#DC2626",
+    color: C.red600,
   },
   approveSolidBtn: {
     flex: 1,
@@ -684,7 +685,7 @@ const styles = StyleSheet.create({
   approveSolidText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: C.white,
   },
 
   // Requirement 3: 2-Row Hierarchy Action Buttons
@@ -709,7 +710,7 @@ const styles = StyleSheet.create({
   primaryIndigoText: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: C.white,
   },
   secondarySlateBtn: {
     flex: 1,
@@ -720,13 +721,13 @@ const styles = StyleSheet.create({
     height: 38,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    backgroundColor: "#FFFFFF",
+    borderColor: C.slate200,
+    backgroundColor: C.white,
   },
   secondarySlateText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#334155",
+    color: C.slate700,
   },
   hierarchyBottomRow: {
     flexDirection: "row",
@@ -746,7 +747,7 @@ const styles = StyleSheet.create({
   destructiveRoseText: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#E11D48",
+    color: C.rose600,
   },
 
   // Requirement 5: Telemetry Status Indicators
@@ -765,17 +766,17 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: "#10B981",
+    backgroundColor: C.emerald500,
   },
   activeNowText: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#059669",
+    color: C.emerald600,
   },
   sessionCountText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#64748B",
+    color: C.slate500,
   },
   diagnosticHeader: {
     fontSize: 10,
@@ -792,7 +793,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     padding: 10,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 10,
   },
   sessionUser: {
@@ -802,12 +803,12 @@ const styles = StyleSheet.create({
   },
   sessionDetail: {
     fontSize: 11,
-    color: "#64748B",
+    color: C.slate500,
   },
   healthyBadgeRect: {
-    backgroundColor: "#ECFDF5",
+    backgroundColor: C.emerald50,
     borderWidth: 1,
-    borderColor: "#A7F3D0",
+    borderColor: C.emerald200,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
@@ -815,7 +816,7 @@ const styles = StyleSheet.create({
   healthyBadgeText: {
     fontSize: 9,
     fontWeight: "800",
-    color: "#065F46",
+    color: C.emerald800,
   },
 
   emptyCard: {
@@ -850,7 +851,7 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     width: "100%",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 24,
     padding: 24,
   },
@@ -876,7 +877,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   profileDetailBox: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 12,
     padding: 14,
     gap: 8,
@@ -885,7 +886,7 @@ const styles = StyleSheet.create({
   detailItem: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#334155",
+    color: C.slate700,
   },
   resetPasswordBtn: {
     flexDirection: "row",
@@ -899,7 +900,7 @@ const styles = StyleSheet.create({
   resetPasswordText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: C.white,
   },
   confirmModalSub: {
     fontSize: 13,
@@ -907,7 +908,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   invitationDetailCard: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 12,
     padding: 12,
     gap: 4,
@@ -916,7 +917,7 @@ const styles = StyleSheet.create({
   invDetailText: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#334155",
+    color: C.slate700,
   },
   confirmInstruction: {
     fontSize: 13,
@@ -924,15 +925,15 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   confirmInput: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     paddingHorizontal: 12,
     height: 42,
     fontSize: 14,
     fontWeight: "800",
-    color: "#E11D48",
+    color: C.rose600,
     marginBottom: 20,
   },
   modalActionRow: {
@@ -944,20 +945,20 @@ const styles = StyleSheet.create({
     height: 42,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     alignItems: "center",
     justifyContent: "center",
   },
   cancelModalText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#64748B",
+    color: C.slate500,
   },
   confirmModalBtn: {
     flex: 1,
     height: 42,
     borderRadius: 10,
-    backgroundColor: "#E11D48",
+    backgroundColor: C.rose600,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -967,6 +968,6 @@ const styles = StyleSheet.create({
   confirmModalBtnText: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: C.white,
   },
 });

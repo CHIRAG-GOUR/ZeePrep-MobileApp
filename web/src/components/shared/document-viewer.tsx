@@ -57,7 +57,7 @@ export function DocumentViewer({ fileUrl, title, fileName }: DocumentViewerProps
 
   if (loading) {
     return (
-      <div className="w-full h-[500px] rounded-2xl border border-slate-200 bg-slate-50 flex flex-col items-center justify-center gap-3 p-6 text-center">
+      <div className="w-full h-[500px] rounded-2xl border border-slate-200 bg-canvas flex flex-col items-center justify-center gap-3 p-6 text-center">
         <div className="h-12 w-12 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center shadow-xs">
           <Loader2 className="h-6 w-6 animate-spin" />
         </div>
@@ -112,7 +112,7 @@ export function DocumentViewer({ fileUrl, title, fileName }: DocumentViewerProps
       </div>
 
       {/* Content Area */}
-      <div className="flex-1 overflow-y-auto p-6 bg-slate-50/50 select-text">
+      <div className="flex-1 overflow-y-auto p-6 bg-canvas/50 select-text">
         <div className="max-w-3xl mx-auto bg-white p-8 rounded-2xl border border-slate-200/80 shadow-xs min-h-full">
           {isRawText ? (
             <pre className="whitespace-pre-wrap font-sans text-xs text-slate-800 leading-relaxed font-normal">

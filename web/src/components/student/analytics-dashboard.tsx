@@ -17,6 +17,8 @@ import {
 } from "recharts";
 
 import { getStudentTotalStudySeconds } from "@/services/resources.service";
+import { C } from "@/lib/design-tokens";
+
 
 export function AnalyticsDashboard() {
   const { user } = useAuthStore();
@@ -164,11 +166,11 @@ export function AnalyticsDashboard() {
           <CardContent className="pt-4">
             <ResponsiveContainer width="100%" height={280}>
               <AreaChart data={historyChartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
-                <XAxis dataKey="test" tick={{ fontSize: 11, fill: "#64748B" }} />
-                <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: "#64748B" }} />
+                <CartesianGrid strokeDasharray="3 3" stroke={C.slate100} />
+                <XAxis dataKey="test" tick={{ fontSize: 11, fill: C.slate500 }} />
+                <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: C.slate500 }} />
                 <Tooltip />
-                <Area type="monotone" dataKey="score" stroke="#4F46E5" strokeWidth={3} fill="#4F46E5" fillOpacity={0.2} />
+                <Area type="monotone" dataKey="score" stroke={C.primary} strokeWidth={3} fill={C.primary} fillOpacity={0.2} />
               </AreaChart>
             </ResponsiveContainer>
           </CardContent>
@@ -217,7 +219,7 @@ export function AnalyticsDashboard() {
                   </thead>
                   <tbody className="divide-y divide-slate-200 bg-white">
                     {attempts.map((att) => (
-                      <tr key={att.id} className="hover:bg-slate-50">
+                      <tr key={att.id} className="hover:bg-canvas">
                         <td className="p-3 font-mono font-bold text-slate-800">{att.examId}</td>
                         <td className="p-3 font-black text-indigo-600 font-display">{att.score} / {att.totalMarks}</td>
                         <td className="p-3 font-bold text-emerald-600">{att.correctCount} Qs</td>
@@ -255,7 +257,7 @@ export function AnalyticsDashboard() {
                 { title: "Level 2 Application Drill", desc: "Timed multi-step numericals", done: false },
                 { title: "Full Mastery Mock Exam", desc: "Target 90%+ accuracy", done: false },
               ].map((m, idx) => (
-                <div key={idx} className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-start gap-3 text-xs">
+                <div key={idx} className="p-3 rounded-2xl bg-canvas border border-slate-200 flex items-start gap-3 text-xs">
                   <div className={`h-5 w-5 rounded-full flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5 ${m.done ? "bg-emerald-500 text-white" : "bg-slate-200 text-slate-600"}`}>
                     {m.done ? <Check className="h-3 w-3 text-white" /> : idx + 1}
                   </div>

@@ -277,10 +277,10 @@ export function ResourceBrowser() {
             <div className="relative w-full sm:w-64">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
               <Input
-                placeholder="Search study resource..."
+                aria-label="Search study resource..." placeholder="Search study resource..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 h-10 rounded-2xl bg-slate-50 border-slate-200 text-xs font-medium"
+                className="pl-9 h-10 rounded-2xl bg-canvas border-slate-200 text-xs font-medium"
               />
             </div>
           </div>
@@ -313,7 +313,7 @@ export function ResourceBrowser() {
                     <CardContent className="p-6 flex flex-col justify-between h-full space-y-4">
                       <div>
                         <div className="flex items-center justify-between mb-4">
-                          <div className="h-12 w-12 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center">
+                          <div className="h-12 w-12 rounded-2xl bg-canvas border border-slate-100 flex items-center justify-center">
                             {getFormatIcon(res.resourceType)}
                           </div>
                           <Badge variant="outline" className="bg-indigo-50 border-indigo-200 text-indigo-700 font-extrabold text-xs">

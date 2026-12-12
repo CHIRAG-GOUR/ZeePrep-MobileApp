@@ -5,6 +5,7 @@ import { Platform, useWindowDimensions, View } from "react-native";
 import { ZEEPREP_THEME } from "../../constants/theme";
 
 import { useResponsive } from "../../hooks/useResponsive";
+import { C } from "../../constants/tokens";
 
 const AnimatedTabIcon = ({
   Icon,
@@ -25,7 +26,7 @@ const AnimatedTabIcon = ({
         paddingHorizontal: 12,
         paddingVertical: 3,
         borderRadius: 14,
-        backgroundColor: focused ? "#EEF2FF" : "transparent",
+        backgroundColor: focused ? C.indigo50 : "transparent",
         transform: [{ scale: focused ? 1.08 : 1 }],
       }}
     >

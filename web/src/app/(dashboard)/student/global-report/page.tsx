@@ -18,6 +18,8 @@ import {
   ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar,
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, BarChart, Bar
 } from "recharts";
+import { C } from "@/lib/design-tokens";
+
 
 export default function StudentGlobalReportPage() {
   const { user } = useAuthStore();
@@ -295,7 +297,7 @@ export default function StudentGlobalReportPage() {
           </div>
 
           {/* Detailed Progress Indicator */}
-          <div className="max-w-md mx-auto bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-4 text-left">
+          <div className="max-w-md mx-auto bg-canvas p-6 rounded-2xl border border-slate-200 space-y-4 text-left">
             <div className="flex items-center justify-between font-extrabold text-xs text-slate-800">
               <span>Overall Exam Completion Progress</span>
               <span className="text-indigo-600 font-mono text-sm">{completedCount} / {activeExamsCount} ({completionPercentage}%)</span>
@@ -464,18 +466,18 @@ export default function StudentGlobalReportPage() {
               <div className="h-72 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <RadarChart data={analytics.subjectScores} margin={{ top: 20, right: 35, bottom: 20, left: 35 }}>
-                    <PolarGrid stroke="#CBD5E1" strokeDasharray="3 3" />
-                    <PolarAngleAxis dataKey="subject" tick={{ fontSize: 11, fontWeight: "bold", fill: "#334155" }} />
-                    <PolarRadiusAxis angle={30} domain={[0, 100]} stroke="#94A3B8" />
+                    <PolarGrid stroke={C.slate300} strokeDasharray="3 3" />
+                    <PolarAngleAxis dataKey="subject" tick={{ fontSize: 11, fontWeight: "bold", fill: C.slate700 }} />
+                    <PolarRadiusAxis angle={30} domain={[0, 100]} stroke={C.slate400} />
                     <Tooltip formatter={(value: any) => [`${value}% Mastery`, "Accuracy"]} />
                     <Radar
                       name="Subject Mastery"
                       dataKey="score"
-                      stroke="#4F46E5"
+                      stroke={C.primary}
                       strokeWidth={2.5}
-                      fill="#6366F1"
+                      fill={C.indigo500}
                       fillOpacity={0.45}
-                      dot={{ r: 4, fill: "#4F46E5", stroke: "#FFFFFF", strokeWidth: 2 }}
+                      dot={{ r: 4, fill: C.primary, stroke: C.white, strokeWidth: 2 }}
                     />
                   </RadarChart>
                 </ResponsiveContainer>
@@ -489,11 +491,11 @@ export default function StudentGlobalReportPage() {
               <div className="h-72 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={analytics.trendData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+                    <CartesianGrid strokeDasharray="3 3" stroke={C.slate100} />
                     <XAxis dataKey="test" tick={{ fontSize: 11 }} />
                     <YAxis tick={{ fontSize: 11 }} domain={[0, 100]} />
                     <Tooltip />
-                    <Area type="monotone" dataKey="score" stroke="#7C3AED" fill="#7C3AED" fillOpacity={0.2} strokeWidth={2.5} />
+                    <Area type="monotone" dataKey="score" stroke={C.violet600} fill={C.violet600} fillOpacity={0.2} strokeWidth={2.5} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -509,7 +511,7 @@ export default function StudentGlobalReportPage() {
             {analytics.matchedResources.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {analytics.matchedResources.slice(0, 3).map((res) => (
-                  <div key={res.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div key={res.id} className="p-4 rounded-2xl bg-canvas border border-slate-200 space-y-2">
                     <p className="text-xs font-extrabold text-slate-900 line-clamp-1">{res.title}</p>
                     <p className="text-[11px] text-slate-500 font-medium">{res.subjectId} • {(res as any).chapter || (res as any).topic || "General"}</p>
                     <a href={res.fileUrl} target="_blank" rel="noopener noreferrer" className="inline-block pt-1 text-xs font-bold text-indigo-600 hover:underline">
@@ -519,7 +521,7 @@ export default function StudentGlobalReportPage() {
                 ))}
               </div>
             ) : (
-              <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-2">
+              <div className="p-6 rounded-2xl bg-canvas border border-slate-200 text-center space-y-2">
                 <FileText className="h-8 w-8 text-slate-400 mx-auto" />
                 <p className="text-xs font-bold text-slate-700">No Teacher Study Resources Uploaded Yet</p>
                 <p className="text-[11px] text-slate-500">Teachers can upload study notes, PDFs, or worksheets to enable automated recommendations.</p>
@@ -553,15 +555,15 @@ export default function StudentGlobalReportPage() {
                   </div>
 
                   <div className="grid grid-cols-3 gap-3 text-center">
-                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/60">
+                    <div className="p-3 rounded-2xl bg-canvas border border-slate-200/60">
                       <p className="text-[10px] font-extrabold text-slate-400 uppercase">Average Score</p>
                       <p className="text-base font-black text-slate-900 mt-0.5">{Math.round(subjData.totalScore / subjData.count)} pts</p>
                     </div>
-                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/60">
+                    <div className="p-3 rounded-2xl bg-canvas border border-slate-200/60">
                       <p className="text-[10px] font-extrabold text-slate-400 uppercase">Accuracy</p>
                       <p className="text-base font-black text-emerald-600 mt-0.5">{avgAcc}%</p>
                     </div>
-                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/60">
+                    <div className="p-3 rounded-2xl bg-canvas border border-slate-200/60">
                       <p className="text-[10px] font-extrabold text-slate-400 uppercase">Avg Time / Q</p>
                       <p className="text-base font-black text-purple-600 mt-0.5">
                         {subjData.totalQuestions > 0 ? Math.round((subjData.totalTimeMs / 1000) / subjData.totalQuestions) : 30}s
@@ -584,13 +586,13 @@ export default function StudentGlobalReportPage() {
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+              <div className="p-5 rounded-2xl bg-canvas border border-slate-200 space-y-2">
                 <p className="text-xs font-extrabold text-indigo-700 uppercase">Pacing & Solving Efficiency</p>
                 <p className="text-sm font-bold text-slate-900">{analytics.learningBehavior.pacingText}</p>
                 <p className="text-xs text-slate-500">Pacing telemetry derived from question timers across completed exams.</p>
               </div>
 
-              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+              <div className="p-5 rounded-2xl bg-canvas border border-slate-200 space-y-2">
                 <p className="text-xs font-extrabold text-purple-700 uppercase">Consistency & Accuracy Stability</p>
                 <p className="text-sm font-bold text-slate-900">{analytics.learningBehavior.consistencyText}</p>
                 <p className="text-xs text-slate-500">Calculated from variance between earliest and latest examination attempts.</p>

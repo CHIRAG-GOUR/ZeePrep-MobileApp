@@ -17,6 +17,8 @@ import { ShieldCheck, Users, UserCheck, FileCheck, Award, Layers, FolderKanban, 
 import { useRouter } from "expo-router";
 import { AdminStatTile } from "../../components/AdminStatTile";
 import SuperAdminRoleSwitcher from "../../components/SuperAdminRoleSwitcher";
+import { C } from "../../constants/tokens";
+
 
 export default function AdminDashboardScreen() {
   const router = useRouter();
@@ -106,8 +108,8 @@ export default function AdminDashboardScreen() {
             style={styles.suiteCard}
             onPress={() => router.push("/(admin)/user-management" as any)}
           >
-            <View style={[styles.suiteIconBox, { backgroundColor: "#FEF3C7" }]}>
-              <Users color="#D97706" size={18} />
+            <View style={[styles.suiteIconBox, { backgroundColor: C.amber100 }]}>
+              <Users color={C.amber600} size={18} />
             </View>
             <Text style={styles.suiteTitle} numberOfLines={1} adjustsFontSizeToFit>User Control</Text>
           </TouchableOpacity>
@@ -116,8 +118,8 @@ export default function AdminDashboardScreen() {
             style={styles.suiteCard}
             onPress={() => router.push("/(admin)/reports" as any)}
           >
-            <View style={[styles.suiteIconBox, { backgroundColor: "#ECFDF5" }]}>
-              <FileBarChart color="#059669" size={18} />
+            <View style={[styles.suiteIconBox, { backgroundColor: C.emerald50 }]}>
+              <FileBarChart color={C.emerald600} size={18} />
             </View>
             <Text style={styles.suiteTitle} numberOfLines={1} adjustsFontSizeToFit>Reports</Text>
           </TouchableOpacity>
@@ -126,8 +128,8 @@ export default function AdminDashboardScreen() {
             style={styles.suiteCard}
             onPress={() => router.push("/(admin)/question-bank" as any)}
           >
-            <View style={[styles.suiteIconBox, { backgroundColor: "#EEF2FF" }]}>
-              <HelpCircle color="#4F46E5" size={18} />
+            <View style={[styles.suiteIconBox, { backgroundColor: C.indigo50 }]}>
+              <HelpCircle color={C.primary} size={18} />
             </View>
             <Text style={styles.suiteTitle} numberOfLines={1} adjustsFontSizeToFit>Question Bank</Text>
           </TouchableOpacity>
@@ -139,8 +141,8 @@ export default function AdminDashboardScreen() {
             style={styles.suiteCard}
             onPress={() => router.push("/(admin)/resources" as any)}
           >
-            <View style={[styles.suiteIconBox, { backgroundColor: "#E0E7FF" }]}>
-              <FolderKanban color="#4F46E5" size={18} />
+            <View style={[styles.suiteIconBox, { backgroundColor: C.indigo100 }]}>
+              <FolderKanban color={C.primary} size={18} />
             </View>
             <Text style={styles.suiteTitle} numberOfLines={1} adjustsFontSizeToFit>Resources</Text>
           </TouchableOpacity>
@@ -149,8 +151,8 @@ export default function AdminDashboardScreen() {
             style={styles.suiteCard}
             onPress={() => router.push("/(admin)/academic-hierarchy" as any)}
           >
-            <View style={[styles.suiteIconBox, { backgroundColor: "#F3E8FF" }]}>
-              <Layers color="#7C3AED" size={18} />
+            <View style={[styles.suiteIconBox, { backgroundColor: C.purple100 }]}>
+              <Layers color={C.violet600} size={18} />
             </View>
             <Text style={styles.suiteTitle} numberOfLines={1} adjustsFontSizeToFit>Hierarchy</Text>
           </TouchableOpacity>
@@ -159,8 +161,8 @@ export default function AdminDashboardScreen() {
             style={styles.suiteCard}
             onPress={() => router.push("/(admin)/profile" as any)}
           >
-            <View style={[styles.suiteIconBox, { backgroundColor: "#F1F5F9" }]}>
-              <UserIcon color="#475569" size={18} />
+            <View style={[styles.suiteIconBox, { backgroundColor: C.slate100 }]}>
+              <UserIcon color={C.slate600} size={18} />
             </View>
             <Text style={styles.suiteTitle} numberOfLines={1} adjustsFontSizeToFit>Profile</Text>
           </TouchableOpacity>
@@ -179,47 +181,47 @@ export default function AdminDashboardScreen() {
               icon={<Users color={ZEEPREP_THEME.colors.primary} size={18} />}
               value={metrics.studentCount}
               label="STUDENTS"
-              iconBgColor="#EEF2FF"
+              iconBgColor={C.indigo50}
               accessibilityLabel={`${metrics.studentCount} Active Students`}
             />
 
             <AdminStatTile
-              icon={<UserCheck color="#059669" size={18} />}
+              icon={<UserCheck color={C.emerald600} size={18} />}
               value={metrics.teacherCount}
               label="FACULTY"
-              iconBgColor="#ECFDF5"
+              iconBgColor={C.emerald50}
               accessibilityLabel={`${metrics.teacherCount} Faculty Members`}
             />
 
             <AdminStatTile
-              icon={<FileCheck color="#D97706" size={18} />}
+              icon={<FileCheck color={C.amber600} size={18} />}
               value={metrics.totalExams}
               label="ASSESSMENTS"
-              iconBgColor="#FEF3C7"
+              iconBgColor={C.amber100}
               accessibilityLabel={`${metrics.totalExams} Total Assessments`}
             />
           </View>
 
           <View style={styles.gridRow}>
             <AdminStatTile
-              icon={<Award color="#7C3AED" size={18} />}
+              icon={<Award color={C.violet600} size={18} />}
               value={metrics.totalReports}
               label="SCORECARDS"
-              iconBgColor="#F3E8FF"
+              iconBgColor={C.purple100}
               accessibilityLabel={`${metrics.totalReports} Student Scorecards`}
             />
 
             <AdminStatTile
-              icon={<Activity color="#16A34A" size={18} />}
+              icon={<Activity color={C.green600} size={18} />}
               value="HEALTHY"
               label="STATUS"
-              iconBgColor="#F0FDF4"
+              iconBgColor={C.green50}
               accessibilityLabel="Platform Status Healthy"
               isSmallText={true}
             />
 
             <AdminStatTile
-              icon={<ShieldCheck color="#0284C7" size={18} />}
+              icon={<ShieldCheck color={C.sky600} size={18} />}
               value="92%"
               label="PASS RATIO"
               iconBgColor="#F0F9FF"
@@ -249,7 +251,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
     marginBottom: 24,
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.03,
     shadowRadius: 10,
@@ -280,7 +282,7 @@ const styles = StyleSheet.create({
   styledHeadingBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#EFF6FF",
+    backgroundColor: C.blue50,
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 12,
@@ -288,7 +290,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
     borderWidth: 1,
     borderColor: "#BFDBFE",
-    shadowColor: "#2563EB",
+    shadowColor: C.blue600,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 4,
@@ -297,7 +299,7 @@ const styles = StyleSheet.create({
   headingAccentBar: {
     width: 4,
     height: 16,
-    backgroundColor: "#2563EB",
+    backgroundColor: C.blue600,
     borderRadius: 2,
     marginRight: 10,
   },
@@ -311,7 +313,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
     marginBottom: 12,
     marginTop: 16,
   },
@@ -333,7 +335,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.02,
     shadowRadius: 4,

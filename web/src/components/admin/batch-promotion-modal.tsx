@@ -90,7 +90,7 @@ export function BatchPromotionModal({ isOpen, onClose, onSuccess }: BatchPromoti
                     setCurrentClass(e.target.value);
                     setTargetClass(String(Number(e.target.value) + 1));
                   }}
-                  className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 font-bold text-xs text-slate-800"
+                  className="w-full h-11 px-3 rounded-xl bg-canvas border border-slate-200 font-bold text-xs text-slate-800"
                 >
                   {["6", "7", "8", "9", "10", "11"].map((c) => (
                     <option key={c} value={c}>Class {c}</option>
@@ -103,7 +103,7 @@ export function BatchPromotionModal({ isOpen, onClose, onSuccess }: BatchPromoti
                 <select
                   value={targetClass}
                   onChange={(e) => setTargetClass(e.target.value)}
-                  className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 font-bold text-xs text-slate-800"
+                  className="w-full h-11 px-3 rounded-xl bg-canvas border border-slate-200 font-bold text-xs text-slate-800"
                 >
                   {["7", "8", "9", "10", "11", "12"].map((c) => (
                     <option key={c} value={c}>Class {c}</option>
@@ -119,7 +119,7 @@ export function BatchPromotionModal({ isOpen, onClose, onSuccess }: BatchPromoti
                   type="text"
                   value={currentSession}
                   onChange={(e) => setCurrentSession(e.target.value)}
-                  className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 font-bold text-xs text-slate-800"
+                  className="w-full h-11 px-3 rounded-xl bg-canvas border border-slate-200 font-bold text-xs text-slate-800"
                 />
               </div>
 
@@ -129,7 +129,7 @@ export function BatchPromotionModal({ isOpen, onClose, onSuccess }: BatchPromoti
                   type="text"
                   value={newSession}
                   onChange={(e) => setNewSession(e.target.value)}
-                  className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 font-bold text-xs text-slate-800"
+                  className="w-full h-11 px-3 rounded-xl bg-canvas border border-slate-200 font-bold text-xs text-slate-800"
                 />
               </div>
             </div>

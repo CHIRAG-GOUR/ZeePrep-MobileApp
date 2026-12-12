@@ -81,7 +81,7 @@ export default function ChangePasswordPage() {
 
   if (success) {
     return (
-      <div className="min-h-screen bg-[#F4F5F9] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -98,7 +98,7 @@ export default function ChangePasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F5F9] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -131,8 +131,8 @@ export default function ChangePasswordPage() {
                 type={showCurrent ? "text" : "password"}
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="Enter your current password"
-                className="h-11 bg-slate-50 border-slate-200 rounded-xl text-sm pr-10"
+                aria-label="Enter your current password" placeholder="Enter your current password"
+                className="h-11 bg-canvas border-slate-200 rounded-xl text-sm pr-10"
                 required
               />
               <button
@@ -152,8 +152,8 @@ export default function ChangePasswordPage() {
                 type={showNew ? "text" : "password"}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Create a strong new password"
-                className="h-11 bg-slate-50 border-slate-200 rounded-xl text-sm pr-10"
+                aria-label="Create a strong new password" placeholder="Create a strong new password"
+                className="h-11 bg-canvas border-slate-200 rounded-xl text-sm pr-10"
                 required
               />
               <button
@@ -183,8 +183,8 @@ export default function ChangePasswordPage() {
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Confirm your new password"
-              className="h-11 bg-slate-50 border-slate-200 rounded-xl text-sm"
+              aria-label="Confirm your new password" placeholder="Confirm your new password"
+              className="h-11 bg-canvas border-slate-200 rounded-xl text-sm"
               required
             />
             {confirmPassword && newPassword !== confirmPassword && (

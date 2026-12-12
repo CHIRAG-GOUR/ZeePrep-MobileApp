@@ -32,7 +32,7 @@ export default function StudentSettingsPage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0 space-y-4 pt-2">
-          <div className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 border border-slate-200">
+          <div className="flex items-center justify-between p-4 rounded-2xl bg-canvas border border-slate-200">
             <div>
               <p className="font-extrabold text-xs text-slate-900">Email Diagnostic Reports</p>
               <p className="text-[11px] text-slate-500 mt-0.5">Receive copy of test analysis upon exam completion</p>
@@ -45,7 +45,7 @@ export default function StudentSettingsPage() {
             />
           </div>
 
-          <div className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 border border-slate-200">
+          <div className="flex items-center justify-between p-4 rounded-2xl bg-canvas border border-slate-200">
             <div>
               <p className="font-extrabold text-xs text-slate-900">Upcoming Exam Reminders</p>
               <p className="text-[11px] text-slate-500 mt-0.5">Get notified when a teacher schedules a new assessment</p>

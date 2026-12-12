@@ -11,6 +11,8 @@ import {
 } from "react-native";
 import { Bot, X, Send, Zap, AlertCircle, CheckCircle2, TrendingUp } from "lucide-react-native";
 import { useAuthStore, isSuperAdminUser } from "../stores/auth-store";
+import { C } from "../constants/tokens";
+
 
 interface AICopilotModalProps {
   isOpen: boolean;
@@ -108,7 +110,7 @@ export function AICopilotModal({ isOpen, onClose }: AICopilotModalProps) {
         <View style={styles.modalHeader}>
           <View style={styles.headerTitleRow}>
             <View style={styles.botIconCircle}>
-              <Bot size={20} color="#FFFFFF" />
+              <Bot size={20} color={C.white} />
             </View>
             <View>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -116,7 +118,7 @@ export function AICopilotModal({ isOpen, onClose }: AICopilotModalProps) {
                   {isSuperadmin ? "Institutional AI Copilot" : "Academic AI Copilot"}
                 </Text>
                 <View style={styles.liveDataBadge}>
-                  <Zap size={11} color="#818CF8" />
+                  <Zap size={11} color={C.indigo400} />
                   <Text style={styles.liveDataBadgeText}>Live Firebase Data</Text>
                 </View>
               </View>
@@ -126,7 +128,7 @@ export function AICopilotModal({ isOpen, onClose }: AICopilotModalProps) {
             </View>
           </View>
           <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
-            <X size={20} color="#94A3B8" />
+            <X size={20} color={C.inkMuted} />
           </TouchableOpacity>
         </View>
 
@@ -156,7 +158,7 @@ export function AICopilotModal({ isOpen, onClose }: AICopilotModalProps) {
                   <Text style={[styles.messageText, isUser ? styles.userMessageText : styles.botMessageText]}>
                     {m.text}
                   </Text>
-                  <Text style={[styles.timestampText, isUser ? { color: "#C7D2FE", textAlign: "right" } : { color: "#94A3B8" }]}>
+                  <Text style={[styles.timestampText, isUser ? { color: C.indigo200, textAlign: "right" } : { color: C.inkMuted }]}>
                     {m.timestamp}
                   </Text>
                 </View>
@@ -170,7 +172,7 @@ export function AICopilotModal({ isOpen, onClose }: AICopilotModalProps) {
                 <Text style={styles.aiAvatarSmallText}>AI</Text>
               </View>
               <View style={[styles.messageBubble, styles.botBubble, { flexDirection: "row", alignItems: "center", gap: 8 }]}>
-                <ActivityIndicator size="small" color="#4F46E5" />
+                <ActivityIndicator size="small" color={C.primary} />
                 <Text style={[styles.messageText, styles.botMessageText]}>Analyzing institutional telemetry...</Text>
               </View>
             </View>
@@ -197,8 +199,8 @@ export function AICopilotModal({ isOpen, onClose }: AICopilotModalProps) {
         <View style={styles.inputBarContainer}>
           <TextInput
             style={styles.textInput}
-            placeholder="Ask AI Copilot anything..."
-            placeholderTextColor="#94A3B8"
+            accessibilityLabel="Ask AI Copilot anything..." placeholder="Ask AI Copilot anything..."
+            placeholderTextColor={C.inkMuted}
             value={inputQuery}
             onChangeText={setInputQuery}
             onSubmitEditing={() => handleSend()}
@@ -209,7 +211,7 @@ export function AICopilotModal({ isOpen, onClose }: AICopilotModalProps) {
             disabled={!inputQuery.trim() || loading}
             activeOpacity={0.8}
           >
-            <Send size={16} color="#FFFFFF" />
+            <Send size={16} color={C.white} />
           </TouchableOpacity>
         </View>
       </View>
@@ -234,11 +236,11 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 680,
     height: 600,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    shadowColor: "#000",
+    borderColor: C.slate200,
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 16 },
     shadowOpacity: 0.2,
     shadowRadius: 32,
@@ -247,7 +249,7 @@ const styles = StyleSheet.create({
     flexDirection: "column",
   },
   modalHeader: {
-    backgroundColor: "#0F172A",
+    backgroundColor: C.slate900,
     padding: 18,
     flexDirection: "row",
     alignItems: "center",
@@ -262,10 +264,10 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 14,
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#4F46E5",
+    shadowColor: C.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
@@ -273,11 +275,11 @@ const styles = StyleSheet.create({
   headerTitleText: {
     fontSize: 16,
     fontWeight: "900",
-    color: "#FFFFFF",
+    color: C.white,
   },
   headerSubtitleText: {
     fontSize: 11.5,
-    color: "#94A3B8",
+    color: C.inkMuted,
     marginTop: 2,
   },
   liveDataBadge: {
@@ -294,7 +296,7 @@ const styles = StyleSheet.create({
   liveDataBadgeText: {
     fontSize: 9.5,
     fontWeight: "800",
-    color: "#A5B4FC",
+    color: C.indigo300,
     letterSpacing: 0.4,
   },
   closeBtn: {
@@ -304,7 +306,7 @@ const styles = StyleSheet.create({
   },
   chatArea: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
   },
   messageRow: {
     flexDirection: "row",
@@ -315,7 +317,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 10,
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 2,
@@ -323,25 +325,25 @@ const styles = StyleSheet.create({
   aiAvatarSmallText: {
     fontSize: 10,
     fontWeight: "900",
-    color: "#FFFFFF",
+    color: C.white,
   },
   messageBubble: {
     maxWidth: "82%",
     padding: 14,
     borderRadius: 18,
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.04,
     shadowRadius: 3,
   },
   userBubble: {
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     borderBottomRightRadius: 4,
   },
   botBubble: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     borderBottomLeftRadius: 4,
   },
   messageText: {
@@ -350,11 +352,11 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   userMessageText: {
-    color: "#FFFFFF",
+    color: C.white,
     fontWeight: "600",
   },
   botMessageText: {
-    color: "#0F172A",
+    color: C.slate900,
   },
   timestampText: {
     fontSize: 9.5,
@@ -363,14 +365,14 @@ const styles = StyleSheet.create({
   },
   chipsSection: {
     paddingVertical: 10,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
+    borderTopColor: C.slate100,
   },
   suggestionChip: {
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,
@@ -378,35 +380,35 @@ const styles = StyleSheet.create({
   suggestionChipText: {
     fontSize: 11.5,
     fontWeight: "700",
-    color: "#4338CA",
+    color: C.indigo700,
   },
   inputBarContainer: {
     flexDirection: "row",
     alignItems: "center",
     padding: 14,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderTopWidth: 1,
-    borderTopColor: "#E2E8F0",
+    borderTopColor: C.slate200,
     gap: 10,
   },
   textInput: {
     flex: 1,
     height: 42,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     borderRadius: 21,
     paddingHorizontal: 16,
     fontSize: 13,
-    color: "#0F172A",
+    color: C.slate900,
     fontWeight: "500",
   },
   sendBtn: {
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#4F46E5",
+    shadowColor: C.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 4,

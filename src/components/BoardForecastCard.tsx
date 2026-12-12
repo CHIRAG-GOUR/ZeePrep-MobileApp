@@ -29,22 +29,24 @@ import type {
   ForecastConfidence,
   ForecastTrend,
 } from "../types/forecast";
+import { C } from "../constants/tokens";
+
 
 const CARD_RADIUS = 24;
-const INK = "#1E1B4B"; // ZeePrep deep indigo
-const AMBER = "#FBBF24";
+const INK = C.indigo950; // ZeePrep deep indigo
+const AMBER = C.amber400;
 
 const CONF_META: Record<ForecastConfidence, { label: string; onDark: string; fill: number }> = {
-  insufficient: { label: "Insufficient", onDark: "#CBD5E1", fill: 1 },
-  low: { label: "Low", onDark: "#FBBF24", fill: 3 },
-  medium: { label: "Medium", onDark: "#FBBF24", fill: 6 },
+  insufficient: { label: "Insufficient", onDark: C.slate300, fill: 1 },
+  low: { label: "Low", onDark: C.amber400, fill: 3 },
+  medium: { label: "Medium", onDark: C.amber400, fill: 6 },
   high: { label: "High", onDark: "#34D399", fill: 9 },
 };
 
 const TREND_META: Record<ForecastTrend, { glyph: string; label: string; onDark: string }> = {
   strong_growth: { glyph: "↑", label: "Improving strongly", onDark: "#34D399" },
   growth: { glyph: "↑", label: "Improving", onDark: "#34D399" },
-  stable: { glyph: "→", label: "Steady", onDark: "#CBD5E1" },
+  stable: { glyph: "→", label: "Steady", onDark: C.slate300 },
   declining: { glyph: "↓", label: "Declining", onDark: "#FB7185" },
   strong_decline: { glyph: "↓", label: "Declining sharply", onDark: "#FB7185" },
   inconsistent: { glyph: "↕", label: "Inconsistent", onDark: AMBER },
@@ -225,7 +227,7 @@ export default function BoardForecastCard(props: BoardForecastCardProps) {
         <View style={styles.levelHeaderRow}>
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <Layers size={16} color="#4F46E5" />
+              <Layers size={16} color={C.primary} />
               <Text style={styles.levelSectionTitle}>Overall Report by Level & Predictions</Text>
             </View>
             <Text style={styles.levelSectionSubtitle}>
@@ -241,7 +243,7 @@ export default function BoardForecastCard(props: BoardForecastCardProps) {
         {/* 3 Level Grid */}
         <View style={styles.levelGrid}>
           {/* LEVEL 1 */}
-          <View style={[styles.levelItemBox, { borderColor: "#BFDBFE", backgroundColor: "#F8FAFC" }]}>
+          <View style={[styles.levelItemBox, { borderColor: "#BFDBFE", backgroundColor: C.canvas }]}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
               <View style={[styles.levelTagPill, { backgroundColor: "#DBEAFE" }]}>
                 <Text style={[styles.levelTagText, { color: "#1E40AF" }]}>LEVEL 1</Text>
@@ -260,7 +262,7 @@ export default function BoardForecastCard(props: BoardForecastCardProps) {
           </View>
 
           {/* LEVEL 2 */}
-          <View style={[styles.levelItemBox, { borderColor: "#DDD6FE", backgroundColor: "#F8FAFC" }]}>
+          <View style={[styles.levelItemBox, { borderColor: C.violet200, backgroundColor: C.canvas }]}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
               <View style={[styles.levelTagPill, { backgroundColor: "#EDE9FE" }]}>
                 <Text style={[styles.levelTagText, { color: "#5B21B6" }]}>LEVEL 2</Text>
@@ -279,7 +281,7 @@ export default function BoardForecastCard(props: BoardForecastCardProps) {
           </View>
 
           {/* LEVEL 3 */}
-          <View style={[styles.levelItemBox, { borderColor: "#FED7AA", backgroundColor: "#F8FAFC" }]}>
+          <View style={[styles.levelItemBox, { borderColor: C.orange200, backgroundColor: C.canvas }]}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
               <View style={[styles.levelTagPill, { backgroundColor: "#FFEDD5" }]}>
                 <Text style={[styles.levelTagText, { color: "#9A3412" }]}>LEVEL 3</Text>
@@ -288,7 +290,7 @@ export default function BoardForecastCard(props: BoardForecastCardProps) {
             </View>
             <Text style={styles.levelItemTitle}>Advanced & HOTS</Text>
             <View style={{ flexDirection: "row", alignItems: "baseline", gap: 4, marginVertical: 4 }}>
-              <Text style={[styles.levelScoreValue, { color: "#C2410C" }]}>{l3Pred}%</Text>
+              <Text style={[styles.levelScoreValue, { color: C.orange700 }]}>{l3Pred}%</Text>
               <Text style={styles.levelScoreSub}>projected score</Text>
             </View>
             <View style={styles.levelProgressBarBg}>
@@ -304,7 +306,7 @@ export default function BoardForecastCard(props: BoardForecastCardProps) {
         <View style={styles.gateCard}>
           <View style={styles.gateHeader}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
-              <Compass size={18} color={gate.isReadyForNextLevel ? "#059669" : "#D97706"} />
+              <Compass size={18} color={gate.isReadyForNextLevel ? C.emerald600 : C.amber600} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.gateTitle}>Level Progression & Adaptive Readiness</Text>
                 <Text style={styles.gateSub}>{gate.rationale}</Text>
@@ -322,13 +324,13 @@ export default function BoardForecastCard(props: BoardForecastCardProps) {
             <View style={styles.criteriaList}>
               {gate.criteriaPassed.map((c, i) => (
                 <View key={`passed-${i}`} style={styles.criteriaRow}>
-                  <CheckCircle2 size={13} color="#059669" />
+                  <CheckCircle2 size={13} color={C.emerald600} />
                   <Text style={styles.criteriaPassedText}>{c}</Text>
                 </View>
               ))}
               {gate.criteriaPending.map((c, i) => (
                 <View key={`pending-${i}`} style={styles.criteriaRow}>
-                  <AlertCircle size={13} color="#D97706" />
+                  <AlertCircle size={13} color={C.amber600} />
                   <Text style={styles.criteriaPendingText}>{c}</Text>
                 </View>
               ))}
@@ -342,7 +344,7 @@ export default function BoardForecastCard(props: BoardForecastCardProps) {
         <View style={styles.progressionCard}>
           <View style={styles.progressionHeader}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
-              <History size={17} color="#4F46E5" />
+              <History size={17} color={C.primary} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.progressionTitle}>Exam-to-Exam Progression</Text>
                 <Text style={styles.progressionSub}>{progression.summarySentence}</Text>
@@ -363,7 +365,7 @@ export default function BoardForecastCard(props: BoardForecastCardProps) {
                     <Text
                       style={[
                         styles.milestoneDelta,
-                        { color: m.accuracyDeltaFromPrevious >= 0 ? "#059669" : "#DC2626" },
+                        { color: m.accuracyDeltaFromPrevious >= 0 ? C.emerald600 : C.red600 },
                       ]}
                     >
                       {m.accuracyDeltaFromPrevious >= 0 ? "+" : ""}{m.accuracyDeltaFromPrevious}%
@@ -427,7 +429,7 @@ const styles = StyleSheet.create({
     backgroundColor: T.colors.surface,
     borderRadius: CARD_RADIUS,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: C.gray200,
     padding: 18,
     marginVertical: 10,
     gap: 14,
@@ -437,8 +439,8 @@ const styles = StyleSheet.create({
   badgeWrap: { flexShrink: 1, gap: 3 },
   subjectBadge: {
     alignSelf: "flex-start",
-    backgroundColor: "#F3E8FF",
-    color: "#7C3AED",
+    backgroundColor: C.purple100,
+    color: C.violet600,
     fontSize: 10,
     fontWeight: "900",
     letterSpacing: 0.8,
@@ -488,12 +490,12 @@ const styles = StyleSheet.create({
   },
   estPillText: { color: AMBER, fontSize: 10, fontWeight: "800" },
   heroValue: { color: AMBER, fontSize: 48, fontWeight: "900", lineHeight: 52 },
-  earlyTag: { color: "#FDE68A", fontSize: 11, fontWeight: "700" },
+  earlyTag: { color: C.amber200, fontSize: 11, fontWeight: "700" },
   heroStatsRow: { flexDirection: "row", alignItems: "flex-start", marginTop: 10, gap: 12 },
   heroDivider: { width: 1, alignSelf: "stretch", backgroundColor: "rgba(255,255,255,0.12)" },
   heroStat: { flex: 1, gap: 3 },
-  heroStatLabel: { color: "#A5B4FC", fontSize: 10, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.4 },
-  heroStatValue: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
+  heroStatLabel: { color: C.indigo300, fontSize: 10, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.4 },
+  heroStatValue: { color: C.white, fontSize: 15, fontWeight: "800" },
   meter: { flexDirection: "row", gap: 2, marginTop: 3 },
   meterSeg: { width: 9, height: 6, borderRadius: 2 },
   trendChip: { flexDirection: "row", alignItems: "center", gap: 5 },
@@ -504,10 +506,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     minHeight: 180,
     gap: 6,
   },
@@ -515,10 +517,10 @@ const styles = StyleSheet.create({
   trendEmptyText: { fontSize: 12, color: T.colors.textSecondary, textAlign: "center", maxWidth: 280, lineHeight: 17 },
 
   levelPredictionCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     padding: 16,
     gap: 12,
   },
@@ -530,20 +532,20 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: C.slate100,
   },
-  levelSectionTitle: { fontSize: 14, fontWeight: "900", color: "#0F172A", letterSpacing: -0.2 },
-  levelSectionSubtitle: { fontSize: 11.5, color: "#64748B", marginTop: 2 },
+  levelSectionTitle: { fontSize: 14, fontWeight: "900", color: C.slate900, letterSpacing: -0.2 },
+  levelSectionSubtitle: { fontSize: 11.5, color: C.slate500, marginTop: 2 },
   compositeAvgPill: {
-    backgroundColor: "#ECFDF5",
+    backgroundColor: C.emerald50,
     borderWidth: 1,
-    borderColor: "#A7F3D0",
+    borderColor: C.emerald200,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 6,
     alignItems: "flex-end",
   },
-  compositeAvgPillLabel: { fontSize: 9.5, fontWeight: "900", color: "#065F46", letterSpacing: 0.5 },
+  compositeAvgPillLabel: { fontSize: 9.5, fontWeight: "900", color: C.emerald800, letterSpacing: 0.5 },
   compositeAvgPillValue: { fontSize: 18, fontWeight: "900", color: "#047857" },
 
   levelGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
@@ -557,71 +559,71 @@ const styles = StyleSheet.create({
   },
   levelTagPill: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, alignSelf: "flex-start" },
   levelTagText: { fontSize: 9.5, fontWeight: "900", letterSpacing: 0.5 },
-  levelAccuracyText: { fontSize: 11, color: "#64748B", fontWeight: "700" },
-  levelItemTitle: { fontSize: 12, fontWeight: "800", color: "#1E293B", marginTop: 2 },
+  levelAccuracyText: { fontSize: 11, color: C.slate500, fontWeight: "700" },
+  levelItemTitle: { fontSize: 12, fontWeight: "800", color: C.slate800, marginTop: 2 },
   levelScoreValue: { fontSize: 24, fontWeight: "900" },
-  levelScoreSub: { fontSize: 11, color: "#64748B", fontWeight: "600" },
-  levelProgressBarBg: { height: 6, backgroundColor: "#E2E8F0", borderRadius: 3, overflow: "hidden", marginVertical: 4 },
+  levelScoreSub: { fontSize: 11, color: C.slate500, fontWeight: "600" },
+  levelProgressBarBg: { height: 6, backgroundColor: C.slate200, borderRadius: 3, overflow: "hidden", marginVertical: 4 },
   levelProgressBarFill: { height: "100%", borderRadius: 3 },
-  levelFooterMeta: { fontSize: 10.5, color: "#94A3B8", marginTop: 2 },
+  levelFooterMeta: { fontSize: 10.5, color: C.inkMuted, marginTop: 2 },
 
   gateCard: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     padding: 14,
     gap: 10,
   },
   gateHeader: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 10 },
-  gateTitle: { fontSize: 13, fontWeight: "800", color: "#1E293B" },
-  gateSub: { fontSize: 11.5, color: "#64748B", marginTop: 2, lineHeight: 16 },
+  gateTitle: { fontSize: 13, fontWeight: "800", color: C.slate800 },
+  gateSub: { fontSize: 11.5, color: C.slate500, marginTop: 2, lineHeight: 16 },
   gateStatusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, alignSelf: "flex-start" },
-  gateReady: { backgroundColor: "#ECFDF5", borderWidth: 1, borderColor: "#A7F3D0" },
-  gatePending: { backgroundColor: "#FFFBEB", borderWidth: 1, borderColor: "#FDE68A" },
+  gateReady: { backgroundColor: C.emerald50, borderWidth: 1, borderColor: C.emerald200 },
+  gatePending: { backgroundColor: C.amber50, borderWidth: 1, borderColor: C.amber200 },
   gateStatusText: { fontSize: 11, fontWeight: "800" },
   gateReadyText: { color: "#047857" },
-  gatePendingText: { color: "#B45309" },
+  gatePendingText: { color: C.amber700 },
   criteriaList: { gap: 4, paddingTop: 4 },
   criteriaRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  criteriaPassedText: { fontSize: 11, color: "#065F46", fontWeight: "600" },
+  criteriaPassedText: { fontSize: 11, color: C.emerald800, fontWeight: "600" },
   criteriaPendingText: { fontSize: 11, color: "#92400E", fontWeight: "600" },
 
   progressionCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     padding: 14,
     gap: 10,
   },
   progressionHeader: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 10 },
-  progressionTitle: { fontSize: 13, fontWeight: "800", color: "#1E293B" },
-  progressionSub: { fontSize: 11.5, color: "#64748B", marginTop: 2, lineHeight: 16 },
+  progressionTitle: { fontSize: 13, fontWeight: "800", color: C.slate800 },
+  progressionSub: { fontSize: 11.5, color: C.slate500, marginTop: 2, lineHeight: 16 },
   consistencyPill: {
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     borderWidth: 1,
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
   },
-  consistencyLabel: { fontSize: 10.5, fontWeight: "800", color: "#4338CA" },
+  consistencyLabel: { fontSize: 10.5, fontWeight: "800", color: C.indigo700 },
   milestonesGrid: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
   milestoneBox: {
     flex: 1,
     minWidth: 90,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     padding: 8,
     gap: 2,
   },
-  milestoneLevel: { fontSize: 10, fontWeight: "900", color: "#6366F1" },
+  milestoneLevel: { fontSize: 10, fontWeight: "900", color: C.indigo500 },
   milestoneDelta: { fontSize: 10.5, fontWeight: "800" },
-  milestoneScore: { fontSize: 16, fontWeight: "900", color: "#0F172A" },
-  milestoneTitle: { fontSize: 10, color: "#64748B" },
+  milestoneScore: { fontSize: 16, fontWeight: "900", color: C.slate900 },
+  milestoneTitle: { fontSize: 10, color: C.slate500 },
 
   breadthRow: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
   breadthPill: {
@@ -640,7 +642,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#F9FAFB",
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: C.gray200,
     padding: 12,
     gap: 6,
   },
@@ -648,7 +650,7 @@ const styles = StyleSheet.create({
   whyTitle: { fontSize: 12.5, fontWeight: "800", color: T.colors.textPrimary },
   whyToggle: { fontSize: 16, fontWeight: "900", color: T.colors.textMuted },
   reasonRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  reasonDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: "#6366F1" },
+  reasonDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: C.indigo500 },
   reasonText: { fontSize: 12, color: T.colors.textSecondary, flex: 1, lineHeight: 16 },
 
   footNote: { fontSize: 11, color: T.colors.textMuted, lineHeight: 16, marginTop: 4 },

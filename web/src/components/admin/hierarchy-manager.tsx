@@ -95,7 +95,7 @@ export function HierarchyManager() {
               <div>
                 <Label className="text-xs font-bold text-slate-700">Target Grade</Label>
                 <Select value={selectedGrade} onValueChange={setSelectedGrade}>
-                  <SelectTrigger className="mt-1.5 h-10 rounded-xl bg-slate-50 border-slate-200 text-xs">
+                  <SelectTrigger className="mt-1.5 h-10 rounded-xl bg-canvas border-slate-200 text-xs">
                     <SelectValue placeholder="Select Grade" />
                   </SelectTrigger>
                   <SelectContent>
@@ -110,7 +110,7 @@ export function HierarchyManager() {
                 <Label className="text-xs font-bold text-slate-700">Section Name</Label>
                 <Input
                   type="text"
-                  placeholder="e.g. Section A, Section Gold, Section Alpha..."
+                  aria-label="e.g. Section A, Section Gold, Section Alpha..." placeholder="e.g. Section A, Section Gold, Section Alpha..."
                   value={newSectionName}
                   onChange={(e) => setNewSectionName(e.target.value)}
                   className="mt-1.5 h-10 rounded-xl bg-white border-slate-200 text-xs"
@@ -121,7 +121,7 @@ export function HierarchyManager() {
                 <Label className="text-xs font-bold text-slate-700">Assigned Teacher Name (Optional)</Label>
                 <Input
                   type="text"
-                  placeholder="e.g. Dr. Sharma"
+                  aria-label="e.g. Dr. Sharma" placeholder="e.g. Dr. Sharma"
                   value={newTeacherName}
                   onChange={(e) => setNewTeacherName(e.target.value)}
                   className="mt-1.5 h-10 rounded-xl bg-white border-slate-200 text-xs"
@@ -159,7 +159,7 @@ export function HierarchyManager() {
               {/* 2-Column Compact Rectangular Section Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {gradeSections.length === 0 ? (
-                  <div className="col-span-full p-5 text-center border border-dashed border-slate-200 rounded-2xl bg-slate-50/50 text-slate-400 text-xs font-bold">
+                  <div className="col-span-full p-5 text-center border border-dashed border-slate-200 rounded-2xl bg-canvas/50 text-slate-400 text-xs font-bold">
                     No sections added for this grade yet.
                   </div>
                 ) : (

@@ -111,7 +111,7 @@ export function AiTutorChat() {
           <Input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask me anything..."
+            aria-label="Ask me anything..." placeholder="Ask me anything..."
             className="flex-1"
             disabled={isStreaming}
           />

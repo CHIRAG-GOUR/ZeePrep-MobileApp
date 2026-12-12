@@ -461,10 +461,10 @@ export function TeacherResourceManager() {
           <div className="relative w-full sm:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
             <Input
-              placeholder="Search resources..."
+              aria-label="Search resources..." placeholder="Search resources..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 h-9 text-xs rounded-xl border-slate-200 bg-slate-50"
+              className="pl-9 h-9 text-xs rounded-xl border-slate-200 bg-canvas"
             />
           </div>
         </div>
@@ -484,7 +484,7 @@ export function TeacherResourceManager() {
           ) : (
             <div className="divide-y divide-slate-100">
               {filteredResources.map((res) => (
-                <div key={res.id} className="p-5 flex items-center justify-between gap-4 hover:bg-slate-50/60 transition-colors">
+                <div key={res.id} className="p-5 flex items-center justify-between gap-4 hover:bg-canvas/60 transition-colors">
                   <div className="flex items-center gap-3.5 flex-1 min-w-0">
                     <div className="h-10 w-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold shrink-0">
                       {res.resourceType === "video" ? (
@@ -506,7 +506,7 @@ export function TeacherResourceManager() {
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <Badge variant="outline" className="bg-slate-50 text-slate-700 border-slate-200 text-[10px] font-bold">
+                    <Badge variant="outline" className="bg-canvas text-slate-700 border-slate-200 text-[10px] font-bold">
                       Grade {res.grade}
                     </Badge>
                     <Button
@@ -586,7 +586,7 @@ export function TeacherResourceManager() {
                     <select
                       value={formData.grade}
                       onChange={(e) => setFormData((prev) => ({ ...prev, grade: e.target.value }))}
-                      className="w-full h-10 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50 px-3"
+                      className="w-full h-10 rounded-xl border border-slate-200 text-xs font-bold bg-canvas px-3"
                     >
                       {GRADE_OPTIONS.map((g) => (
                         <option key={g} value={g}>Class / Grade {g}</option>
@@ -597,7 +597,7 @@ export function TeacherResourceManager() {
                     <Label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Subject Name *</Label>
                     <Input
                       required
-                      placeholder="e.g. Science"
+                      aria-label="e.g. Science" placeholder="e.g. Science"
                       value={formData.subjectName}
                       onChange={(e) => setFormData((prev) => ({ ...prev, subjectName: e.target.value }))}
                       className="rounded-xl border-slate-200 text-xs h-10 font-medium"
@@ -630,7 +630,7 @@ export function TeacherResourceManager() {
                       />
                     </label>
 
-                    <label className="flex items-center justify-center gap-2 h-10 px-3 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer hover:bg-slate-50 shadow-xs transition-colors">
+                    <label className="flex items-center justify-center gap-2 h-10 px-3 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer hover:bg-canvas shadow-xs transition-colors">
                       <Plus className="h-4 w-4 text-slate-500" />
                       <span>Select Multiple Files</span>
                       <input
@@ -690,7 +690,7 @@ export function TeacherResourceManager() {
                   <Label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Resource Title *</Label>
                   <Input
                     required
-                    placeholder="e.g. Chapter 4 Video Lecture or Formulas Worksheet"
+                    aria-label="e.g. Chapter 4 Video Lecture or Formulas Worksheet" placeholder="e.g. Chapter 4 Video Lecture or Formulas Worksheet"
                     value={formData.title}
                     onChange={(e) => setFormData((prev) => ({ ...prev, title: e.target.value }))}
                     className="rounded-xl border-slate-200 text-xs h-10 font-medium"
@@ -703,7 +703,7 @@ export function TeacherResourceManager() {
                     <select
                       value={formData.grade}
                       onChange={(e) => setFormData((prev) => ({ ...prev, grade: e.target.value }))}
-                      className="w-full h-10 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50 px-3"
+                      className="w-full h-10 rounded-xl border border-slate-200 text-xs font-bold bg-canvas px-3"
                     >
                       {GRADE_OPTIONS.map((g) => (
                         <option key={g} value={g}>Class / Grade {g}</option>
@@ -715,7 +715,7 @@ export function TeacherResourceManager() {
                     <Label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Subject Name *</Label>
                     <Input
                       required
-                      placeholder="e.g. Science, Mathematics"
+                      aria-label="e.g. Science, Mathematics" placeholder="e.g. Science, Mathematics"
                       value={formData.subjectName}
                       onChange={(e) => setFormData((prev) => ({ ...prev, subjectName: e.target.value }))}
                       className="rounded-xl border-slate-200 text-xs h-10 font-medium"
@@ -736,7 +736,7 @@ export function TeacherResourceManager() {
                           className={`p-2.5 rounded-2xl border text-left flex items-center gap-2 transition-all ${
                             isSelected
                               ? "border-indigo-600 bg-indigo-50 text-indigo-900 font-extrabold"
-                              : "border-slate-200 bg-slate-50 text-slate-600 font-medium hover:bg-slate-100"
+                              : "border-slate-200 bg-canvas text-slate-600 font-medium hover:bg-slate-100"
                           }`}
                         >
                           <span className="text-xs truncate">{t.label}</span>
@@ -747,7 +747,7 @@ export function TeacherResourceManager() {
                 </div>
 
                 {/* Direct Media Link Option */}
-                <div className="space-y-1 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <div className="space-y-1 bg-canvas p-4 rounded-2xl border border-slate-200">
                   <div className="flex items-center justify-between mb-1">
                     <Label className="text-xs font-extrabold text-slate-800 uppercase tracking-wider">
                       Paste Media / Video URL (YouTube, Vimeo, MP4 link)
@@ -759,7 +759,7 @@ export function TeacherResourceManager() {
                     )}
                   </div>
                   <Input
-                    placeholder="e.g. https://www.youtube.com/watch?v=... or https://example.com/lecture.mp4"
+                    aria-label="e.g. https://www.youtube.com/watch?v=... or https://example.com/lecture.mp4" placeholder="e.g. https://www.youtube.com/watch?v=... or https://example.com/lecture.mp4"
                     value={formData.videoUrl}
                     onChange={(e) => {
                       const val = e.target.value;

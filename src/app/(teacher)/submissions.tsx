@@ -16,6 +16,7 @@ import { ZEEPREP_THEME } from "../../constants/theme";
 import { Users, FileCheck, Award, Clock } from "lucide-react-native";
 
 import { AppHeader } from "../../components/AppHeader";
+import { C } from "../../constants/tokens";
 
 export default function TeacherSubmissionsScreen() {
   const router = useRouter();
@@ -65,11 +66,11 @@ export default function TeacherSubmissionsScreen() {
       {loadError && (
         <View
           accessibilityRole="alert"
-          style={{ marginHorizontal: 16, marginTop: 12, padding: 12, borderRadius: 10, backgroundColor: "#FEF2F2", borderWidth: 1, borderColor: "#FECACA" }}
+          style={{ marginHorizontal: 16, marginTop: 12, padding: 12, borderRadius: 10, backgroundColor: C.red50, borderWidth: 1, borderColor: C.red200 }}
         >
-          <Text style={{ color: "#991B1B", fontSize: 13, fontWeight: "600" }}>{loadError}</Text>
-          <TouchableOpacity onPress={() => fetchReports()} accessibilityRole="button" style={{ marginTop: 8, alignSelf: "flex-start", paddingVertical: 6, paddingHorizontal: 12, borderRadius: 8, backgroundColor: "#991B1B" }}>
-            <Text style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 12 }}>Retry</Text>
+          <Text style={{ color: C.red800, fontSize: 13, fontWeight: "600" }}>{loadError}</Text>
+          <TouchableOpacity onPress={() => fetchReports()} accessibilityRole="button" style={{ marginTop: 8, alignSelf: "flex-start", paddingVertical: 6, paddingHorizontal: 12, borderRadius: 8, backgroundColor: C.red800 }}>
+            <Text style={{ color: C.white, fontWeight: "700", fontSize: 12 }}>Retry</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -100,13 +101,13 @@ export default function TeacherSubmissionsScreen() {
                 <View
                   style={[
                     styles.scorePill,
-                    { backgroundColor: r.passed ? "#ECFDF5" : "#FEF2F2" },
+                    { backgroundColor: r.passed ? C.emerald50 : C.red50 },
                   ]}
                 >
                   <Text
                     style={[
                       styles.scoreText,
-                      { color: r.passed ? "#059669" : "#DC2626" },
+                      { color: r.passed ? C.emerald600 : C.red600 },
                     ]}
                   >
                     {r.percentage}%
@@ -166,7 +167,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     borderWidth: 1,
     borderColor: ZEEPREP_THEME.colors.border,
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.02,
     shadowRadius: 6,

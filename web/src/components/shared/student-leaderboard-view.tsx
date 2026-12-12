@@ -224,7 +224,7 @@ export function StudentLeaderboardView() {
                 </thead>
                 <tbody className="divide-y divide-slate-200 bg-white">
                   {leaderboardList.map((e) => (
-                    <tr key={e.studentId} className="hover:bg-slate-50">
+                    <tr key={e.studentId} className="hover:bg-canvas">
                       <td className="p-3 font-mono font-black text-slate-900">#{e.rank}</td>
                       <td className="p-3 font-extrabold text-slate-900 flex items-center gap-2">
                         <div className="h-7 w-7 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">

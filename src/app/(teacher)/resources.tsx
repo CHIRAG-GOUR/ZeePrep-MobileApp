@@ -49,6 +49,7 @@ import {
   NormalizedResource,
   ResourceTypeFormat,
 } from "../../services/resource.service";
+import { C } from "../../constants/tokens";
 
 interface BatchFileItem {
   id: string;
@@ -334,7 +335,7 @@ export default function TeacherResourcesScreen() {
         fallbackRoute="/(teacher)"
         rightAction={
           <TouchableOpacity style={styles.addBtn} onPress={() => setModalVisible(true)}>
-            <Plus color="#FFFFFF" size={16} />
+            <Plus color={C.white} size={16} />
             <Text style={styles.addBtnText}>Publish Material</Text>
           </TouchableOpacity>
         }
@@ -379,7 +380,7 @@ export default function TeacherResourcesScreen() {
           Object.keys(classGroups).map((className) => (
             <View key={className} style={styles.classSection}>
               <View style={styles.classHeaderRow}>
-                <GraduationCap size={20} color="#4F46E5" />
+                <GraduationCap size={20} color={C.primary} />
                 <Text style={styles.classSectionTitle}>{className}</Text>
                 <View style={styles.classCountBadge}>
                   <Text style={styles.classCountText}>
@@ -391,7 +392,7 @@ export default function TeacherResourcesScreen() {
               {Object.keys(classGroups[className]).map((subjectName) => (
                 <View key={`${className}-${subjectName}`} style={styles.subjectSubSection}>
                   <View style={styles.subjectHeaderRow}>
-                    <BookOpen size={16} color="#059669" />
+                    <BookOpen size={16} color={C.emerald600} />
                     <Text style={styles.subjectSubTitle}>{subjectName.toUpperCase()}</Text>
                     <Text style={styles.subjectAlphaTag}>Alphabetical (A-Z)</Text>
                   </View>
@@ -417,11 +418,11 @@ export default function TeacherResourcesScreen() {
                               <View
                                 style={[
                                   styles.cardPlaceholderPreview,
-                                  { backgroundColor: isVideo ? "#1E1B4B" : resFormat === "pdf" ? "#881337" : "#064E3B" },
+                                  { backgroundColor: isVideo ? C.indigo950 : resFormat === "pdf" ? "#881337" : "#064E3B" },
                                 ]}
                               >
                                 {isVideo ? (
-                                  <Video size={28} color="#A5B4FC" />
+                                  <Video size={28} color={C.indigo300} />
                                 ) : resFormat === "pdf" ? (
                                   <FileText size={28} color="#FDA4AF" />
                                 ) : (
@@ -432,7 +433,7 @@ export default function TeacherResourcesScreen() {
 
                             {isVideo && (
                               <View style={styles.playOverlayBadge}>
-                                <Play size={14} color="#FFFFFF" fill="#FFFFFF" />
+                                <Play size={14} color={C.white} fill={C.white} />
                               </View>
                             )}
 
@@ -469,7 +470,7 @@ export default function TeacherResourcesScreen() {
           ))
         ) : (
           <View style={styles.emptyContainer}>
-            <FolderKanban size={48} color="#94A3B8" />
+            <FolderKanban size={48} color={C.inkMuted} />
             <Text style={styles.emptyTitle}>No Resources Found</Text>
             <Text style={styles.emptySubtitle}>
               Tap "Publish Material" above to upload lecture videos, notes or worksheets for your classes.
@@ -488,7 +489,7 @@ export default function TeacherResourcesScreen() {
                 <Text style={styles.modalSubtitle}>Distribute lecture videos, notes or sheets across classes</Text>
               </View>
               <TouchableOpacity onPress={() => setModalVisible(false)} style={styles.closeBtn}>
-                <X color="#64748B" size={20} />
+                <X color={C.slate500} size={20} />
               </TouchableOpacity>
             </View>
 
@@ -507,7 +508,7 @@ export default function TeacherResourcesScreen() {
                         activeOpacity={0.8}
                       >
                         <View style={[styles.checkboxDot, isSelected && styles.checkboxDotActive]}>
-                          {isSelected && <Check size={10} color="#FFFFFF" strokeWidth={3} />}
+                          {isSelected && <Check size={10} color={C.white} strokeWidth={3} />}
                         </View>
                         <Text style={[styles.multiClassChipText, isSelected && styles.multiClassChipTextActive]}>
                           Class {cls}
@@ -526,8 +527,8 @@ export default function TeacherResourcesScreen() {
                     style={styles.input}
                     value={subject}
                     onChangeText={setSubject}
-                    placeholder="e.g. Mathematics"
-                    placeholderTextColor="#94A3B8"
+                    accessibilityLabel="e.g. Mathematics" placeholder="e.g. Mathematics"
+                    placeholderTextColor={C.inkMuted}
                   />
                 </View>
 
@@ -537,8 +538,8 @@ export default function TeacherResourcesScreen() {
                     style={styles.input}
                     value={topic}
                     onChangeText={setTopic}
-                    placeholder="e.g. Complex Numbers"
-                    placeholderTextColor="#94A3B8"
+                    accessibilityLabel="e.g. Complex Numbers" placeholder="e.g. Complex Numbers"
+                    placeholderTextColor={C.inkMuted}
                   />
                 </View>
               </View>
@@ -571,8 +572,8 @@ export default function TeacherResourcesScreen() {
                       style={styles.input}
                       value={title}
                       onChangeText={setTitle}
-                      placeholder="e.g. Class 11 Trigonometric Formulas & Video Lecture"
-                      placeholderTextColor="#94A3B8"
+                      accessibilityLabel="e.g. Class 11 Trigonometric Formulas & Video Lecture" placeholder="e.g. Class 11 Trigonometric Formulas & Video Lecture"
+                      placeholderTextColor={C.inkMuted}
                     />
                   </View>
 
@@ -603,15 +604,15 @@ export default function TeacherResourcesScreen() {
                       style={styles.input}
                       value={url}
                       onChangeText={setUrl}
-                      placeholder="https://youtube.com/watch?v=... or https://..."
-                      placeholderTextColor="#94A3B8"
+                      accessibilityLabel="https://youtube.com/watch?v=... or https://..." placeholder="https://youtube.com/watch?v=... or https://..."
+                      placeholderTextColor={C.inkMuted}
                     />
                   </View>
                 </>
               ) : (
                 <View style={styles.batchSection}>
                   <TouchableOpacity style={styles.pickFilesBtn} onPress={handlePickBatchFiles} activeOpacity={0.8}>
-                    <FolderUp size={24} color="#4F46E5" />
+                    <FolderUp size={24} color={C.primary} />
                     <Text style={styles.pickFilesText}>Select PDF / Word / Excel Files</Text>
                     <Text style={styles.pickFilesSubText}>Multi-select supported for fast batch publishing</Text>
                   </TouchableOpacity>
@@ -620,7 +621,7 @@ export default function TeacherResourcesScreen() {
                     <View style={styles.batchList}>
                       {batchFiles.map((file) => (
                         <View key={file.id} style={styles.batchItem}>
-                          <FileText size={18} color="#4F46E5" />
+                          <FileText size={18} color={C.primary} />
                           <View style={{ flex: 1, marginHorizontal: 8 }}>
                             <Text style={styles.batchItemName} numberOfLines={1}>
                               {file.name}
@@ -628,7 +629,7 @@ export default function TeacherResourcesScreen() {
                             <Text style={styles.batchItemSize}>{formatFileSize(file.size)}</Text>
                           </View>
                           <TouchableOpacity onPress={() => handleRemoveBatchItem(file.id)}>
-                            <Trash2 size={16} color="#EF4444" />
+                            <Trash2 size={16} color={C.red500} />
                           </TouchableOpacity>
                         </View>
                       ))}
@@ -643,7 +644,7 @@ export default function TeacherResourcesScreen() {
                 disabled={uploading}
               >
                 {uploading ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={C.white} />
                 ) : (
                   <Text style={styles.publishSubmitText}>
                     Publish to Selected Classes ({selectedGrades.map((g) => `Class ${g}`).join(", ")})
@@ -661,33 +662,33 @@ export default function TeacherResourcesScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
   },
   filterBar: {
     paddingVertical: 10,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
+    borderBottomColor: C.slate200,
   },
   classChip: {
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 20,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: C.slate300,
   },
   classChipActive: {
-    backgroundColor: "#4F46E5",
-    borderColor: "#4F46E5",
+    backgroundColor: C.primary,
+    borderColor: C.primary,
   },
   classChipText: {
     fontSize: 12.5,
     fontWeight: "700",
-    color: "#475569",
+    color: C.slate600,
   },
   classChipTextActive: {
-    color: "#FFFFFF",
+    color: C.white,
   },
   scrollContent: {
     padding: 16,
@@ -705,10 +706,10 @@ const styles = StyleSheet.create({
   classSectionTitle: {
     fontSize: 17,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   classCountBadge: {
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 12,
@@ -716,15 +717,15 @@ const styles = StyleSheet.create({
   classCountText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#4F46E5",
+    color: C.primary,
   },
   subjectSubSection: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 16,
     padding: 14,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   subjectHeaderRow: {
     flexDirection: "row",
@@ -735,13 +736,13 @@ const styles = StyleSheet.create({
   subjectSubTitle: {
     fontSize: 13.5,
     fontWeight: "800",
-    color: "#059669",
+    color: C.emerald600,
     letterSpacing: 0.5,
   },
   subjectAlphaTag: {
     fontSize: 10.5,
     fontWeight: "600",
-    color: "#94A3B8",
+    color: C.inkMuted,
     marginLeft: "auto",
   },
   resourceGrid: {
@@ -751,17 +752,17 @@ const styles = StyleSheet.create({
   },
   resourceCard: {
     width: (screenWidth - 60) / 2 > 170 ? (screenWidth - 60) / 2 : 160,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 12,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   cardMediaBox: {
     width: "100%",
     height: 95,
     position: "relative",
-    backgroundColor: "#0F172A",
+    backgroundColor: C.slate900,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -796,7 +797,7 @@ const styles = StyleSheet.create({
   formatTagText: {
     fontSize: 9,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: C.white,
   },
   cardInfoBox: {
     padding: 10,
@@ -804,14 +805,14 @@ const styles = StyleSheet.create({
   resTopicText: {
     fontSize: 10.5,
     fontWeight: "700",
-    color: "#6366F1",
+    color: C.indigo500,
     textTransform: "uppercase",
     marginBottom: 3,
   },
   resCardTitle: {
     fontSize: 12.5,
     fontWeight: "700",
-    color: "#1E293B",
+    color: C.slate800,
     lineHeight: 16,
     minHeight: 32,
     marginBottom: 8,
@@ -824,10 +825,10 @@ const styles = StyleSheet.create({
   resClassTag: {
     fontSize: 10.5,
     fontWeight: "600",
-    color: "#64748B",
+    color: C.slate500,
   },
   openPill: {
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -835,19 +836,19 @@ const styles = StyleSheet.create({
   openPillText: {
     fontSize: 10.5,
     fontWeight: "700",
-    color: "#FFFFFF",
+    color: C.white,
   },
   addBtn: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 8,
     gap: 4,
   },
   addBtnText: {
-    color: "#FFFFFF",
+    color: C.white,
     fontSize: 12.5,
     fontWeight: "700",
   },
@@ -859,12 +860,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#334155",
+    color: C.slate700,
     marginTop: 12,
   },
   emptySubtitle: {
     fontSize: 12.5,
-    color: "#64748B",
+    color: C.slate500,
     textAlign: "center",
     paddingHorizontal: 30,
     marginTop: 6,
@@ -875,7 +876,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   modalContainer: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     maxHeight: "90%",
@@ -890,11 +891,11 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   modalSubtitle: {
     fontSize: 12,
-    color: "#64748B",
+    color: C.slate500,
     marginTop: 2,
   },
   closeBtn: {
@@ -913,7 +914,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#334155",
+    color: C.slate700,
     marginBottom: 6,
   },
   multiClassRow: {
@@ -927,49 +928,49 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 8,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: C.slate300,
     gap: 6,
   },
   multiClassChipActive: {
-    backgroundColor: "#EEF2FF",
-    borderColor: "#4F46E5",
+    backgroundColor: C.indigo50,
+    borderColor: C.primary,
   },
   checkboxDot: {
     width: 14,
     height: 14,
     borderRadius: 3,
     borderWidth: 1.5,
-    borderColor: "#94A3B8",
+    borderColor: C.inkMuted,
     justifyContent: "center",
     alignItems: "center",
   },
   checkboxDotActive: {
-    backgroundColor: "#4F46E5",
-    borderColor: "#4F46E5",
+    backgroundColor: C.primary,
+    borderColor: C.primary,
   },
   multiClassChipText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#475569",
+    color: C.slate600,
   },
   multiClassChipTextActive: {
-    color: "#4F46E5",
+    color: C.primary,
   },
   input: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 9,
     fontSize: 13,
-    color: "#0F172A",
+    color: C.slate900,
   },
   modeToggleContainer: {
     flexDirection: "row",
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     borderRadius: 8,
     padding: 3,
     marginBottom: 14,
@@ -981,8 +982,8 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   modeToggleBtnActive: {
-    backgroundColor: "#FFFFFF",
-    shadowColor: "#000",
+    backgroundColor: C.white,
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 2,
@@ -991,10 +992,10 @@ const styles = StyleSheet.create({
   modeToggleText: {
     fontSize: 11.5,
     fontWeight: "700",
-    color: "#64748B",
+    color: C.slate500,
   },
   modeToggleTextActive: {
-    color: "#4F46E5",
+    color: C.primary,
   },
   formatSelectRow: {
     flexDirection: "column",
@@ -1004,21 +1005,21 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 8,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   formatOptionBtnActive: {
-    backgroundColor: "#EEF2FF",
-    borderColor: "#4F46E5",
+    backgroundColor: C.indigo50,
+    borderColor: C.primary,
   },
   formatOptionText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#475569",
+    color: C.slate600,
   },
   formatOptionTextActive: {
-    color: "#4F46E5",
+    color: C.primary,
     fontWeight: "700",
   },
   batchSection: {
@@ -1027,16 +1028,16 @@ const styles = StyleSheet.create({
   pickFilesBtn: {
     borderWidth: 2,
     borderStyle: "dashed",
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
     borderRadius: 12,
     padding: 20,
     alignItems: "center",
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
   },
   pickFilesText: {
     fontSize: 13.5,
     fontWeight: "700",
-    color: "#4F46E5",
+    color: C.primary,
     marginTop: 6,
   },
   pickFilesSubText: {
@@ -1051,30 +1052,30 @@ const styles = StyleSheet.create({
   batchItem: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     padding: 10,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   batchItemName: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#1E293B",
+    color: C.slate800,
   },
   batchItemSize: {
     fontSize: 10,
-    color: "#64748B",
+    color: C.slate500,
   },
   publishSubmitBtn: {
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     paddingVertical: 14,
     borderRadius: 10,
     alignItems: "center",
     marginTop: 10,
   },
   publishSubmitText: {
-    color: "#FFFFFF",
+    color: C.white,
     fontSize: 14,
     fontWeight: "800",
   },

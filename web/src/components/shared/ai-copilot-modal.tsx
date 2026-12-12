@@ -153,7 +153,7 @@ export function AICopilotModal({ isOpen, onClose }: AICopilotModalProps) {
         </div>
 
         {/* Chat Area */}
-        <div className="flex-1 p-6 overflow-y-auto space-y-4 bg-slate-50">
+        <div className="flex-1 p-6 overflow-y-auto space-y-4 bg-canvas">
           {messages.map((m) => (
             <div
               key={m.id}
@@ -214,12 +214,16 @@ export function AICopilotModal({ isOpen, onClose }: AICopilotModalProps) {
             value={inputQuery}
             onChange={(e) => setInputQuery(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSend()}
-            placeholder={
+            aria-label={
+              isSuperadmin
+                ? "Ask about platform health, teacher activity, or school benchmarks..."
+                : "Ask about weak students, section comparisons, or revision needs..."
+            } placeholder={
               isSuperadmin
                 ? "Ask about platform health, teacher activity, or school benchmarks..."
                 : "Ask about weak students, section comparisons, or revision needs..."
             }
-            className="flex-1 bg-slate-50 border-slate-200 text-xs rounded-xl h-11"
+            className="flex-1 bg-canvas border-slate-200 text-xs rounded-xl h-11"
           />
           <Button
             onClick={() => handleSend()}

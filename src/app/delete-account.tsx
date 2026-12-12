@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Trash2, CheckCircle2, ArrowLeft, ShieldAlert, Mail } from "lucide-react-native";
+import { C } from "../constants/tokens";
 
 export default function DeleteAccountScreen() {
   const router = useRouter();
@@ -42,7 +43,7 @@ export default function DeleteAccountScreen() {
           style={styles.backBtn}
           onPress={() => (router.canGoBack() ? router.back() : router.replace("/(auth)/login" as any))}
         >
-          <ArrowLeft size={18} color="#0F172A" />
+          <ArrowLeft size={18} color={C.slate900} />
           <Text style={styles.backBtnText}>Back</Text>
         </TouchableOpacity>
         <Text style={styles.brandTitle}>ZeePrep Privacy Center</Text>
@@ -50,7 +51,7 @@ export default function DeleteAccountScreen() {
 
       <View style={styles.card}>
         <View style={styles.iconCircle}>
-          <Trash2 size={28} color="#EF4444" />
+          <Trash2 size={28} color={C.red500} />
         </View>
 
         <Text style={styles.cardTitle}>Account & Data Deletion Request</Text>
@@ -60,7 +61,7 @@ export default function DeleteAccountScreen() {
 
         {submitted ? (
           <View style={styles.successBox}>
-            <CheckCircle2 size={36} color="#10B981" style={{ marginBottom: 10 }} />
+            <CheckCircle2 size={36} color={C.emerald500} style={{ marginBottom: 10 }} />
             <Text style={styles.successTitle}>Deletion Request Received</Text>
             <Text style={styles.successText}>
               We have received your account and data deletion request for <Text style={{ fontWeight: "700" }}>{email}</Text>. Your account, profile information, exam attempt history, and diagnostic reports will be permanently purged within 30 days.
@@ -72,7 +73,7 @@ export default function DeleteAccountScreen() {
         ) : (
           <View style={styles.formArea}>
             <View style={styles.policyNotice}>
-              <ShieldAlert size={20} color="#D97706" style={{ marginTop: 2 }} />
+              <ShieldAlert size={20} color={C.amber600} style={{ marginTop: 2 }} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.policyNoticeTitle}>What will be deleted:</Text>
                 <Text style={styles.policyNoticeText}>
@@ -91,11 +92,11 @@ export default function DeleteAccountScreen() {
 
             <Text style={styles.inputLabel}>Registered Email Address *</Text>
             <View style={styles.inputWrapper}>
-              <Mail size={18} color="#64748B" style={{ marginRight: 10 }} />
+              <Mail size={18} color={C.slate500} style={{ marginRight: 10 }} />
               <TextInput
                 style={styles.input}
-                placeholder="student@school.com or teacher@school.com"
-                placeholderTextColor="#94A3B8"
+                accessibilityLabel="student@school.com or teacher@school.com" placeholder="student@school.com or teacher@school.com"
+                placeholderTextColor={C.inkMuted}
                 value={email}
                 onChangeText={setEmail}
                 autoCapitalize="none"
@@ -106,8 +107,8 @@ export default function DeleteAccountScreen() {
             <Text style={styles.inputLabel}>Reason for deletion (Optional)</Text>
             <TextInput
               style={[styles.input, styles.textArea]}
-              placeholder="e.g. Graduated, switching institution, or no longer using the app"
-              placeholderTextColor="#94A3B8"
+              accessibilityLabel="e.g. Graduated, switching institution, or no longer using the app" placeholder="e.g. Graduated, switching institution, or no longer using the app"
+              placeholderTextColor={C.inkMuted}
               value={reason}
               onChangeText={setReason}
               multiline
@@ -121,7 +122,7 @@ export default function DeleteAccountScreen() {
               activeOpacity={0.85}
             >
               {loading ? (
-                <ActivityIndicator color="#FFFFFF" />
+                <ActivityIndicator color={C.white} />
               ) : (
                 <Text style={styles.submitBtnText}>Submit Account Deletion Request</Text>
               )}
@@ -129,7 +130,7 @@ export default function DeleteAccountScreen() {
 
             <Text style={styles.supportContactText}>
               Alternatively, you can contact our Data Protection Officer directly at{" "}
-              <Text style={{ fontWeight: "700", color: "#4F46E5" }}>pa1@skillizee.io</Text>.
+              <Text style={{ fontWeight: "700", color: C.primary }}>pa1@skillizee.io</Text>.
             </Text>
           </View>
         )}
@@ -141,7 +142,7 @@ export default function DeleteAccountScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
   },
   contentContainer: {
     padding: 20,
@@ -163,31 +164,31 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 8,
     paddingHorizontal: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   backBtnText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
   },
   brandTitle: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#4F46E5",
+    color: C.primary,
     letterSpacing: -0.2,
   },
   card: {
     width: "100%",
     maxWidth: 540,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 16,
     padding: 24,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    shadowColor: "#000",
+    borderColor: C.slate200,
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.05,
     shadowRadius: 12,
@@ -197,7 +198,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: "#FEF2F2",
+    backgroundColor: C.red50,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 14,
@@ -206,14 +207,14 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
     textAlign: "center",
     marginBottom: 8,
     letterSpacing: -0.3,
   },
   cardSub: {
     fontSize: 13,
-    color: "#64748B",
+    color: C.slate500,
     textAlign: "center",
     lineHeight: 19,
     marginBottom: 20,
@@ -224,9 +225,9 @@ const styles = StyleSheet.create({
   policyNotice: {
     flexDirection: "row",
     gap: 12,
-    backgroundColor: "#FFFBEB",
+    backgroundColor: C.amber50,
     borderWidth: 1,
-    borderColor: "#FDE68A",
+    borderColor: C.amber200,
     borderRadius: 10,
     padding: 14,
     marginBottom: 18,
@@ -239,34 +240,34 @@ const styles = StyleSheet.create({
   },
   policyNoticeText: {
     fontSize: 12,
-    color: "#B45309",
+    color: C.amber700,
     lineHeight: 17,
   },
   errorBox: {
-    backgroundColor: "#FEF2F2",
+    backgroundColor: C.red50,
     borderWidth: 1,
-    borderColor: "#FECACA",
+    borderColor: C.red200,
     borderRadius: 8,
     padding: 10,
     marginBottom: 14,
   },
   errorText: {
     fontSize: 12.5,
-    color: "#DC2626",
+    color: C.red600,
     fontWeight: "600",
   },
   inputLabel: {
     fontSize: 12.5,
     fontWeight: "700",
-    color: "#334155",
+    color: C.slate700,
     marginBottom: 6,
   },
   inputWrapper: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: C.slate300,
     borderRadius: 8,
     paddingHorizontal: 12,
     marginBottom: 14,
@@ -275,12 +276,12 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontSize: 13.5,
-    color: "#0F172A",
+    color: C.slate900,
   },
   textArea: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: C.slate300,
     borderRadius: 8,
     padding: 12,
     marginBottom: 20,
@@ -288,12 +289,12 @@ const styles = StyleSheet.create({
     textAlignVertical: "top",
   },
   submitBtn: {
-    backgroundColor: "#DC2626",
+    backgroundColor: C.red600,
     paddingVertical: 13,
     borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#DC2626",
+    shadowColor: C.red600,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 4,
@@ -306,11 +307,11 @@ const styles = StyleSheet.create({
   submitBtnText: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: C.white,
   },
   supportContactText: {
     fontSize: 11.5,
-    color: "#64748B",
+    color: C.slate500,
     textAlign: "center",
     lineHeight: 16,
   },
@@ -322,19 +323,19 @@ const styles = StyleSheet.create({
   successTitle: {
     fontSize: 16.5,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
     marginBottom: 8,
   },
   successText: {
     fontSize: 13,
-    color: "#334155",
+    color: C.slate700,
     textAlign: "center",
     lineHeight: 19,
     marginBottom: 10,
   },
   successSub: {
     fontSize: 11.5,
-    color: "#64748B",
+    color: C.slate500,
     textAlign: "center",
   },
 });

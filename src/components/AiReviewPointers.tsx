@@ -9,6 +9,7 @@ import { View, Text, StyleSheet, ActivityIndicator } from "react-native";
 import { CheckCircle2, AlertTriangle, Eye, ArrowRight } from "lucide-react-native";
 import { ZEEPREP_THEME as T } from "../constants/theme";
 import type { ReportPointers } from "../services/report-pointers-engine";
+import { C } from "../constants/tokens";
 
 const CARD_RADIUS = 24;
 
@@ -21,10 +22,10 @@ type Group = {
 };
 
 const GROUPS: Group[] = [
-  { key: "doingWell", label: "Doing Well", color: "#059669", tint: "#ECFDF5", Icon: CheckCircle2 },
-  { key: "focusMore", label: "Focus More", color: "#B45309", tint: "#FFFBEB", Icon: AlertTriangle },
+  { key: "doingWell", label: "Doing Well", color: C.emerald600, tint: C.emerald50, Icon: CheckCircle2 },
+  { key: "focusMore", label: "Focus More", color: C.amber700, tint: C.amber50, Icon: AlertTriangle },
   { key: "watchOut", label: "Watch Out", color: "#BE123C", tint: "#FFF1F2", Icon: Eye },
-  { key: "nextSteps", label: "Next Step", color: "#4338CA", tint: "#EEF2FF", Icon: ArrowRight },
+  { key: "nextSteps", label: "Next Step", color: C.indigo700, tint: C.indigo50, Icon: ArrowRight },
 ];
 
 export interface AiReviewPointersProps {
@@ -90,7 +91,7 @@ const styles = StyleSheet.create({
     backgroundColor: T.colors.surface,
     borderRadius: CARD_RADIUS,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: C.gray200,
     padding: 18,
     marginVertical: 10,
     gap: 12,

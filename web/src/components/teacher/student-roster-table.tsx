@@ -58,10 +58,10 @@ export function StudentRosterTable() {
           <div className="relative">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <Input
-              placeholder="Search students by name or email..."
+              aria-label="Search students by name or email..." placeholder="Search students by name or email..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-10 h-10 rounded-2xl border-slate-200 text-xs bg-slate-50 focus:bg-white"
+              className="pl-10 h-10 rounded-2xl border-slate-200 text-xs bg-canvas focus:bg-white"
             />
           </div>
         </CardContent>
@@ -69,7 +69,7 @@ export function StudentRosterTable() {
 
       {/* Main Roster Table */}
       <Card className="figma-card bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-xs">
-        <CardHeader className="border-b border-slate-100 bg-slate-50/50 px-6 py-4">
+        <CardHeader className="border-b border-slate-100 bg-canvas/50 px-6 py-4">
           <CardTitle className="flex items-center justify-between text-base font-extrabold text-slate-900 font-display">
             <div className="flex items-center gap-2">
               <Users className="h-5 w-5 text-indigo-600" />
@@ -92,7 +92,7 @@ export function StudentRosterTable() {
             </div>
           ) : (
             <Table>
-              <TableHeader className="bg-slate-50">
+              <TableHeader className="bg-canvas">
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="font-black text-xs text-slate-700 uppercase pl-6">Student Profile</TableHead>
                   <TableHead className="font-black text-xs text-slate-700 uppercase">Class / Grade</TableHead>
@@ -147,7 +147,7 @@ export function StudentRosterTable() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="bg-slate-50 font-extrabold text-xs">
+                        <Badge variant="outline" className="bg-canvas font-extrabold text-xs">
                           Class {student.grade || "6"}
                         </Badge>
                       </TableCell>
@@ -212,11 +212,11 @@ export function StudentRosterTable() {
 
             {/* Quick Metadata Stats */}
             <div className="grid grid-cols-3 gap-4 text-center">
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+              <div className="p-3.5 rounded-2xl bg-canvas border border-slate-200">
                 <p className="text-[10px] font-black text-slate-400 uppercase">Class & Stream</p>
                 <p className="text-sm font-black text-slate-900 mt-0.5">Class {selectedStudent.grade || "6"} ({selectedStudent.stream || "General"})</p>
               </div>
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+              <div className="p-3.5 rounded-2xl bg-canvas border border-slate-200">
                 <p className="text-[10px] font-black text-slate-400 uppercase">Last Login Telemetry</p>
                 <p className="text-xs font-extrabold text-indigo-700 mt-1">
                   {selectedStudent.lastLoginAt?.seconds
@@ -224,7 +224,7 @@ export function StudentRosterTable() {
                     : "Never"}
                 </p>
               </div>
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+              <div className="p-3.5 rounded-2xl bg-canvas border border-slate-200">
                 <p className="text-[10px] font-black text-slate-400 uppercase">Total Exams Taken</p>
                 <p className="text-base font-black text-emerald-600 mt-0.5">{selectedStudentAtts.length} Exam(s)</p>
               </div>
@@ -254,7 +254,7 @@ export function StudentRosterTable() {
               ) : (
                 <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
                   {selectedStudentAtts.map((att, idx) => (
-                    <div key={att.id} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                    <div key={att.id} className="p-3.5 rounded-2xl bg-canvas border border-slate-200 flex items-center justify-between">
                       <div>
                         <p className="text-xs font-extrabold text-slate-900">Exam Attempt #{idx + 1}</p>
                         <p className="text-[10px] text-slate-400 font-medium">

@@ -550,29 +550,6 @@ export async function createExam(examData: Partial<Exam>, creator?: User | null)
   }
 }
 
-export async function getExamDetails(examId: string): Promise<{ exam: Exam | null; questions: Question[] }> {
-  try {
-    const examDoc = await getDoc(doc(db, "exams", examId));
-    if (!examDoc.exists()) return { exam: null, questions: [] };
-
-    const examData = { id: examDoc.id, ...examDoc.data() } as Exam;
-    const questions: Question[] = [];
-
-    if (examData.questionIds && examData.questionIds.length > 0) {
-      for (const qId of examData.questionIds) {
-        const qDoc = await getDoc(doc(db, "questions", qId));
-        if (qDoc.exists()) {
-          questions.push({ id: qDoc.id, ...qDoc.data() } as Question);
-        }
-      }
-    }
-    return { exam: examData, questions };
-  } catch (error) {
-    console.error("Error fetching exam details:", error);
-    return { exam: null, questions: [] };
-  }
-}
-
 // Local Exam Draft Storage (Cross-Platform SecureStore / LocalStorage Resilience)
 async function setDraftItem(key: string, value: string): Promise<void> {
   if (Platform.OS === "web") {

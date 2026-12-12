@@ -19,6 +19,8 @@ import {
 import { TrendingUp, PieChartIcon, Printer, Eye, FileText, Sparkles, Search, User, Save, Loader2, Check, Filter, Layers, BookOpen } from "lucide-react";
 import type { ExamAttempt, Question } from "@/types";
 import Link from "next/link";
+import { C } from "@/lib/design-tokens";
+
 
 export function ReportsDashboard() {
   const [searchStudentQuery, setSearchStudentQuery] = useState<string>("");
@@ -93,10 +95,10 @@ export function ReportsDashboard() {
       counts[subj] = (counts[subj] || 0) + 1;
     });
 
-    const colors = ["#4F46E5", "#0284C7", "#7C3AED", "#EC4899", "#F59E0B"];
+    const colors = [C.primary, C.sky600, C.violet600, "#EC4899", C.amber500];
     const entries = Object.entries(counts);
     if (entries.length === 0) {
-      return [{ name: "Science", value: 1, color: "#4F46E5" }];
+      return [{ name: "Science", value: 1, color: C.primary }];
     }
 
     return entries.map(([name, val], idx) => ({
@@ -212,7 +214,7 @@ export function ReportsDashboard() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <Input
               type="text"
-              placeholder="Search candidate ID or exam ID..."
+              aria-label="Search candidate ID or exam ID..." placeholder="Search candidate ID or exam ID..."
               value={searchStudentQuery}
               onChange={(e) => setSearchStudentQuery(e.target.value)}
               className="pl-10 h-10 rounded-xl bg-white border-slate-200 text-xs"
@@ -257,11 +259,11 @@ export function ReportsDashboard() {
           <CardContent>
             <ResponsiveContainer width="100%" height={240}>
               <AreaChart data={timeSeriesData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+                <CartesianGrid strokeDasharray="3 3" stroke={C.slate100} />
                 <XAxis dataKey="day" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
-                <Area type="monotone" dataKey="tests" stroke="#4F46E5" fill="#4F46E5" fillOpacity={0.2} strokeWidth={2} />
+                <Area type="monotone" dataKey="tests" stroke={C.primary} fill={C.primary} fillOpacity={0.2} strokeWidth={2} />
               </AreaChart>
             </ResponsiveContainer>
           </CardContent>
@@ -306,7 +308,7 @@ export function ReportsDashboard() {
         </CardHeader>
         <CardContent>
           {filteredAttempts.length === 0 ? (
-            <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-200 border-dashed">
+            <div className="p-8 text-center bg-canvas rounded-2xl border border-slate-200 border-dashed">
               <p className="text-sm font-bold text-slate-700">No Student Submissions Found</p>
               <p className="text-xs text-slate-500 mt-1">Student attempts will appear here when exams are completed.</p>
             </div>
@@ -326,7 +328,7 @@ export function ReportsDashboard() {
                 </thead>
                 <tbody className="divide-y divide-slate-200 bg-white">
                   {filteredAttempts.map((attempt: ExamAttempt) => (
-                    <tr key={attempt.id} className="hover:bg-slate-50">
+                    <tr key={attempt.id} className="hover:bg-canvas">
                       <td className="p-3 font-extrabold text-slate-900 flex items-center gap-2">
                         <div className="h-7 w-7 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
                           <User className="h-4 w-4" />

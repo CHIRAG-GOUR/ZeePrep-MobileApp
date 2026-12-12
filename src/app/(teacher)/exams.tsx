@@ -15,6 +15,7 @@ import type { Exam } from "../../types";
 import { ZEEPREP_THEME } from "../../constants/theme";
 import { FileCheck, Plus, Clock, ChevronRight, GraduationCap, BookOpen, Layers } from "lucide-react-native";
 import { AppHeader } from "../../components/AppHeader";
+import { C } from "../../constants/tokens";
 
 export default function TeacherExamsScreen() {
   const router = useRouter();
@@ -79,7 +80,7 @@ export default function TeacherExamsScreen() {
             style={styles.addBtn}
             onPress={() => router.push("/(teacher)/exam-builder")}
           >
-            <Plus color="#FFFFFF" size={16} />
+            <Plus color={C.white} size={16} />
             <Text style={styles.addBtnText}>New Exam</Text>
           </TouchableOpacity>
         }
@@ -124,7 +125,7 @@ export default function TeacherExamsScreen() {
           Object.keys(examGroups).map((className) => (
             <View key={className} style={styles.classGroupContainer}>
               <View style={styles.classGroupHeader}>
-                <GraduationCap size={20} color="#4F46E5" />
+                <GraduationCap size={20} color={C.primary} />
                 <Text style={styles.classGroupTitle}>{className}</Text>
                 <View style={styles.classTotalBadge}>
                   <Text style={styles.classTotalText}>
@@ -136,7 +137,7 @@ export default function TeacherExamsScreen() {
               {Object.keys(examGroups[className]).map((subjectName) => (
                 <View key={`${className}-${subjectName}`} style={styles.subjectCardSection}>
                   <View style={styles.subjectTitleRow}>
-                    <BookOpen size={16} color="#059669" />
+                    <BookOpen size={16} color={C.emerald600} />
                     <Text style={styles.subjectSectionName}>{subjectName.toUpperCase()}</Text>
                     <Text style={styles.paperCountTag}>
                       {examGroups[className][subjectName].length} Exam{examGroups[className][subjectName].length > 1 ? "s" : ""}
@@ -155,7 +156,7 @@ export default function TeacherExamsScreen() {
                           <Text style={styles.subjectChipText}>{exam.examType || "DIAGNOSTIC TEST"}</Text>
                         </View>
                         <View style={styles.durationBadge}>
-                          <Clock size={12} color="#64748B" />
+                          <Clock size={12} color={C.slate500} />
                           <Text style={styles.durationText}>{exam.durationMinutes || 60} Mins</Text>
                         </View>
                       </View>
@@ -168,7 +169,7 @@ export default function TeacherExamsScreen() {
 
                       <View style={styles.cardFooterRow}>
                         <Text style={styles.submissionsLink}>View Submissions & Class Report</Text>
-                        <ChevronRight size={14} color="#4F46E5" />
+                        <ChevronRight size={14} color={C.primary} />
                       </View>
                     </TouchableOpacity>
                   ))}
@@ -195,29 +196,29 @@ const styles = StyleSheet.create({
   },
   classFilterBar: {
     paddingVertical: 10,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
+    borderBottomColor: C.slate200,
   },
   classFilterChip: {
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 16,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: C.slate100,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: C.slate300,
   },
   classFilterChipActive: {
-    backgroundColor: "#4F46E5",
-    borderColor: "#4F46E5",
+    backgroundColor: C.primary,
+    borderColor: C.primary,
   },
   classFilterChipText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#475569",
+    color: C.slate600,
   },
   classFilterChipTextActive: {
-    color: "#FFFFFF",
+    color: C.white,
   },
   scrollContent: {
     padding: 16,
@@ -235,10 +236,10 @@ const styles = StyleSheet.create({
   classGroupTitle: {
     fontSize: 17,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   classTotalBadge: {
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,
@@ -246,15 +247,15 @@ const styles = StyleSheet.create({
   classTotalText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#4F46E5",
+    color: C.primary,
   },
   subjectCardSection: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 16,
     padding: 14,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   subjectTitleRow: {
     flexDirection: "row",
@@ -265,22 +266,22 @@ const styles = StyleSheet.create({
   subjectSectionName: {
     fontSize: 13.5,
     fontWeight: "800",
-    color: "#059669",
+    color: C.emerald600,
     letterSpacing: 0.5,
   },
   paperCountTag: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#94A3B8",
+    color: C.inkMuted,
     marginLeft: "auto",
   },
   card: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 12,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
   },
   cardHeader: {
     flexDirection: "row",
@@ -289,7 +290,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   subjectChip: {
-    backgroundColor: "#EEF2FF",
+    backgroundColor: C.indigo50,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -297,7 +298,7 @@ const styles = StyleSheet.create({
   subjectChipText: {
     fontSize: 10.5,
     fontWeight: "800",
-    color: "#4F46E5",
+    color: C.primary,
   },
   durationBadge: {
     flexDirection: "row",
@@ -306,18 +307,18 @@ const styles = StyleSheet.create({
   },
   durationText: {
     fontSize: 11.5,
-    color: "#64748B",
+    color: C.slate500,
     fontWeight: "600",
   },
   examTitle: {
     fontSize: 14.5,
     fontWeight: "700",
-    color: "#1E293B",
+    color: C.slate800,
     marginBottom: 4,
   },
   metaText: {
     fontSize: 11.5,
-    color: "#64748B",
+    color: C.slate500,
     marginBottom: 8,
   },
   cardFooterRow: {
@@ -326,45 +327,45 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: "#E2E8F0",
+    borderTopColor: C.slate200,
   },
   submissionsLink: {
     fontSize: 11.5,
     fontWeight: "700",
-    color: "#4F46E5",
+    color: C.primary,
   },
   addBtn: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#4F46E5",
+    backgroundColor: C.primary,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 8,
     gap: 4,
   },
   addBtnText: {
-    color: "#FFFFFF",
+    color: C.white,
     fontSize: 12.5,
     fontWeight: "700",
   },
   emptyBox: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 16,
     padding: 32,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     marginTop: 20,
   },
   emptyTitle: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#334155",
+    color: C.slate700,
     marginTop: 12,
   },
   emptySubtitle: {
     fontSize: 13,
-    color: "#64748B",
+    color: C.slate500,
     textAlign: "center",
     marginTop: 6,
   },

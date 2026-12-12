@@ -30,6 +30,7 @@ import { safeAsync, logError } from "./errors";
 
 export const COLLECTIONS = {
   USERS: "users",
+  PRESENCE: "presence",
   SUBJECTS: "subjects",
   CHAPTERS: "chapters",
   TOPICS: "topics",

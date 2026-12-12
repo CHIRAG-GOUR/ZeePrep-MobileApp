@@ -15,18 +15,17 @@ import android.view.WindowManager
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings
 
 class MainActivity : ReactActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
-    // Prevent unauthorized screenshots & screen recordings (Anti-Leak / Anti-Tamper Protection)
-    window.setFlags(
-      WindowManager.LayoutParams.FLAG_SECURE,
-      WindowManager.LayoutParams.FLAG_SECURE
-    )
-    
+    // Block screenshots unless JS already allowed them for this role (survives activity recreation)
+    if (!ScreenSecurityModule.screenshotsAllowed) {
+      window.setFlags(
+        WindowManager.LayoutParams.FLAG_SECURE,
+        WindowManager.LayoutParams.FLAG_SECURE
+      )
+    }
+
     SplashScreenManager.registerOnActivity(this)
     super.onCreate(null)
 
@@ -37,19 +36,6 @@ class MainActivity : ReactActivity() {
       }
     } catch (e: Exception) {
       e.printStackTrace()
-    }
-
-    // Ask permission to display over other apps (Anti-Cheat & Proctoring Overlay)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
-      try {
-        val intent = Intent(
-          Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-          Uri.parse("package:$packageName")
-        )
-        startActivity(intent)
-      } catch (e: Exception) {
-        e.printStackTrace()
-      }
     }
   }
 

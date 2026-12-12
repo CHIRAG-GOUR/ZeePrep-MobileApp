@@ -63,6 +63,7 @@ import {
   Grid,
   X,
 } from "lucide-react-native";
+import { C } from "../../constants/tokens";
 
 export function getQuestionText(q?: Question | any): string {
   if (!q) return "Untitled Question";
@@ -540,7 +541,7 @@ export default function ExamEngineScreen() {
   if (loading || !currentExam) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#4F46E5" />
+        <ActivityIndicator size="large" color={C.primary} />
         <Text style={styles.loadingText}>Loading Examination Paper...</Text>
       </View>
     );
@@ -585,7 +586,7 @@ export default function ExamEngineScreen() {
       <View style={styles.ntaHeader}>
         <View style={styles.headerLeft}>
           <TouchableOpacity style={styles.exitBtn} onPress={handleLeaveExam} activeOpacity={0.8}>
-            <ChevronLeft size={16} color="#FFFFFF" />
+            <ChevronLeft size={16} color={C.white} />
             <Text style={styles.exitBtnText}>Exit Exam</Text>
           </TouchableOpacity>
           <Text style={styles.examTitleText} numberOfLines={1}>
@@ -602,7 +603,7 @@ export default function ExamEngineScreen() {
         <View style={styles.headerRight}>
           {isDesktopWeb && (
             <View style={[styles.timerPill, remainingSeconds < 300 && styles.timerPillWarning]}>
-              <Clock size={15} color={remainingSeconds < 300 ? "#EF4444" : "#22C55E"} />
+              <Clock size={15} color={remainingSeconds < 300 ? C.red500 : C.green500} />
               <Text style={styles.timerLabel}>Time Left:</Text>
               <Text style={[styles.timerValue, remainingSeconds < 300 && styles.timerValueWarning]}>
                 {formatTimer(remainingSeconds)}
@@ -616,7 +617,7 @@ export default function ExamEngineScreen() {
               onPress={() => setMobilePaletteVisible(true)}
               activeOpacity={0.8}
             >
-              <Grid size={15} color="#4F46E5" />
+              <Grid size={15} color={C.primary} />
               <Text style={styles.mobilePaletteBtnText}>
                 Palette ({currentQuestionIndex + 1}/{questions.length})
               </Text>
@@ -631,7 +632,7 @@ export default function ExamEngineScreen() {
               accessibilityRole="button"
               accessibilityLabel={isFullscreen ? "Exit full screen" : "Enter full screen"}
             >
-              {isFullscreen ? <Minimize size={15} color="#475569" /> : <Maximize size={15} color="#475569" />}
+              {isFullscreen ? <Minimize size={15} color={C.slate600} /> : <Maximize size={15} color={C.slate600} />}
             </TouchableOpacity>
           )}
         </View>
@@ -648,7 +649,7 @@ export default function ExamEngineScreen() {
                 <View style={styles.qNumberRow}>
                   <Text style={styles.qNumberLabel}>Question {currentQuestionIndex + 1}:</Text>
                   <View style={styles.downArrowCircle}>
-                    <ChevronDown size={14} color="#FFFFFF" />
+                    <ChevronDown size={14} color={C.white} />
                   </View>
                 </View>
 
@@ -709,7 +710,7 @@ export default function ExamEngineScreen() {
                       onChangeText={(t) => setSelectedTempAnswer(t.replace(/[^0-9.\-eE]/g, ""))}
                       keyboardType="decimal-pad"
                       placeholder="Your answer"
-                      placeholderTextColor="#94A3B8"
+                      placeholderTextColor={C.inkMuted}
                       accessibilityLabel={`Numerical answer for question ${currentQuestionIndex + 1}`}
                       maxLength={32}
                     />
@@ -729,7 +730,7 @@ export default function ExamEngineScreen() {
                 accessibilityRole="timer"
                 accessibilityLabel={`Time left ${Math.floor(remainingSeconds / 60)} minutes ${remainingSeconds % 60} seconds`}
               >
-                <Clock size={14} color={remainingSeconds < 300 ? "#EF4444" : "#16A34A"} />
+                <Clock size={14} color={remainingSeconds < 300 ? C.red500 : C.green600} />
                 <Text style={styles.bottomTimerLabel}>TIME LEFT:</Text>
                 <Text style={[styles.bottomTimerValue, remainingSeconds < 300 && styles.timerValueWarning]}>
                   {formatTimer(remainingSeconds)}
@@ -895,7 +896,7 @@ export default function ExamEngineScreen() {
                     <View style={styles.greenMiniDot} />
                   </View>
                   <Text style={[styles.legendItemLabel, { flex: 1, fontSize: 10.5, lineHeight: 14 }]}>
-                    Answered & Marked for Review <Text style={{ fontSize: 9.5, color: "#64748B" }}>(will be considered for evaluation)</Text>
+                    Answered & Marked for Review <Text style={{ fontSize: 9.5, color: C.slate500 }}>(will be considered for evaluation)</Text>
                   </Text>
                 </View>
               </View>
@@ -950,7 +951,7 @@ export default function ExamEngineScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <View style={styles.modalHeaderRow}>
-              <AlertTriangle color="#F59E0B" size={26} />
+              <AlertTriangle color={C.amber500} size={26} />
               <Text style={styles.modalTitleText}>Submit Examination?</Text>
             </View>
 
@@ -961,23 +962,23 @@ export default function ExamEngineScreen() {
             <View style={styles.statsSummaryCard}>
               <View style={styles.summaryRow}>
                 <Text style={styles.summaryLabel}>Total Questions:</Text>
-                <Text style={[styles.summaryVal, { color: "#0F172A" }]}>{questions.length}</Text>
+                <Text style={[styles.summaryVal, { color: C.slate900 }]}>{questions.length}</Text>
               </View>
               <View style={styles.summaryRow}>
                 <Text style={styles.summaryLabel}>Answered:</Text>
-                <Text style={[styles.summaryVal, { color: "#16A34A" }]}>{answeredCount + answeredMarkedCount}</Text>
+                <Text style={[styles.summaryVal, { color: C.green600 }]}>{answeredCount + answeredMarkedCount}</Text>
               </View>
               <View style={styles.summaryRow}>
                 <Text style={styles.summaryLabel}>Not Answered:</Text>
-                <Text style={[styles.summaryVal, { color: "#DC2626" }]}>{notAnsweredCount}</Text>
+                <Text style={[styles.summaryVal, { color: C.red600 }]}>{notAnsweredCount}</Text>
               </View>
               <View style={styles.summaryRow}>
                 <Text style={styles.summaryLabel}>Marked for Review:</Text>
-                <Text style={[styles.summaryVal, { color: "#7C3AED" }]}>{markedReviewCount + answeredMarkedCount}</Text>
+                <Text style={[styles.summaryVal, { color: C.violet600 }]}>{markedReviewCount + answeredMarkedCount}</Text>
               </View>
               <View style={[styles.summaryRow, { borderBottomWidth: 0 }]}>
                 <Text style={styles.summaryLabel}>Not Visited:</Text>
-                <Text style={[styles.summaryVal, { color: "#64748B" }]}>{notVisitedCount}</Text>
+                <Text style={[styles.summaryVal, { color: C.slate500 }]}>{notVisitedCount}</Text>
               </View>
             </View>
 
@@ -987,7 +988,7 @@ export default function ExamEngineScreen() {
               </TouchableOpacity>
               <TouchableOpacity style={styles.modalConfirmBtn} onPress={() => executeFinalSubmission(false)} disabled={isSubmitting}>
                 {isSubmitting ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={C.white} />
                 ) : (
                   <Text style={styles.modalConfirmBtnText}>Confirm Submit</Text>
                 )}
@@ -1001,17 +1002,17 @@ export default function ExamEngineScreen() {
       <Modal visible={submittingModalVisible} animationType="fade" transparent={true} onRequestClose={() => {}}>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalCard, { alignItems: "center", paddingVertical: 32 }]}>
-            <ActivityIndicator size="large" color="#16A34A" style={{ marginBottom: 16 }} />
-            <Text style={{ fontSize: 18, fontWeight: "900", color: "#0F172A", marginBottom: 6 }}>
+            <ActivityIndicator size="large" color={C.green600} style={{ marginBottom: 16 }} />
+            <Text style={{ fontSize: 18, fontWeight: "900", color: C.slate900, marginBottom: 6 }}>
               Evaluating Examination
             </Text>
-            <Text style={{ fontSize: 13, color: "#64748B", marginBottom: 20, textAlign: "center" }}>
+            <Text style={{ fontSize: 13, color: C.slate500, marginBottom: 20, textAlign: "center" }}>
               {submittingStepText}
             </Text>
-            <View style={{ width: "100%", height: 8, backgroundColor: "#E2E8F0", borderRadius: 4, overflow: "hidden", marginBottom: 10 }}>
-              <View style={{ width: `${submittingProgress}%`, height: "100%", backgroundColor: "#16A34A", borderRadius: 4 }} />
+            <View style={{ width: "100%", height: 8, backgroundColor: C.slate200, borderRadius: 4, overflow: "hidden", marginBottom: 10 }}>
+              <View style={{ width: `${submittingProgress}%`, height: "100%", backgroundColor: C.green600, borderRadius: 4 }} />
             </View>
-            <Text style={{ fontSize: 12, fontWeight: "800", color: "#16A34A" }}>
+            <Text style={{ fontSize: 12, fontWeight: "800", color: C.green600 }}>
               {submittingProgress}% Complete
             </Text>
           </View>
@@ -1027,41 +1028,41 @@ export default function ExamEngineScreen() {
       >
         <View style={styles.modalOverlay}>
           <View style={[styles.modalCard, { maxHeight: "85%", width: "95%", maxWidth: 480, padding: 16 }]}>
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: "#F1F5F9" }}>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: C.slate100 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <Grid size={18} color="#4F46E5" />
-                <Text style={{ fontSize: 15, fontWeight: "800", color: "#0F172A" }}>Question Palette ({questions.length} Qs)</Text>
+                <Grid size={18} color={C.primary} />
+                <Text style={{ fontSize: 15, fontWeight: "800", color: C.slate900 }}>Question Palette ({questions.length} Qs)</Text>
               </View>
               <TouchableOpacity onPress={() => setMobilePaletteVisible(false)} activeOpacity={0.7} style={{ padding: 10 }} accessibilityRole="button" accessibilityLabel="Close question palette">
-                <X size={20} color="#64748B" />
+                <X size={20} color={C.slate500} />
               </TouchableOpacity>
             </View>
 
             {/* Legend (JEE NTA Specification) */}
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: "#F1F5F9" }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: C.slate100 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                 <View style={[styles.legendBadgeNotVisited, { width: 26, height: 24 }]}><Text style={styles.legendBadgeTextDark}>{notVisitedCount}</Text></View>
-                <Text style={{ fontSize: 11, color: "#475569", fontWeight: "600" }}>Not Visited</Text>
+                <Text style={{ fontSize: 11, color: C.slate600, fontWeight: "600" }}>Not Visited</Text>
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                 <View style={[styles.legendBadgeNotAnswered, { width: 26, height: 24 }]}><Text style={styles.legendBadgeTextWhite}>{notAnsweredCount}</Text></View>
-                <Text style={{ fontSize: 11, color: "#475569", fontWeight: "600" }}>Not Answered</Text>
+                <Text style={{ fontSize: 11, color: C.slate600, fontWeight: "600" }}>Not Answered</Text>
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                 <View style={[styles.legendBadgeAnswered, { width: 26, height: 24 }]}><Text style={styles.legendBadgeTextWhite}>{answeredCount}</Text></View>
-                <Text style={{ fontSize: 11, color: "#475569", fontWeight: "600" }}>Answered</Text>
+                <Text style={{ fontSize: 11, color: C.slate600, fontWeight: "600" }}>Answered</Text>
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                 <View style={[styles.legendBadgeMarkedReview, { width: 26, height: 26 }]}><Text style={styles.legendBadgeTextWhite}>{markedReviewCount}</Text></View>
-                <Text style={{ fontSize: 11, color: "#475569", fontWeight: "600" }}>Marked for Review</Text>
+                <Text style={{ fontSize: 11, color: C.slate600, fontWeight: "600" }}>Marked for Review</Text>
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6, width: "100%" }}>
                 <View style={[styles.legendBadgeAnsweredMarked, { width: 26, height: 26 }]}>
                   <Text style={styles.legendBadgeTextWhite}>{answeredMarkedCount}</Text>
                   <View style={styles.greenMiniDot} />
                 </View>
-                <Text style={{ fontSize: 10.5, color: "#475569", fontWeight: "600", flex: 1 }}>
-                  Answered & Marked for Review <Text style={{ fontSize: 9, color: "#94A3B8" }}>(will be evaluated)</Text>
+                <Text style={{ fontSize: 10.5, color: C.slate600, fontWeight: "600", flex: 1 }}>
+                  Answered & Marked for Review <Text style={{ fontSize: 9, color: C.inkMuted }}>(will be evaluated)</Text>
                 </Text>
               </View>
             </View>
@@ -1126,28 +1127,28 @@ const styles = StyleSheet.create({
     marginTop: 10,
     minHeight: 48,
     borderWidth: 1.5,
-    borderColor: "#C7D2FE",
+    borderColor: C.indigo200,
     borderRadius: 10,
     paddingHorizontal: 14,
     fontSize: 18,
     fontWeight: "600",
-    color: "#0F172A",
-    backgroundColor: "#FFFFFF",
+    color: C.slate900,
+    backgroundColor: C.white,
   },
   saveStatusText: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#A5B4FC",
+    color: C.indigo300,
     marginLeft: 8,
   },
   saveStatusOffline: {
-    color: "#FBBF24",
+    color: C.amber400,
   },
   ntaContainer: {
     flex: 1,
     width: "100%",
     height: "100vh" as any,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     display: "flex",
     flexDirection: "column",
   },
@@ -1155,12 +1156,12 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     gap: 12,
   },
   loadingText: {
     fontSize: 14,
-    color: "#475569",
+    color: C.slate600,
     fontWeight: "700",
   },
 
@@ -1169,13 +1170,13 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === "android" ? 38 : Platform.OS === "ios" ? 44 : 10,
     paddingBottom: 10,
     minHeight: Platform.OS === "android" ? 82 : Platform.OS === "ios" ? 88 : 52,
-    backgroundColor: "#0F172A",
+    backgroundColor: C.slate900,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
     borderBottomWidth: 2,
-    borderBottomColor: "#334155",
+    borderBottomColor: C.slate700,
   },
   headerLeft: {
     flexDirection: "row",
@@ -1187,9 +1188,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#1E293B",
+    backgroundColor: C.slate800,
     borderWidth: 1,
-    borderColor: "#475569",
+    borderColor: C.slate600,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
@@ -1197,12 +1198,12 @@ const styles = StyleSheet.create({
   exitBtnText: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: C.white,
   },
   examTitleText: {
     fontSize: 13.5,
     fontWeight: "800",
-    color: "#F8FAFC",
+    color: C.canvas,
     letterSpacing: -0.2,
     flex: 1,
   },
@@ -1215,42 +1216,42 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#1E293B",
+    backgroundColor: C.slate800,
     borderWidth: 1,
-    borderColor: "#334155",
+    borderColor: C.slate700,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
   },
   timerPillWarning: {
     backgroundColor: "#450A0A",
-    borderColor: "#991B1B",
+    borderColor: C.red800,
   },
   timerLabel: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#94A3B8",
+    color: C.inkMuted,
   },
   timerValue: {
     fontSize: 13,
     fontWeight: "900",
-    color: "#22C55E",
+    color: C.green500,
     fontFamily: Platform.OS === "web" ? "monospace" : undefined,
   },
   timerValueWarning: {
-    color: "#EF4444",
+    color: C.red500,
   },
   mobilePaletteBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     paddingHorizontal: 11,
     paddingVertical: 7,
     borderRadius: 8,
     borderWidth: 1.5,
-    borderColor: "#CBD5E1",
-    shadowColor: "#000",
+    borderColor: C.slate300,
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 2,
@@ -1259,23 +1260,23 @@ const styles = StyleSheet.create({
   mobilePaletteBtnText: {
     fontSize: 11.5,
     fontWeight: "800",
-    color: "#0F172A",
+    color: C.slate900,
   },
   fullscreenBtn: {
     padding: 6,
     borderRadius: 6,
-    backgroundColor: "#1E293B",
+    backgroundColor: C.slate800,
   },
   ntaTimerBar: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     marginBottom: 4,
   },
   bottomTimerPill: {
@@ -1286,18 +1287,18 @@ const styles = StyleSheet.create({
   bottomTimerLabel: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#64748B",
+    color: C.slate500,
   },
   bottomTimerValue: {
     fontSize: 13.5,
     fontWeight: "900",
-    color: "#16A34A",
+    color: C.green600,
     fontFamily: Platform.OS === "web" ? "monospace" : undefined,
   },
   qProgressBadge: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#4F46E5",
+    color: C.primary,
   },
 
   // MAIN SPLIT PANE
@@ -1313,8 +1314,8 @@ const styles = StyleSheet.create({
     display: "flex",
     flexDirection: "column",
     borderRightWidth: 1,
-    borderRightColor: "#E2E8F0",
-    backgroundColor: "#FFFFFF",
+    borderRightColor: C.slate200,
+    backgroundColor: C.white,
   },
   questionScroll: {
     flex: 1,
@@ -1327,7 +1328,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     borderBottomWidth: 1.5,
-    borderBottomColor: "#E2E8F0",
+    borderBottomColor: C.slate200,
     paddingBottom: 12,
     marginBottom: 16,
   },
@@ -1339,13 +1340,13 @@ const styles = StyleSheet.create({
   qNumberLabel: {
     fontSize: 16,
     fontWeight: "900",
-    color: "#0F172A",
+    color: C.slate900,
   },
   downArrowCircle: {
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: "#0284C7",
+    backgroundColor: C.sky600,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1355,9 +1356,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   positiveMarksBadge: {
-    backgroundColor: "#ECFDF5",
+    backgroundColor: C.emerald50,
     borderWidth: 1,
-    borderColor: "#A7F3D0",
+    borderColor: C.emerald200,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -1365,12 +1366,12 @@ const styles = StyleSheet.create({
   positiveMarksText: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#065F46",
+    color: C.emerald800,
   },
   negativeMarksBadge: {
-    backgroundColor: "#FEF2F2",
+    backgroundColor: C.red50,
     borderWidth: 1,
-    borderColor: "#FECACA",
+    borderColor: C.red200,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -1378,7 +1379,7 @@ const styles = StyleSheet.create({
   negativeMarksText: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#991B1B",
+    color: C.red800,
   },
   qStatementBox: {
     marginBottom: 24,
@@ -1386,7 +1387,7 @@ const styles = StyleSheet.create({
   qStatementText: {
     fontSize: 15.5,
     fontWeight: "600",
-    color: "#0F172A",
+    color: C.slate900,
     lineHeight: 25,
   },
   qImage: {
@@ -1406,43 +1407,43 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    backgroundColor: "#FFFFFF",
+    borderColor: C.slate200,
+    backgroundColor: C.white,
   },
   optionRowSelected: {
-    backgroundColor: "#EFF6FF",
-    borderColor: "#0284C7",
+    backgroundColor: C.blue50,
+    borderColor: C.sky600,
   },
   optionIndexNumber: {
     fontSize: 14,
     fontWeight: "900",
-    color: "#334155",
+    color: C.slate700,
     width: 32,
   },
   optionIndexNumberSelected: {
-    color: "#0284C7",
+    color: C.sky600,
   },
   optionContentText: {
     flex: 1,
     fontSize: 14,
     fontWeight: "500",
-    color: "#0F172A",
+    color: C.slate900,
   },
   optionContentTextSelected: {
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
   },
   numericalPrompt: {
     fontSize: 13,
-    color: "#64748B",
+    color: C.slate500,
     fontStyle: "italic",
   },
 
   // NTA BUTTON ROWS (2x2 GRID & GREEN SUBMIT)
   ntaActionBarContainer: {
     borderTopWidth: 2,
-    borderTopColor: "#E2E8F0",
-    backgroundColor: "#F8FAFC",
+    borderTopColor: C.slate200,
+    backgroundColor: C.canvas,
     paddingHorizontal: 16,
     paddingVertical: 12,
     gap: 10,
@@ -1473,14 +1474,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   cbtBtnSaveNext: {
-    backgroundColor: "#16A34A",
+    backgroundColor: C.green600,
     borderWidth: 1,
     borderColor: "#15803D",
   },
   cbtBtnClear: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: C.slate300,
   },
   cbtBtnSaveMarkReview: {
     backgroundColor: "#6B21A8",
@@ -1488,21 +1489,21 @@ const styles = StyleSheet.create({
     borderColor: "#581C87",
   },
   cbtBtnMarkReviewNext: {
-    backgroundColor: "#2563EB",
+    backgroundColor: C.blue600,
     borderWidth: 1,
     borderColor: "#1D4ED8",
   },
   cbtBtnTextWhite: {
     fontSize: 11,
     fontWeight: "900",
-    color: "#FFFFFF",
+    color: C.white,
     letterSpacing: 0.4,
     textAlign: "center",
   },
   cbtBtnTextDark: {
     fontSize: 11,
     fontWeight: "900",
-    color: "#0F172A",
+    color: C.slate900,
     letterSpacing: 0.4,
     textAlign: "center",
   },
@@ -1512,12 +1513,12 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: "#E2E8F0",
+    borderTopColor: C.slate200,
   },
   cbtNavBtn: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: C.slate300,
     paddingHorizontal: 16,
     paddingVertical: 9,
     borderRadius: 6,
@@ -1525,16 +1526,16 @@ const styles = StyleSheet.create({
   cbtNavBtnText: {
     fontSize: 11.5,
     fontWeight: "800",
-    color: "#475569",
+    color: C.slate600,
   },
   cbtSubmitBtn: {
-    backgroundColor: "#16A34A",
+    backgroundColor: C.green600,
     borderWidth: 1.5,
     borderColor: "#15803D",
     paddingHorizontal: 22,
     paddingVertical: 9,
     borderRadius: 6,
-    shadowColor: "#16A34A",
+    shadowColor: C.green600,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 4,
@@ -1543,14 +1544,14 @@ const styles = StyleSheet.create({
   cbtSubmitBtnText: {
     fontSize: 12,
     fontWeight: "900",
-    color: "#FFFFFF",
+    color: C.white,
     letterSpacing: 0.8,
   },
 
   // RIGHT PALETTE SIDEBAR
   rightPaletteSidebar: {
     width: 320,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     display: "flex",
     flexDirection: "column",
     padding: 14,
@@ -1558,11 +1559,11 @@ const styles = StyleSheet.create({
   },
   legendBox: {
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     borderRadius: 8,
     padding: 12,
     gap: 10,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
   },
   legendRow: {
     flexDirection: "row",
@@ -1570,7 +1571,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingBottom: 8,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: C.slate100,
   },
   legendItem: {
     flexDirection: "row",
@@ -1581,15 +1582,15 @@ const styles = StyleSheet.create({
   legendItemLabel: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#334155",
+    color: C.slate700,
   },
   legendBadgeNotVisited: {
     width: 32,
     height: 28,
     borderRadius: 4,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderWidth: 1.5,
-    borderColor: "#CBD5E1",
+    borderColor: C.slate300,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1611,7 +1612,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 12,
     borderTopRightRadius: 3,
     borderBottomLeftRadius: 3,
-    backgroundColor: "#16A34A",
+    backgroundColor: C.green600,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1639,26 +1640,26 @@ const styles = StyleSheet.create({
     width: 9,
     height: 9,
     borderRadius: 5,
-    backgroundColor: "#22C55E",
+    backgroundColor: C.green500,
     borderWidth: 1.5,
-    borderColor: "#FFFFFF",
+    borderColor: C.white,
   },
   legendBadgeTextWhite: {
     fontSize: 11,
     fontWeight: "900",
-    color: "#FFFFFF",
+    color: C.white,
   },
   legendBadgeTextDark: {
     fontSize: 11,
     fontWeight: "900",
-    color: "#334155",
+    color: C.slate700,
   },
 
   // QUESTION MATRIX GRID
   matrixContainer: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     borderRadius: 8,
     overflow: "hidden",
   },
@@ -1676,18 +1677,18 @@ const styles = StyleSheet.create({
     height: 38,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
+    borderColor: C.slate300,
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
   },
   matrixCellNotVisited: {
-    backgroundColor: "#FFFFFF",
-    borderColor: "#CBD5E1",
+    backgroundColor: C.white,
+    borderColor: C.slate300,
     borderRadius: 4,
   },
   matrixCellAnswered: {
-    backgroundColor: "#16A34A",
+    backgroundColor: C.green600,
     borderColor: "#15803D",
     borderTopLeftRadius: 14,
     borderBottomRightRadius: 14,
@@ -1718,7 +1719,7 @@ const styles = StyleSheet.create({
   },
   matrixCellCurrent: {
     borderWidth: 2.5,
-    borderColor: "#2563EB",
+    borderColor: C.blue600,
   },
   matrixCellGreenDot: {
     position: "absolute",
@@ -1727,17 +1728,17 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: "#22C55E",
+    backgroundColor: C.green500,
     borderWidth: 1.5,
-    borderColor: "#FFFFFF",
+    borderColor: C.white,
   },
   matrixCellText: {
     fontSize: 12,
     fontWeight: "900",
-    color: "#FFFFFF",
+    color: C.white,
   },
   matrixCellTextDark: {
-    color: "#334155",
+    color: C.slate700,
   },
   matrixCellTextCurrent: {
     fontWeight: "900",
@@ -1754,10 +1755,10 @@ const styles = StyleSheet.create({
   modalCard: {
     width: "100%",
     maxWidth: 440,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.white,
     borderRadius: 16,
     padding: 24,
-    shadowColor: "#000",
+    shadowColor: C.black,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.2,
     shadowRadius: 20,
@@ -1771,18 +1772,18 @@ const styles = StyleSheet.create({
   modalTitleText: {
     fontSize: 18,
     fontWeight: "900",
-    color: "#0F172A",
+    color: C.slate900,
   },
   modalSubtitle: {
     fontSize: 12.5,
-    color: "#64748B",
+    color: C.slate500,
     marginBottom: 16,
   },
   statsSummaryCard: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: C.canvas,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: C.slate200,
     padding: 12,
     marginBottom: 20,
     gap: 6,
@@ -1792,11 +1793,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingBottom: 5,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: C.slate100,
   },
   summaryLabel: {
     fontSize: 12,
-    color: "#475569",
+    color: C.slate600,
     fontWeight: "600",
   },
   summaryVal: {
@@ -1813,24 +1814,24 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#CBD5E1",
-    backgroundColor: "#FFFFFF",
+    borderColor: C.slate300,
+    backgroundColor: C.white,
   },
   modalCancelBtnText: {
     fontSize: 12.5,
     fontWeight: "700",
-    color: "#0F172A",
+    color: C.slate900,
   },
   modalConfirmBtn: {
     flex: 1,
     paddingVertical: 10,
     alignItems: "center",
     borderRadius: 8,
-    backgroundColor: "#22C55E",
+    backgroundColor: C.green500,
   },
   modalConfirmBtnText: {
     fontSize: 12.5,
     fontWeight: "900",
-    color: "#FFFFFF",
+    color: C.white,
   },
 });
