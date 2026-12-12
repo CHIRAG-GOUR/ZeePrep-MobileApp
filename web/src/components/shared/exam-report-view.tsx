@@ -96,9 +96,9 @@ export function ExamReportView({
   incorrectCount = 3,
   skippedCount = 1,
   totalTimeSpentSeconds = 1440,
-  level1Accuracy = 90,
-  level2Accuracy = 80,
-  level3Accuracy = 70,
+  level1Accuracy,
+  level2Accuracy,
+  level3Accuracy,
   weakTopics = ["Multi-step Numericals"],
   strongTopics = ["Direct Definition Recall"],
   questions = [],
@@ -123,6 +123,17 @@ export function ExamReportView({
   recommendedResources = [],
 }: DetailedReportProps) {
   const isTeacherOrAdmin = studentRole === "teacher" || studentRole === "admin" || studentRole === "superadmin";
+
+  // Real per-level accuracy from the question breakdown; null when that level had no questions.
+  const levelAcc = (given: number | undefined, lv: QuestionBreakdown["difficulty"]) => {
+    if (given !== undefined) return given;
+    const qs = questions.filter((q) => q.difficulty === lv);
+    return qs.length ? Math.round((qs.filter((q) => q.isCorrect).length / qs.length) * 100) : null;
+  };
+  const fmtAcc = (v: number | null) => (v === null ? "Not attempted" : `${v}%`);
+  const l1 = fmtAcc(levelAcc(level1Accuracy, "level_1"));
+  const l2 = fmtAcc(levelAcc(level2Accuracy, "level_2"));
+  const l3 = fmtAcc(levelAcc(level3Accuracy, "level_3"));
 
   const fullSchoolName = formatSchoolName(schoolName);
 
@@ -209,9 +220,9 @@ export function ExamReportView({
       ["Accuracy Percentage", `${scorePercentage}%`],
       ["Pass / Fail Status", passStatus],
       ["Anti-Cheat Status", cheatingDetected ? "FLAGGED FOR CHEATING" : "Clean Session"],
-      ["Level 1 Accuracy", `${level1Accuracy}%`],
-      ["Level 2 Accuracy", `${level2Accuracy}%`],
-      ["Level 3 Accuracy", `${level3Accuracy}%`],
+      ["Level 1 Accuracy", l1],
+      ["Level 2 Accuracy", l2],
+      ["Level 3 Accuracy", l3],
       ["", ""],
       ["TEACHER EVALUATION & REMARKS", ""],
       ["Academic Performance", academicText],
@@ -413,9 +424,9 @@ export function ExamReportView({
           <div className="p-4 rounded-2xl bg-indigo-900/60 border border-indigo-700/80 space-y-1.5">
             <p className="font-extrabold text-indigo-300 uppercase tracking-wider text-[10px]">Difficulty Level Mastery</p>
             <p className="text-slate-200 leading-relaxed">
-              • Level 1 (Easy): <strong className="text-emerald-400">{level1Accuracy}% Accuracy</strong><br />
-              • Level 2 (Medium): <strong className="text-indigo-300">{level2Accuracy}% Accuracy</strong><br />
-              • Level 3 (Hard): <strong className="text-amber-300">{level3Accuracy}% Accuracy</strong>
+              • Level 1 (Easy): <strong className="text-emerald-400">{l1}</strong><br />
+              • Level 2 (Medium): <strong className="text-indigo-300">{l2}</strong><br />
+              • Level 3 (Hard): <strong className="text-amber-300">{l3}</strong>
             </p>
           </div>
 

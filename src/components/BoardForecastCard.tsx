@@ -197,9 +197,12 @@ export default function BoardForecastCard(props: BoardForecastCardProps) {
   const l3Pred = lp?.level3PredictedScore ?? Math.max(0, Math.round(snapshot.predictedPercentage * 0.94));
   const avgPred = lp?.overallAveragePredictedScore ?? Math.round((l1Pred + l2Pred + l3Pred) / 3);
 
-  const l1Acc = lp?.level1Accuracy ?? Math.min(100, Math.round(snapshot.predictedPercentage * 1.05));
-  const l2Acc = lp?.level2Accuracy ?? snapshot.predictedPercentage;
-  const l3Acc = lp?.level3Accuracy ?? Math.max(0, Math.round(snapshot.predictedPercentage * 0.90));
+  // Accuracy is only real when the student answered questions at that level; never show the engine's estimate as accuracy.
+  const accText = (attempts: number | undefined, acc: number | undefined) =>
+    attempts === undefined || acc === undefined ? "—" : attempts > 0 ? `${acc}%` : "Not attempted yet";
+  const l1Acc = accText(lp?.level1Attempts, lp?.level1Accuracy);
+  const l2Acc = accText(lp?.level2Attempts, lp?.level2Accuracy);
+  const l3Acc = accText(lp?.level3Attempts, lp?.level3Accuracy);
 
   const gate = snapshot.readinessGate || profile?.readinessGate;
   const progression = snapshot.progressionSummary || profile?.progressionSummary;
@@ -248,7 +251,7 @@ export default function BoardForecastCard(props: BoardForecastCardProps) {
               <View style={[styles.levelTagPill, { backgroundColor: "#DBEAFE" }]}>
                 <Text style={[styles.levelTagText, { color: "#1E40AF" }]}>LEVEL 1</Text>
               </View>
-              <Text style={styles.levelAccuracyText}>Accuracy: {l1Acc}%</Text>
+              <Text style={styles.levelAccuracyText}>Accuracy: {l1Acc}</Text>
             </View>
             <Text style={styles.levelItemTitle}>Foundations & Concepts</Text>
             <View style={{ flexDirection: "row", alignItems: "baseline", gap: 4, marginVertical: 4 }}>
@@ -267,7 +270,7 @@ export default function BoardForecastCard(props: BoardForecastCardProps) {
               <View style={[styles.levelTagPill, { backgroundColor: "#EDE9FE" }]}>
                 <Text style={[styles.levelTagText, { color: "#5B21B6" }]}>LEVEL 2</Text>
               </View>
-              <Text style={styles.levelAccuracyText}>Accuracy: {l2Acc}%</Text>
+              <Text style={styles.levelAccuracyText}>Accuracy: {l2Acc}</Text>
             </View>
             <Text style={styles.levelItemTitle}>Application & Problems</Text>
             <View style={{ flexDirection: "row", alignItems: "baseline", gap: 4, marginVertical: 4 }}>
@@ -286,7 +289,7 @@ export default function BoardForecastCard(props: BoardForecastCardProps) {
               <View style={[styles.levelTagPill, { backgroundColor: "#FFEDD5" }]}>
                 <Text style={[styles.levelTagText, { color: "#9A3412" }]}>LEVEL 3</Text>
               </View>
-              <Text style={styles.levelAccuracyText}>Accuracy: {l3Acc}%</Text>
+              <Text style={styles.levelAccuracyText}>Accuracy: {l3Acc}</Text>
             </View>
             <Text style={styles.levelItemTitle}>Advanced & HOTS</Text>
             <View style={{ flexDirection: "row", alignItems: "baseline", gap: 4, marginVertical: 4 }}>

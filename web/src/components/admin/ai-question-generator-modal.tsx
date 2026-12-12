@@ -76,6 +76,7 @@ export function AIQuestionGeneratorModal({ isOpen, onClose, onSuccess }: AIQuest
   // Generation & Review State
   const [step, setStep] = useState<"form" | "review" | "success">("form");
   const [isGenerating, setIsGenerating] = useState(false);
+  const [genError, setGenError] = useState("");
   const [generatedQuestions, setGeneratedQuestions] = useState<Question[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
@@ -87,6 +88,7 @@ export function AIQuestionGeneratorModal({ isOpen, onClose, onSuccess }: AIQuest
 
   const handleGenerate = async () => {
     if (!topic.trim()) return;
+    setGenError("");
     setIsGenerating(true);
 
     try {
@@ -103,11 +105,12 @@ export function AIQuestionGeneratorModal({ isOpen, onClose, onSuccess }: AIQuest
       });
 
       setGeneratedQuestions(generated);
-      // Select all by default in review
-      setSelectedIds(new Set(generated.map((q) => q.id)));
+      // Pre-select everything except questions whose key the second check disputed
+      setSelectedIds(new Set(generated.filter((q) => q.answerCheck !== "disagreed").map((q) => q.id)));
       setStep("review");
     } catch (err) {
       console.error("[AIQuestionGenModal] Generation Error:", err);
+      setGenError(err instanceof Error ? err.message : "Could not generate questions. Please try again.");
     } finally {
       setIsGenerating(false);
     }
@@ -321,6 +324,12 @@ export function AIQuestionGeneratorModal({ isOpen, onClose, onSuccess }: AIQuest
               </div>
             </div>
 
+            {genError && (
+              <p role="alert" className="text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2.5">
+                {genError}
+              </p>
+            )}
+
             <DialogFooter className="pt-4">
               <Button
                 variant="outline"
@@ -457,6 +466,17 @@ export function AIQuestionGeneratorModal({ isOpen, onClose, onSuccess }: AIQuest
                         </div>
 
                         <p className="text-xs font-bold text-slate-900">{q.questionText}</p>
+
+                        {q.answerCheck === "disagreed" ? (
+                          <div className="text-[11px] text-amber-800 bg-amber-50 p-2 rounded-lg border border-amber-300 flex items-start gap-1.5 font-medium">
+                            <AlertTriangle className="h-3.5 w-3.5 text-amber-600 shrink-0 mt-px" />
+                            <span><strong>Check the answer key.</strong> {q.answerCheckNote}</span>
+                          </div>
+                        ) : (
+                          <p className={`text-[11px] font-semibold ${q.answerCheck === "agreed" ? "text-emerald-700" : "text-slate-500"}`}>
+                            {q.answerCheck === "agreed" ? "✓ Answer confirmed by a second AI check" : "Answer not double-checked"}
+                          </p>
+                        )}
 
                         {!quality.isValid && (
                           <div className="text-[11px] text-amber-700 bg-amber-50 p-2 rounded-lg border border-amber-200 flex items-center gap-1.5 font-medium">

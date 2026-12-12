@@ -163,11 +163,11 @@ export default function TeacherQuestionBankScreen() {
         aiLevel
       );
       if (items && items.length > 0) {
-        setAiPreviewItems(items.map((item) => ({ ...item, selected: true })));
+        setAiPreviewItems(items.map((item) => ({ ...item, selected: item.answerCheck !== "disagreed" })));
         setAiModalVisible(false);
         setAiReviewModalVisible(true);
       } else {
-        showZeeAlert("Notice", "AI Engine returned no items. Please try again.", [{ text: "OK" }], "info");
+        showZeeAlert("AI unavailable", "AI couldn't generate questions right now. Please try again in a minute.", [{ text: "OK" }], "info");
       }
     } catch (err) {
       console.error("AI question generation error:", err);
@@ -663,6 +663,15 @@ export default function TeacherQuestionBankScreen() {
                     </View>
                   ) : null}
 
+                  <Text style={styles.aiAnswerText}>Answer: {String(item.correctAnswer)}</Text>
+                  {item.answerCheck === "disagreed" ? (
+                    <Text style={styles.aiCheckWarn}>⚠ Check the answer key. {item.answerCheckNote}</Text>
+                  ) : (
+                    <Text style={item.answerCheck === "agreed" ? styles.aiCheckOk : styles.aiCheckNone}>
+                      {item.answerCheck === "agreed" ? "✓ Answer confirmed by a second AI check" : "Answer not double-checked"}
+                    </Text>
+                  )}
+
                   <Text style={styles.aiExplanationText}>Explanation: {item.explanation}</Text>
                 </TouchableOpacity>
               ))}
@@ -1025,6 +1034,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: C.slate600,
   },
+  aiAnswerText: { fontSize: 12, fontWeight: "800", color: C.emerald800, marginTop: 6 },
+  aiCheckOk: { fontSize: 11, fontWeight: "700", color: C.emerald800, marginTop: 4 },
+  aiCheckNone: { fontSize: 11, fontWeight: "600", color: C.slate500, marginTop: 4 },
+  aiCheckWarn: { fontSize: 11, fontWeight: "700", color: C.amber700, backgroundColor: C.amber50, padding: 8, borderRadius: 8, marginTop: 4 },
   aiExplanationText: {
     fontSize: 11,
     fontStyle: "italic",

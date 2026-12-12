@@ -370,6 +370,9 @@ export interface Question {
   negativeMarks: number;
   imageUrl?: string;
   isAiGenerated?: boolean;
+  // Result of the independent second AI solve (AI-generated questions only).
+  answerCheck?: "agreed" | "disagreed" | "unchecked";
+  answerCheckNote?: string;
 
   // Enriched AI & Learning Outcome Metadata (Phase 2)
   learningOutcome?: string;

@@ -141,21 +141,21 @@ export default function GlobalReportCard({ report, isDesktopWeb, width }: Global
               <Text style={[styles.levelTag, { color: "#1D4ED8" }]}>LEVEL 1</Text>
               <Text style={styles.levelTitle}>Foundations</Text>
               <Text style={styles.levelScore}>{lb.level1Predicted}%</Text>
-              <Text style={styles.levelMeta}>Accuracy: {lb.level1Accuracy}%</Text>
+              <Text style={styles.levelMeta}>Accuracy: {lb.level1Attempts > 0 ? `${lb.level1Accuracy}%` : "Not attempted yet"}</Text>
             </View>
 
             <View style={[styles.levelBox, { borderColor: C.violet200 }]}>
               <Text style={[styles.levelTag, { color: "#6D28D9" }]}>LEVEL 2</Text>
               <Text style={styles.levelTitle}>Applications</Text>
               <Text style={styles.levelScore}>{lb.level2Predicted}%</Text>
-              <Text style={styles.levelMeta}>Accuracy: {lb.level2Accuracy}%</Text>
+              <Text style={styles.levelMeta}>Accuracy: {lb.level2Attempts > 0 ? `${lb.level2Accuracy}%` : "Not attempted yet"}</Text>
             </View>
 
             <View style={[styles.levelBox, { borderColor: C.orange200 }]}>
               <Text style={[styles.levelTag, { color: C.orange700 }]}>LEVEL 3</Text>
               <Text style={styles.levelTitle}>Advanced HOTS</Text>
               <Text style={styles.levelScore}>{lb.level3Predicted}%</Text>
-              <Text style={styles.levelMeta}>Accuracy: {lb.level3Accuracy}%</Text>
+              <Text style={styles.levelMeta}>Accuracy: {lb.level3Attempts > 0 ? `${lb.level3Accuracy}%` : "Not attempted yet"}</Text>
             </View>
           </View>
         </View>

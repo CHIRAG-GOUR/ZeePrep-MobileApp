@@ -13,6 +13,9 @@ export interface AIGeneratedQuestionSuggestion {
   topic: string;
   chapter?: string;
   level?: "level1" | "level2" | "level3";
+  // Result of the independent second AI solve.
+  answerCheck?: "agreed" | "disagreed" | "unchecked";
+  answerCheckNote?: string;
 }
 
 export interface WrongAnswerAnalysisResult {
@@ -244,6 +247,7 @@ CRITICAL INSTRUCTIONS FOR OPTIONS:
 - "options" MUST be a pure array of exactly 4 strings containing ONLY the answer text (e.g. ["2 + 2 cos(x - y)", "2 - 2 cos(x - y)", "2 + 2 sin(x - y)", "2 - 2 sin(x - y)"]).
 - Do NOT include question IDs, keys, or prefix letters like "A.", "B.", "(1)", "id:" inside the option strings.
 - "correctAnswer" MUST match one of the 4 option strings exactly.
+- Write maths as plain readable text with Unicode symbols (x², √2, π, ≤, ∪, ∩, θ), never LaTeX or $ signs: the app does not render LaTeX.
 
 Return ONLY a valid JSON array of ${safeCount} objects. Each object MUST contain keys:
 "text": string (question text),
@@ -271,7 +275,7 @@ Example Output:
   if (geminiText) {
     const parsed = parseGeminiJson<AIGeneratedQuestionSuggestion[]>(geminiText);
     if (parsed && Array.isArray(parsed) && parsed.length > 0) {
-      return parsed.slice(0, safeCount).map((q) => {
+      return checkSuggestedAnswers(parsed.slice(0, safeCount).map((q) => {
         const rawOpts = Array.isArray(q.options) && q.options.length === 4 ? q.options : ["Option A", "Option B", "Option C", "Option D"];
         const cleanOpts = rawOpts.map((opt: any) => {
           if (typeof opt === "string") return opt.replace(/^[A-Da-d1-4][.\):]\s*/, "").trim();
@@ -289,65 +293,45 @@ Example Output:
           options: cleanOpts,
           correctAnswer: typeof q.correctAnswer === "string" ? q.correctAnswer.replace(/^[A-Da-d1-4][.\):]\s*/, "").trim() : cleanOpts[0],
         };
-      });
+      }));
     }
   }
 
-  // Diverse Curriculum Fallback Generator (Produces safeCount unique items)
-  const fallbacks: AIGeneratedQuestionSuggestion[] = [];
-  const cleanTopic = topic.trim() || "Core Concepts";
+  // No offline fallback: template filler marked "correct" is worse than an honest empty result.
+  return [];
+}
 
-  for (let i = 0; i < safeCount; i++) {
-    const qNum = i + 1;
-    const typeIdx = i % 4;
+/**
+ * Second, independent AI pass: solves each question without seeing the key and marks it
+ * agreed / disagreed / unchecked so the teacher knows which keys to verify.
+ */
+export async function checkSuggestedAnswers(items: AIGeneratedQuestionSuggestion[]): Promise<AIGeneratedQuestionSuggestion[]> {
+  const list = items
+    .map((q, i) => `Q${i + 1}. ${q.text}\n${(q.options || []).map((o, j) => `  ${j}) ${o}`).join("\n")}`)
+    .join("\n\n");
+  const text = await callGeminiAPI(
+    `Solve each multiple-choice question below independently and carefully. Options are numbered from 0.
 
-    let text = "";
-    let options: string[] = [];
-    let correctAnswer = "";
-    let explanation = "";
+${list}
 
-    if (typeIdx === 0) {
-      text = `Q${qNum}. Which fundamental principle defines ${cleanTopic} in ${subject} (Grade ${grade})?`;
-      options = [
-        `Primary Law of ${cleanTopic}`,
-        `Secondary Conservation Property`,
-        `Empirical Approximation Principle`,
-        `Independent Scalar Theorem`,
-      ];
-      correctAnswer = `Primary Law of ${cleanTopic}`;
-      explanation = `The primary law governs the behavior of ${cleanTopic} under standard conditions.`;
-    } else if (typeIdx === 1) {
-      text = `Q${qNum}. What is the expected dimensional unit or quantitative measure associated with ${cleanTopic}?`;
-      options = ["SI Derived Unit", "Dimensionless Ratio", "Logarithmic Scale", "Normalized Coefficient"];
-      correctAnswer = "SI Derived Unit";
-      explanation = `Standard physical quantities in ${subject} are expressed using SI units.`;
-    } else if (typeIdx === 2) {
-      text = `Q${qNum}. In a practical ${subject} application involving ${cleanTopic}, which parameter must remain constant?`;
-      options = ["System Total Energy", "Variable Resistance", "Ambient Temperature", "Internal Mass Ratio"];
-      correctAnswer = "System Total Energy";
-      explanation = `By the law of conservation, total energy remains constant in an isolated system.`;
-    } else {
-      text = `Q${qNum}. Evaluate the effect of doubling the input magnitude on ${cleanTopic}.`;
-      options = ["Resultant doubles (Direct proportion)", "Resultant quadruples (Square law)", "Resultant halves", "No change"];
-      correctAnswer = "Resultant doubles (Direct proportion)";
-      explanation = `Direct proportionality implies that doubling the input doubles the output.`;
-    }
-
-    fallbacks.push({
-      text,
-      type: "mcq",
-      options,
-      correctAnswer,
-      explanation,
-      difficulty: level === "level1" ? "easy" : level === "level2" ? "medium" : "hard",
-      subject: subject || "Science",
-      grade: grade || "10",
-      topic: cleanTopic,
-      level,
-    });
-  }
-
-  return fallbacks;
+Return JSON: {"answers":[{"answer":0,"working":"one or two sentences"}]} with exactly ${items.length} entries, in question order.`,
+    "answer_check",
+    true
+  );
+  type Solved = { answer?: unknown; working?: unknown };
+  const data = text ? parseGeminiJson<{ answers?: Solved[] } | Solved[]>(text) : null;
+  const solved: Solved[] = (Array.isArray(data) ? data : data?.answers) || [];
+  return items.map((q, i) => {
+    const opts = q.options || [];
+    const s = solved[i];
+    if (!s || typeof s.answer !== "number" || opts[s.answer] === undefined) return { ...q, answerCheck: "unchecked" as const };
+    if (opts[s.answer] === String(q.correctAnswer)) return { ...q, answerCheck: "agreed" as const };
+    return {
+      ...q,
+      answerCheck: "disagreed" as const,
+      answerCheckNote: `Second check chose "${opts[s.answer]}"${typeof s.working === "string" ? `: ${s.working}` : ""}`,
+    };
+  });
 }
 
 /**

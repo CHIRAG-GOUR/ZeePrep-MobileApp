@@ -41,6 +41,7 @@ const { activateVerifiedTeacher } = require("./lib/teacher-activation");
 const { handleProvision } = require("./lib/provision");
 const { setUserRole, acceptInvitation } = require("./lib/rbac");
 const { renderTemplate, SITE } = require("./lib/email");
+const { cleanJsonText } = require("./lib/json-repair");
 
 const db = admin.firestore();
 const REGION = "us-central1";
@@ -249,7 +250,7 @@ exports.apiGenerateGemini = functions
     }
     const prompt = body && body.prompt;
     const taskType = body && body.taskType;
-    // json: true -> Gemini returns strict JSON (LaTeX backslashes escaped), so callers can JSON.parse it.
+    // json: true -> Gemini JSON mode, then LaTeX backslashes repaired server-side, so callers can JSON.parse it.
     const wantJson = !!(body && body.json === true);
     if (!prompt || typeof prompt !== "string") {
       return res.status(400).json({ error: "Missing required 'prompt' parameter string" });
@@ -261,7 +262,9 @@ exports.apiGenerateGemini = functions
     const apiKey = process.env.GEMINI_API_KEY || "";
     if (!apiKey) return res.status(503).json({ error: "AI is not configured" });
 
-    for (const model of ["gemini-2.5-flash", "gemini-2.5-pro"]) {
+    // Answer checking needs careful maths, so it tries the stronger model first.
+    const models = taskType === "answer_check" ? ["gemini-2.5-pro", "gemini-2.5-flash"] : ["gemini-2.5-flash", "gemini-2.5-pro"];
+    for (const model of models) {
       try {
         const response = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
@@ -278,9 +281,11 @@ exports.apiGenerateGemini = functions
           const data = await response.json();
           const outputText = data && data.candidates && data.candidates[0] && data.candidates[0].content &&
             data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
-          if (outputText) {
-            return res.status(200).json({ success: true, taskType: taskType || "general", resultText: outputText.trim() });
+          const resultText = outputText && (wantJson ? cleanJsonText(outputText) : outputText.trim());
+          if (resultText) {
+            return res.status(200).json({ success: true, taskType: taskType || "general", resultText });
           }
+          if (outputText) console.warn(`[apiGenerateGemini] ${model} returned unparseable JSON`);
         } else {
           console.warn(`[apiGenerateGemini] ${model} returned ${response.status}`);
         }
