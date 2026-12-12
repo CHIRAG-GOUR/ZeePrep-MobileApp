@@ -13,7 +13,9 @@
  */
 
 // Must stay first: routes every Gemini call made by these functions through Gemini Sentinel.
-require("@skillizee/sentinel/register");
+// Skipped while `firebase deploy` loads this file locally to discover functions, so the
+// deploying machine doesn't show up in Sentinel as a stray "unknown" app.
+if (process.env.FUNCTIONS_CONTROL_API !== "true") require("@skillizee/sentinel/register");
 
 const functions = require("firebase-functions/v1");
 const admin = require("firebase-admin");
