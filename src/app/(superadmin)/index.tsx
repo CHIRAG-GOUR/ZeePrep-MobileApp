@@ -308,7 +308,6 @@ export default function SuperAdminDashboardScreen() {
             value={fmt(metrics.totalSchools)}
             label="SCHOOLS"
             iconBgColor={C.indigo50}
-            accessibilityLabel="3 Total Schools"
           />
           <AdminStatTile
             icon={<UserCheck color={C.emerald600} size={18} />}
@@ -335,17 +334,15 @@ export default function SuperAdminDashboardScreen() {
           />
           <AdminStatTile
             icon={<Award color={C.sky600} size={18} />}
-            value="92%"
+            value={fmt(metrics.passPercentage, "%")}
             label="PASS RATIO"
             iconBgColor="#F0F9FF"
-            accessibilityLabel="92 Percent Pass Ratio"
           />
           <AdminStatTile
             icon={<Activity color={C.green600} size={18} />}
-            value="HEALTHY"
+            value={metrics.teacherCount === null ? "—" : "HEALTHY"}
             label="STATUS"
             iconBgColor={C.green50}
-            accessibilityLabel="System Status Healthy"
             isSmallText={true}
           />
         </View>
@@ -585,7 +582,7 @@ const styles = StyleSheet.create({
 
   // MOBILE APK STYLES
   commandBannerBlueGradient: {
-    backgroundColor: C.blue600,
+    backgroundColor: C.primary,
     borderRadius: 20,
     padding: 20,
     marginBottom: 20,
@@ -631,7 +628,7 @@ const styles = StyleSheet.create({
   headingAccentBar: {
     width: 4,
     height: 16,
-    backgroundColor: C.blue600,
+    backgroundColor: C.primary,
     borderRadius: 2,
     marginRight: 10,
   },

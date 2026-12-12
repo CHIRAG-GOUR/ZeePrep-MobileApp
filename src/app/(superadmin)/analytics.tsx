@@ -19,14 +19,16 @@ import { C } from "../../constants/tokens";
 
 export default function SuperAdminAnalyticsScreen() {
   const router = useRouter();
+  // Real counts only; "—" until loaded (available: false).
   const [metrics, setMetrics] = useState({
-    totalUsers: 164,
-    studentCount: 142,
-    teacherCount: 18,
-    adminCount: 4,
-    totalExams: 26,
-    totalReports: 89,
-    totalResources: 45,
+    available: false,
+    totalUsers: 0,
+    studentCount: 0,
+    teacherCount: 0,
+    adminCount: 0,
+    totalExams: 0,
+    totalReports: 0,
+    totalResources: 0,
   });
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,8 +62,10 @@ export default function SuperAdminAnalyticsScreen() {
     fetchAnalytics();
   };
 
-  const passRate = 92;
-  const avgScore = 78;
+  const scored = reports.filter((r) => typeof r.percentage === "number");
+  const passRate = scored.length ? Math.round((scored.filter((r) => r.passed).length / scored.length) * 100) : null;
+  const avgScore = scored.length ? Math.round(scored.reduce((sum, r) => sum + r.percentage, 0) / scored.length) : null;
+  const n = (v: number, unit: string) => (metrics.available ? `${v.toLocaleString()} ${unit}` : "—");
 
   return (
     <View style={{ flex: 1, backgroundColor: ZEEPREP_THEME.colors.background }}>
@@ -87,13 +91,13 @@ export default function SuperAdminAnalyticsScreen() {
       <View style={styles.heroRow}>
         <View style={styles.heroCard}>
           <TrendingUp color={ZEEPREP_THEME.colors.primary} size={24} />
-          <Text style={styles.heroVal}>{avgScore}%</Text>
+          <Text style={styles.heroVal}>{avgScore === null ? "—" : `${avgScore}%`}</Text>
           <Text style={styles.heroLbl}>Platform Average Score</Text>
         </View>
 
         <View style={styles.heroCard}>
           <Award color={C.emerald600} size={24} />
-          <Text style={styles.heroVal}>{passRate}%</Text>
+          <Text style={styles.heroVal}>{passRate === null ? "—" : `${passRate}%`}</Text>
           <Text style={styles.heroLbl}>Passing Ratio</Text>
         </View>
       </View>
@@ -102,19 +106,19 @@ export default function SuperAdminAnalyticsScreen() {
       <Text style={styles.sectionTitle}>System Telemetry & Storage</Text>
       <View style={styles.card}>
         <View style={styles.row}>
-          <Text style={styles.label}>Firestore Storage Used</Text>
-          <Text style={styles.val}>142.8 MB / 1 GB</Text>
+          <Text style={styles.label}>Reports Generated</Text>
+          <Text style={styles.val}>{n(metrics.totalReports, "Reports")}</Text>
         </View>
         <View style={styles.divider} />
         <View style={styles.row}>
-          <Text style={styles.label}>API Requests Executed</Text>
-          <Text style={styles.val}>12,450 Reads</Text>
+          <Text style={styles.label}>Learning Resources</Text>
+          <Text style={styles.val}>{n(metrics.totalResources, "Files")}</Text>
         </View>
         <View style={styles.divider} />
         <View style={styles.row}>
           <Text style={styles.label}>Database & Auth Status</Text>
           <View style={styles.statusPill}>
-            <Text style={styles.statusText}>HEALTHY</Text>
+            <Text style={styles.statusText}>{metrics.available ? "HEALTHY" : "—"}</Text>
           </View>
         </View>
       </View>
@@ -123,18 +127,18 @@ export default function SuperAdminAnalyticsScreen() {
       <Text style={styles.sectionTitle}>User Engagement Analytics</Text>
       <View style={styles.card}>
         <View style={styles.row}>
-          <Text style={styles.label}>Daily Active Students</Text>
-          <Text style={styles.val}>{metrics.studentCount} Active</Text>
+          <Text style={styles.label}>Registered Students</Text>
+          <Text style={styles.val}>{n(metrics.studentCount, "Students")}</Text>
         </View>
         <View style={styles.divider} />
         <View style={styles.row}>
           <Text style={styles.label}>Verified Faculty Members</Text>
-          <Text style={styles.val}>{metrics.teacherCount} Teachers</Text>
+          <Text style={styles.val}>{n(metrics.teacherCount, "Teachers")}</Text>
         </View>
         <View style={styles.divider} />
         <View style={styles.row}>
           <Text style={styles.label}>Total Published Assessments</Text>
-          <Text style={styles.val}>{metrics.totalExams} Exams</Text>
+          <Text style={styles.val}>{n(metrics.totalExams, "Exams")}</Text>
         </View>
       </View>
 

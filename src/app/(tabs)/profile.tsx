@@ -11,6 +11,7 @@ import {
   Modal,
   Platform,
 } from "react-native";
+import { toDate } from "../../utils/to-date";
 import { useRouter } from "expo-router";
 import * as DocumentPicker from "expo-document-picker";
 import { useAuthStore } from "../../stores/auth-store";
@@ -256,13 +257,15 @@ export default function StudentProfileScreen() {
             <View style={{ flex: 1 }}>
               <Text style={styles.securityLabel}>Connected IP Address</Text>
               <Text style={styles.securityValue}>
-                {user?.lastLoginIp || "Protected & Verified"}
+                {user?.lastLoginIp || "Not recorded"}
               </Text>
             </View>
+            {!!user?.lastLoginIp && (
             <View style={styles.verifiedChip}>
               <CheckCircle2 size={12} color={C.emerald600} />
               <Text style={styles.verifiedText}>LOGGED</Text>
             </View>
+            )}
           </View>
 
           <View style={styles.securityDivider} />
@@ -275,7 +278,7 @@ export default function StudentProfileScreen() {
               <Text style={styles.securityLabel}>Last Authenticated Session</Text>
               <Text style={styles.securityValue}>
                 {user?.lastLoginAt
-                  ? new Date(user.lastLoginAt).toLocaleString("en-GB", {
+                  ? toDate(user.lastLoginAt).toLocaleString("en-GB", {
                       day: "numeric",
                       month: "short",
                       year: "numeric",

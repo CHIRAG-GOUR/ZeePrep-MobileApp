@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   Modal,
 } from "react-native";
+import { toDate } from "../../utils/to-date";
 import { useRouter } from "expo-router";
 import * as DocumentPicker from "expo-document-picker";
 import { useAuthStore } from "../../stores/auth-store";
@@ -234,13 +235,15 @@ export default function TeacherProfileScreen() {
             <View style={{ flex: 1 }}>
               <Text style={styles.securityLabel}>Connected IP Address</Text>
               <Text style={styles.securityValue}>
-                {user?.lastLoginIp || "Verified Connection"}
+                {user?.lastLoginIp || "Not recorded"}
               </Text>
             </View>
+            {!!user?.lastLoginIp && (
             <View style={styles.verifiedChip}>
               <CheckCircle2 size={12} color={C.emerald600} />
               <Text style={styles.verifiedText}>SECURE</Text>
             </View>
+            )}
           </View>
 
           <View style={styles.divider} />
@@ -253,7 +256,7 @@ export default function TeacherProfileScreen() {
               <Text style={styles.securityLabel}>Last Authenticated Session</Text>
               <Text style={styles.securityValue}>
                 {user?.lastLoginAt
-                  ? new Date(user.lastLoginAt).toLocaleString("en-GB", {
+                  ? toDate(user.lastLoginAt).toLocaleString("en-GB", {
                       day: "numeric",
                       month: "short",
                       year: "numeric",

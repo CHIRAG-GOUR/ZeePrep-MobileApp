@@ -14,6 +14,7 @@ import {
   useWindowDimensions,
   Image,
 } from "react-native";
+import { toDate } from "../../utils/to-date";
 import { useRouter } from "expo-router";
 import { useAuthStore } from "../../stores/auth-store";
 import { showZeeAlert } from "../../stores/alert-store";
@@ -187,7 +188,7 @@ export default function AdminUserManagementScreen() {
                   <Text style={styles.ipBadgeValue}>{u.lastLoginIp || "Not logged yet"}</Text>
                   {u.lastLoginAt && (
                     <Text style={styles.ipBadgeTime}>
-                      • {new Date(u.lastLoginAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                      • {toDate(u.lastLoginAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                     </Text>
                   )}
                 </View>

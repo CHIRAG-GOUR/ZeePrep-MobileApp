@@ -8,6 +8,7 @@ import {
   User,
 } from "lucide-react-native";
 import { Platform, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ZEEPREP_THEME } from "../../constants/theme";
 
 import { useResponsive } from "../../hooks/useResponsive";
@@ -15,6 +16,7 @@ import { useResponsive } from "../../hooks/useResponsive";
 export default function TeacherTabsLayout() {
   const { isLandscape } = useResponsive();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const isDesktopWeb = Platform.OS === "web" && width >= 860;
 
   return (
@@ -29,8 +31,8 @@ export default function TeacherTabsLayout() {
               backgroundColor: ZEEPREP_THEME.colors.surface,
               borderTopColor: ZEEPREP_THEME.colors.border,
               borderTopWidth: 1,
-              height: isLandscape ? 52 : (Platform.OS === "ios" ? 88 : 68),
-              paddingBottom: isLandscape ? 4 : (Platform.OS === "ios" ? 28 : 10),
+              height: isLandscape ? 52 : 60 + insets.bottom,
+              paddingBottom: isLandscape ? 4 : 8 + insets.bottom,
               paddingTop: isLandscape ? 4 : 8,
             },
         tabBarLabelStyle: {
@@ -62,7 +64,7 @@ export default function TeacherTabsLayout() {
       <Tabs.Screen
         name="question-bank"
         options={{
-          title: "Question Bank",
+          title: "Questions",
           tabBarIcon: ({ color, size }) => <HelpCircle color={color} size={size || 20} />,
         }}
       />

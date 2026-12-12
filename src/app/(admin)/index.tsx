@@ -33,6 +33,7 @@ export default function AdminDashboardScreen() {
   const metricWidth = Math.floor((width - hPadding - 10) / (isLarge ? 4 : 2));
 
   const [metrics, setMetrics] = useState({
+    available: false,
     totalUsers: 0,
     studentCount: 0,
     teacherCount: 0,
@@ -213,19 +214,17 @@ export default function AdminDashboardScreen() {
 
             <AdminStatTile
               icon={<Activity color={C.green600} size={18} />}
-              value="HEALTHY"
+              value={metrics.available ? "HEALTHY" : "—"}
               label="STATUS"
               iconBgColor={C.green50}
-              accessibilityLabel="Platform Status Healthy"
               isSmallText={true}
             />
 
             <AdminStatTile
               icon={<ShieldCheck color={C.sky600} size={18} />}
-              value="92%"
-              label="PASS RATIO"
+              value={metrics.available ? metrics.totalReports.toLocaleString() : "—"}
+              label="REPORTS"
               iconBgColor="#F0F9FF"
-              accessibilityLabel="92 Percent Pass Ratio"
             />
           </View>
         </View>
@@ -289,8 +288,8 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     marginTop: 16,
     borderWidth: 1,
-    borderColor: "#BFDBFE",
-    shadowColor: C.blue600,
+    borderColor: C.indigo200,
+    shadowColor: C.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 4,
@@ -299,7 +298,7 @@ const styles = StyleSheet.create({
   headingAccentBar: {
     width: 4,
     height: 16,
-    backgroundColor: C.blue600,
+    backgroundColor: C.primary,
     borderRadius: 2,
     marginRight: 10,
   },

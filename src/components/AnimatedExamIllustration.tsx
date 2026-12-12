@@ -23,7 +23,7 @@ interface AnimatedExamIllustrationProps {
 }
 
 export function AnimatedExamIllustration({ isFormActive = false, compact = false }: AnimatedExamIllustrationProps) {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   const bob = useRef(new Animated.Value(0)).current;
 
@@ -43,7 +43,7 @@ export function AnimatedExamIllustration({ isFormActive = false, compact = false
   }, [isFormActive, reduceMotion, bob]);
 
   // Phones get a short illustration so the whole login form fits on one screen.
-  const maxIllustrationHeight = compact ? 96 : width < 360 ? 130 : width > 860 ? 760 : width > 600 ? 450 : 170;
+  const maxIllustrationHeight = compact ? 96 : width < 360 ? 130 : width > 860 ? 760 : width > 600 ? 450 : height < 1000 ? 96 : 170; // phones under 1000dp tall need the room for the form
 
   // On Web, we can render pure SVG with CSS animation classes for butter-smooth 60fps movement
   if (Platform.OS === "web") {

@@ -226,7 +226,7 @@ export default function LoginScreen() {
   };
 
   const renderFormCard = () => (
-    <View style={[styles.card, isSmallScreen && { padding: 14, borderRadius: 16 }]}>
+    <View style={[styles.card, width < 600 && { padding: 18 }, isSmallScreen && { padding: 14, borderRadius: 16 }]}>
       {/* 1. Role Selection Tabs (Pill Grid) */}
       <View style={styles.roleTabGrid}>
         <TouchableOpacity
@@ -593,7 +593,7 @@ export default function LoginScreen() {
           {
             paddingHorizontal: isSmallScreen ? 10 : 16,
             paddingVertical: 16,
-            paddingBottom: isKeyboardVisible ? (Platform.OS === "android" ? 180 : 120) : 32,
+            paddingBottom: isKeyboardVisible ? (Platform.OS === "android" ? 180 : 120) : 16,
             alignItems: "center",
           },
         ]}
@@ -602,7 +602,7 @@ export default function LoginScreen() {
       >
         <View style={{ width: "100%", maxWidth: 440 }}>
           {/* Top Brand Logo Header */}
-          <View style={[styles.header, isKeyboardVisible && { marginBottom: 12 }]}>
+          <View style={[styles.header, { marginBottom: isKeyboardVisible ? 12 : 8 }]}>
             <View style={styles.brandTitleRow}>
               <ZeePrepLogoSvg size={38} />
               <View style={styles.brandTextGroup}>
@@ -618,7 +618,7 @@ export default function LoginScreen() {
             </Text>
 
             {/* Stays visible (compact) while typing so the character's reaction can be seen. */}
-            <View style={{ width: "100%", alignItems: "center", justifyContent: "center", alignSelf: "center", marginVertical: 4 }}>
+            <View style={{ width: "100%", alignItems: "center", justifyContent: "center", alignSelf: "center", marginVertical: 0 }}>
               <AnimatedExamIllustration isFormActive={isFormActive} compact={isKeyboardVisible} />
             </View>
           </View>
@@ -631,9 +631,6 @@ export default function LoginScreen() {
         <View style={styles.footer}>
           <Text style={styles.footerText}>
             © {new Date().getFullYear()} ZeePrep. All rights reserved.
-          </Text>
-          <Text style={styles.footerSubtext}>
-            Connected Backend: zeeprep01 (Shared Production)
           </Text>
         </View>
       </ScrollView>
@@ -1045,7 +1042,7 @@ const styles = StyleSheet.create({
 
   // Mobile Footer
   footer: {
-    marginTop: 20,
+    marginTop: 8,
     alignItems: "center",
     gap: 4,
   },

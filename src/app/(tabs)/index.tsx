@@ -334,7 +334,7 @@ export default function StudentHomeScreen() {
 
                     <View style={{ flex: 1, paddingRight: 8 }}>
                       <Text style={styles.levelRowTitle} numberOfLines={1}>
-                        Level {lvl.levelNumber}: {lvl.levelTitle.split("—")[1]?.trim() || lvl.levelTitle}
+                        Level {lvl.levelNumber}: {(lvl.levelTitle.split("—")[1]?.trim() || lvl.levelTitle).replace(/^Level\s*\d+\s*:\s*/i, "")}
                       </Text>
                       <Text style={styles.levelRowMeta}>
                         {lvl.questionCount} Questions • {lvl.durationMinutes} Mins (1 Hr)

@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   Modal,
 } from "react-native";
+import { toDate } from "../../utils/to-date";
 import { useRouter } from "expo-router";
 import * as DocumentPicker from "expo-document-picker";
 import { useAuthStore } from "../../stores/auth-store";
@@ -38,6 +39,7 @@ const SUPERADMIN_AVATAR_PRESETS = [
   "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=200&auto=format&fit=crop&q=80",
   "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=200&auto=format&fit=crop&q=80",
 ];
+
 
 export default function SuperAdminProfileScreen() {
   const router = useRouter();
@@ -197,13 +199,15 @@ export default function SuperAdminProfileScreen() {
             <View style={{ flex: 1 }}>
               <Text style={styles.securityLabel}>Connected Public IP Address</Text>
               <Text style={styles.securityValue}>
-                {user?.lastLoginIp || "Verified Secure Host"}
+                {user?.lastLoginIp || "Not recorded"}
               </Text>
             </View>
-            <View style={styles.verifiedChip}>
-              <CheckCircle2 size={12} color={C.emerald600} />
-              <Text style={styles.verifiedText}>AUDITED</Text>
-            </View>
+            {!!user?.lastLoginIp && (
+              <View style={styles.verifiedChip}>
+                <CheckCircle2 size={12} color={C.emerald600} />
+                <Text style={styles.verifiedText}>AUDITED</Text>
+              </View>
+            )}
           </View>
 
           <View style={styles.divider} />
@@ -215,8 +219,8 @@ export default function SuperAdminProfileScreen() {
             <View style={{ flex: 1 }}>
               <Text style={styles.securityLabel}>Last Authenticated Session</Text>
               <Text style={styles.securityValue}>
-                {user?.lastLoginAt
-                  ? new Date(user.lastLoginAt).toLocaleString("en-GB", {
+                {user?.lastLoginAt && !Number.isNaN(toDate(user.lastLoginAt).getTime())
+                  ? toDate(user.lastLoginAt).toLocaleString("en-GB", {
                       day: "numeric",
                       month: "short",
                       year: "numeric",

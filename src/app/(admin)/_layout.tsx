@@ -2,10 +2,12 @@ import React from "react";
 import { Tabs } from "expo-router";
 import { ShieldCheck, Users, FileBarChart, User } from "lucide-react-native";
 import { Platform, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ZEEPREP_THEME } from "../../constants/theme";
 
 export default function AdminTabsLayout() {
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const isDesktopWeb = Platform.OS === "web" && width >= 860;
 
   return (
@@ -20,8 +22,8 @@ export default function AdminTabsLayout() {
               backgroundColor: ZEEPREP_THEME.colors.surface,
               borderTopColor: ZEEPREP_THEME.colors.border,
               borderTopWidth: 1,
-              height: Platform.OS === "ios" ? 88 : 70,
-              paddingBottom: Platform.OS === "ios" ? 28 : 12,
+              height: 60 + insets.bottom,
+              paddingBottom: 8 + insets.bottom,
               paddingTop: 8,
             },
         tabBarLabelStyle: {
