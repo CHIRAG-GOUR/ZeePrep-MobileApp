@@ -276,6 +276,15 @@ service cloud.firestore {
       allow delete: if isStaff() || (signedIn() && isRecipient(resource.data));
     }
 
+    // Push device tokens (src/services/push.ts). Only Cloud Functions read them.
+    match /pushTokens/{uid} {
+      allow create, update: if signedIn() && uid == myUid()
+        && request.resource.data.keys().hasOnly(['token', 'platform', 'updatedAt'])
+        && request.resource.data.token is string && request.resource.data.token.size() <= 4096;
+      allow delete: if signedIn() && uid == myUid();
+      allow read: if false;
+    }
+
     // App crash reports (src/services/crash-report.ts): write-once, own uid, bounded size.
     match /crashReports/{id} {
       allow create: if signedIn()

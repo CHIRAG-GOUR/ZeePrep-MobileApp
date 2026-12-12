@@ -7,6 +7,7 @@ import {
 import { auth } from "../lib/firebase";
 import { getUserByLoginId, getUserProfile, recordUserLoginAudit, purgeLegacyReportDiskCache } from "./firestore";
 import { useAuthStore } from "../stores/auth-store";
+import { registerForPush, unregisterPush } from "./push";
 import type { User } from "../types";
 
 export interface LoginResult {
@@ -145,6 +146,7 @@ export async function loginWithIdentifier(
 }
 
 export async function logoutUser(): Promise<void> {
+  await unregisterPush(auth.currentUser?.uid);
   try {
     await firebaseSignOut(auth);
   } catch (e) {
@@ -178,6 +180,7 @@ export function initAuthListener() {
         return;
       }
       useAuthStore.getState().setUser(profile);
+      registerForPush(firebaseUser.uid);
     } catch (err) {
       // Offline: keep the cached profile; Firebase still holds a valid session.
       console.warn("ZeePrep: Failed to refresh profile from listener:", err);

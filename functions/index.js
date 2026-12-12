@@ -441,3 +441,27 @@ exports.resolveLoginId = functions.region(REGION).https.onCall(async (data, cont
   }
   return resolveLoginIdentifier(data);
 });
+
+// ═══════════════════════════════════════════════════════════════════════
+// Push notifications (FCM). Tokens: pushTokens/{uid}, written by the app.
+// ═══════════════════════════════════════════════════════════════════════
+const push = require("./lib/push");
+
+exports.pushOnReportCreated = functions
+  .region(REGION)
+  .firestore.document("reports/{reportId}")
+  .onCreate((snap, ctx) => push.notifyReportReady(ctx.params.reportId, snap.data()));
+
+exports.pushOnExamPublished = functions
+  .region(REGION)
+  .firestore.document("exams/{examId}")
+  .onWrite((change, ctx) => {
+    const before = change.before.exists ? change.before.data() : null;
+    const after = change.after.exists ? change.after.data() : null;
+    return push.becameLive(before, after) ? push.notifyExamPublished(ctx.params.examId, after) : null;
+  });
+
+exports.pushTokenWritten = functions
+  .region(REGION)
+  .firestore.document("pushTokens/{uid}")
+  .onWrite((change, ctx) => (change.after.exists ? push.dedupeToken(ctx.params.uid, change.after.get("token")) : null));

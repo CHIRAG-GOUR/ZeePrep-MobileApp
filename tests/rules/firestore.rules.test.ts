@@ -280,3 +280,14 @@ describe("crash reports", () => {
     await assertFails(deleteDoc(doc(as(ADMIN), "crashReports", "c1")));
   });
 });
+
+describe("push tokens", () => {
+  it("lets users set and clear only their own token, and nobody read tokens", async () => {
+    await assertSucceeds(setDoc(doc(as(STUDENT), "pushTokens", STUDENT), { token: "abc", platform: "android", updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(as(STUDENT), "pushTokens", OTHER_STUDENT), { token: "abc", platform: "android" }));
+    await assertFails(setDoc(doc(as(STUDENT), "pushTokens", STUDENT), { token: "abc", role: "admin" }));
+    await assertFails(getDoc(doc(as(STUDENT), "pushTokens", STUDENT)));
+    await assertFails(getDoc(doc(as(ADMIN), "pushTokens", STUDENT)));
+    await assertSucceeds(deleteDoc(doc(as(STUDENT), "pushTokens", STUDENT)));
+  });
+});
