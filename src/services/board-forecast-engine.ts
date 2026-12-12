@@ -738,7 +738,7 @@ export async function generateBoardForecast(
 
   let raw: string | null = null;
   try {
-    raw = await callGeminiAPI(buildForecastPrompt(profile), "boardForecast");
+    raw = await callGeminiAPI(buildForecastPrompt(profile), "boardForecast", true);
   } catch {
     raw = null;
   }

@@ -57,14 +57,14 @@ const AI_FUNCTION_URL = `https://us-central1-${process.env.EXPO_PUBLIC_FIREBASE_
  * authenticated with the user's Firebase ID token and rate-limited per user on the server.
  * Returns null when AI is unavailable so callers can show their non-AI fallback.
  */
-export async function callGeminiAPI(prompt: string, taskType: string = "general"): Promise<string | null> {
+export async function callGeminiAPI(prompt: string, taskType: string = "general", json = false): Promise<string | null> {
   try {
     const token = await auth.currentUser?.getIdToken();
     if (!token) return null;
     const cloudRes = await fetch(AI_FUNCTION_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ prompt, taskType }),
+      body: JSON.stringify({ prompt, taskType, json }),
     });
     if (cloudRes.ok) {
       const cloudData = await cloudRes.json();
@@ -267,7 +267,7 @@ Example Output:
   }
 ]`;
 
-  const geminiText = await callGeminiAPI(prompt);
+  const geminiText = await callGeminiAPI(prompt, "questionGeneration", true);
   if (geminiText) {
     const parsed = parseGeminiJson<AIGeneratedQuestionSuggestion[]>(geminiText);
     if (parsed && Array.isArray(parsed) && parsed.length > 0) {
@@ -390,7 +390,7 @@ Return ONLY JSON with keys:
 "formulaStruggledWith": string,
 "chapter": string`;
 
-  const responseText = await callGeminiAPI(prompt);
+  const responseText = await callGeminiAPI(prompt, "wrongAnswerAnalysis", true);
   if (responseText) {
     const parsed = parseGeminiJson<WrongAnswerAnalysisResult>(responseText);
     if (parsed && parsed.misconception && parsed.detailedExplanation) {

@@ -2,6 +2,7 @@ import { writeBatch, collection, doc, Timestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { COLLECTIONS } from "@/lib/firestore";
 import type { Question } from "@/types";
+import { callGemini } from "@/lib/gemini";
 
 export interface AIQuestionGenParams {
   board?: string;
@@ -113,27 +114,18 @@ export async function generateAIQuestions(params: AIQuestionGenParams): Promise<
     `[AIQuestionGen] Generating ${count} questions for ${board} Class ${grade} ${subjectId} - Topics: "${primaryTopic}" (Level ${numericDifficulty})`
   );
 
-  // 1. Try calling AI Engine API route first for dynamic generation
+  // 1. Gemini (via the apiGenerateGemini Cloud Function, strict JSON mode)
   try {
-    const res = await fetch("/api/ai/analyze", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "generate_questions",
-        board,
-        grade,
-        stream,
-        subject: subjectId,
-        topic: primaryTopic,
-        count,
-        level: numericDifficulty,
-        bloomsLevel,
-      }),
-    }).catch(() => null);
-
-    if (res && res.ok) {
-      const data = await res.json();
-      const rawQs = data?.questions || data?.data?.questions;
+    const text = await callGemini(
+      `You are an expert ${board} question setter. Write ${count} original multiple-choice questions for Class ${grade} ${stream} ${subjectId} on: ${primaryTopic}.
+Difficulty level ${numericDifficulty} of 3 (1 = recall, 2 = application, 3 = multi-step / HOTS). Bloom's level: ${bloomsLevel}.
+Each question has exactly 4 options and one correct answer. Use LaTeX between $ signs for maths.
+Return JSON: {"questions":[{"questionText":"","options":["","","",""],"answerIndex":0,"explanation":"","conceptsCovered":[""],"commonMistakes":[""]}]}`,
+      { taskType: "question_generation", json: true }
+    );
+    if (text) {
+      const data = JSON.parse(text);
+      const rawQs = data?.questions || (Array.isArray(data) ? data : null);
       if (rawQs && Array.isArray(rawQs) && rawQs.length > 0) {
         return rawQs.map((q: any, i: number) => {
           const qId = `q_ai_${Date.now()}_${i + 1}`;

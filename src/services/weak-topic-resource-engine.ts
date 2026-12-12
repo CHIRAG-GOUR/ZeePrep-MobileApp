@@ -866,7 +866,7 @@ Return ONLY a JSON array matching this exact schema:
 ]`;
 
   try {
-    const aiResponseText = await callGeminiAPI(prompt, "weakTopicRemediation");
+    const aiResponseText = await callGeminiAPI(prompt, "weakTopicRemediation", true);
 
     if (aiResponseText) {
       const cleanJson = aiResponseText

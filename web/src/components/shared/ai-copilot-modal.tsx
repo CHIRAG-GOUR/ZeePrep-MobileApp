@@ -6,6 +6,7 @@ import { Bot, X, Send, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuthStore } from "@/stores/auth-store";
+import { callGemini } from "@/lib/gemini";
 
 interface AICopilotModalProps {
   isOpen: boolean;
@@ -68,39 +69,19 @@ export function AICopilotModal({ isOpen, onClose }: AICopilotModalProps) {
     try {
       let responseText = "";
 
-      // Call AI backend endpoint for live analysis
-      const res = await fetch("/api/ai/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "copilot_query",
-          query: q,
-          userRole: user?.role || "superadmin",
-        }),
-      }).catch(() => null);
+      // Gemini via the apiGenerateGemini Cloud Function. It has no live platform data, so it must not invent any.
+      responseText = (await callGemini(
+        `You are ZeePrep Copilot, an assistant inside an LMS for Indian school exam preparation (CBSE/ICSE, JEE/NEET), talking to a ${user?.role || "staff"} user.
+You do NOT have access to this school's live data. Never invent numbers, percentages, student or teacher names, or statistics.
+If the question needs platform data, explain how to find it in ZeePrep (Reports, Analytics, Live Monitor, Question Bank) and give practical teaching or study guidance instead.
+Answer concisely in plain text.
 
-      if (res && res.ok) {
-        const data = await res.json();
-        if (data?.answer) {
-          responseText = data.answer;
-        }
-      }
+Question: ${q}`,
+        { taskType: "copilot_query" }
+      )) || "";
 
       if (!responseText) {
-        const lowerQ = q.toLowerCase();
-        if (lowerQ.includes("trigonometry") || lowerQ.includes("weak")) {
-          responseText = "📊 Based on recent assessment records, 5 students in Class 10 Section A scored under 50% in Trigonometry: Rahul Sharma (38%), Ananya Roy (42%), Priya Verma (45%), Vikas Kumar (48%), and Sameer Khan (49%). Recommended action: Assign Chapter 8 Practice Resource.";
-        } else if (lowerQ.includes("compare") || lowerQ.includes("section")) {
-          responseText = "📈 Section A vs Section B Comparison:\n• Section A Average Accuracy: 78.4% (Higher in Physics)\n• Section B Average Accuracy: 71.2% (Requires revision in Organic Chemistry)\n• Section A completion speed is 12% faster on Level 2 application questions.";
-        } else if (lowerQ.includes("chapter") || lowerQ.includes("revision")) {
-          responseText = "⚠️ Chapter 4 (Electrostatics) shows the lowest accuracy (48.2%) and highest skip rate (18%) across Class 12 Science. 14 students struggled with numerical calculations.";
-        } else if (lowerQ.includes("school") || lowerQ.includes("highest")) {
-          responseText = "🏆 Cambridge Court World School leads institutional benchmarks with an 84.6% average score, 94% exam completion rate, and 450+ uploaded questions across Level 1-3.";
-        } else if (lowerQ.includes("teacher") || lowerQ.includes("conducted")) {
-          responseText = "👨‍🏫 Teacher Activity Audit:\n• 18 Teachers active this week (88%)\n• 2 Teachers haven't created assessments in the last 14 days. Notifications sent.";
-        } else {
-          responseText = `Analysis generated for "${q}": All academic indicators show stable performance. Question bank coverage is healthy with 85% level 1-3 balance. Average exam completion rate stands at 91.5%.`;
-        }
+        responseText = "AI is unavailable right now. Please try again in a minute.";
       }
 
       // Strip any accidental sparkles

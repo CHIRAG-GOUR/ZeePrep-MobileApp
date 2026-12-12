@@ -384,7 +384,7 @@ export async function generateReportPointers(report: Report, allReports: Report[
 
   let raw: string | null = null;
   try {
-    raw = await callGeminiAPI(buildPointerPrompt(evidence, report), "reportPointers");
+    raw = await callGeminiAPI(buildPointerPrompt(evidence, report), "reportPointers", true);
   } catch {
     raw = null;
   }

@@ -249,6 +249,8 @@ exports.apiGenerateGemini = functions
     }
     const prompt = body && body.prompt;
     const taskType = body && body.taskType;
+    // json: true -> Gemini returns strict JSON (LaTeX backslashes escaped), so callers can JSON.parse it.
+    const wantJson = !!(body && body.json === true);
     if (!prompt || typeof prompt !== "string") {
       return res.status(400).json({ error: "Missing required 'prompt' parameter string" });
     }
@@ -266,7 +268,10 @@ exports.apiGenerateGemini = functions
           {
             method: "POST",
             headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              ...(wantJson ? { generationConfig: { responseMimeType: "application/json" } } : {}),
+            }),
           }
         );
         if (response.ok) {

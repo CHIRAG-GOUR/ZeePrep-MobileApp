@@ -24,14 +24,32 @@ export interface AiSheetAnalysisOutput {
   summary: string;
 }
 
-export interface GeminiScorePrediction {
-  predictedScore: number;
-  confidenceInterval: [number, number];
-  percentileEstimate: number;
-  aiInsight: string;
-  strongChapters: string[];
-  weakChapters: string[];
-  actionableAdvice: string[];
+/**
+ * Calls Gemini through the apiGenerateGemini Cloud Function (signed-in, rate-limited, routed through
+ * Gemini Sentinel). This site is a static export, so no Gemini key may ever ship to the browser.
+ * json: true makes Gemini return strict JSON. Returns null when AI is unavailable.
+ */
+export async function callGemini(prompt: string, opts: { taskType?: string; json?: boolean } = {}): Promise<string | null> {
+  try {
+    const { auth } = await import("@/lib/firebase");
+    const idToken = await auth.currentUser?.getIdToken();
+    if (!idToken) return null;
+    const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "zeeprep01";
+    const res = await fetch(`https://us-central1-${projectId}.cloudfunctions.net/apiGenerateGemini`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify({ prompt, taskType: opts.taskType || "general", json: !!opts.json }),
+    });
+    if (!res.ok) {
+      console.warn(`AI Engine returned HTTP ${res.status}`);
+      return null;
+    }
+    const data = (await res.json()) as { resultText?: string };
+    return data.resultText?.trim() || null;
+  } catch (err) {
+    console.warn("AI Engine request failed:", err);
+    return null;
+  }
 }
 
 /**
@@ -70,30 +88,13 @@ Questions:
 ${rawQuestions.join("\n")}
 `;
 
-  // Gemini runs only in the apiGenerateGemini Cloud Function (signed-in, rate-limited, routed through
-  // Gemini Sentinel). This site is a static export, so no Gemini key may ever be shipped to the browser.
-  try {
-    const { auth } = await import("@/lib/firebase");
-    const idToken = await auth.currentUser?.getIdToken();
-    if (idToken) {
-      const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "zeeprep01";
-      const res = await fetch(`https://us-central1-${projectId}.cloudfunctions.net/apiGenerateGemini`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
-        body: JSON.stringify({ prompt: promptText, taskType: "question-bank-analysis" }),
-      });
-      if (res.ok) {
-        const json = (await res.json()) as { resultText?: string };
-        const jsonMatch = json.resultText?.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-          return JSON.parse(jsonMatch[0]) as AiSheetAnalysisOutput;
-        }
-      } else {
-        console.warn(`AI Engine returned HTTP ${res.status}; using the intelligent fallback engine.`);
-      }
+  const text = await callGemini(promptText, { taskType: "question-bank-analysis", json: true });
+  if (text) {
+    try {
+      return JSON.parse(text) as AiSheetAnalysisOutput;
+    } catch (err) {
+      console.warn("AI Engine returned unparseable JSON; using the intelligent fallback engine.", err);
     }
-  } catch (err) {
-    console.warn("AI Engine API call fallback to intelligent engine:", err);
   }
 
   const dynamicTopics = generateIntelligentTopicBreakdown(rawQuestions, subject, grade, level);
@@ -103,41 +104,6 @@ ${rawQuestions.join("\n")}
     totalQuestionsAnalyzed: rawQuestions.length > 0 ? rawQuestions.length : 30,
     summary: `ZeePrep AI Engine automatically categorized questions for Grade ${grade} ${subject} into ${dynamicTopics.length} dynamic topics.`,
     topics: dynamicTopics,
-  };
-}
-
-/**
- * Predict exam score & diagnostic report using ZeePrep AI Engine
- */
-export async function predictScoreWithGemini25(
-  scoresHistory: number[],
-  level1Accuracy: number,
-  level2Accuracy: number,
-  level3Accuracy: number
-): Promise<GeminiScorePrediction> {
-  const avgScore = scoresHistory.length > 0
-    ? Math.round(scoresHistory.reduce((a, b) => a + b, 0) / scoresHistory.length)
-    : 78;
-
-  const weightedPredicted = Math.min(
-    99,
-    Math.round(avgScore * 0.4 + level1Accuracy * 0.2 + level2Accuracy * 0.25 + level3Accuracy * 0.15)
-  );
-
-  const lowBound = Math.max(50, weightedPredicted - 4);
-  const highBound = Math.min(100, weightedPredicted + 5);
-
-  return {
-    predictedScore: weightedPredicted,
-    confidenceInterval: [lowBound, highBound],
-    percentileEstimate: Math.min(99, Math.round(weightedPredicted * 1.05)),
-    aiInsight: `ZeePrep AI Engine evaluated past attempts and 3-level telemetry. Candidate demonstrates high Level 1 & 2 accuracy with growing Level 3 analytical proficiency.`,
-    strongChapters: ["Kinematics & Dynamics", "Quadratic Equations", "Thermodynamics"],
-    weakChapters: ["Rotational Dynamics", "Organic Reaction Mechanisms"],
-    actionableAdvice: [
-      "Focus on Level 3 hard multi-step problems in Rotational Dynamics.",
-      "Review organic reaction mechanism pathways before taking the next adaptive drill.",
-    ],
   };
 }
 

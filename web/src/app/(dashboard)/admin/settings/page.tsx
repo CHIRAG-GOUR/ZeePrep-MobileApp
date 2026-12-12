@@ -37,20 +37,22 @@ export default function AdminSettingsPage() {
     setIsSendingTest(true);
     setTestSuccess(false);
     try {
-      const res = await fetch("/api/email/welcome", {
+      // Real send through the admin-only sendEmail Cloud Function (SMTP).
+      const { auth } = await import("@/lib/firebase");
+      const idToken = await auth.currentUser?.getIdToken();
+      const res = await fetch("https://us-central1-zeeprep01.cloudfunctions.net/sendEmail", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
         body: JSON.stringify({
-          type: "admin_invitation",
-          name: "Test Administrator",
-          email: testEmail,
-          password: "TestPassword123",
-          role: "superadmin",
+          to: testEmail,
+          subject: "ZeePrep test email",
+          text: "This is a test email from ZeePrep admin settings. If you received it, email delivery is working.",
         }),
       });
-      if (res.ok) setTestSuccess(true);
+      if (!res.ok) throw new Error(`sendEmail returned ${res.status}`);
+      setTestSuccess(true);
     } catch {
-      alert("Failed to dispatch test email.");
+      alert("Failed to send the test email.");
     } finally {
       setIsSendingTest(false);
     }
