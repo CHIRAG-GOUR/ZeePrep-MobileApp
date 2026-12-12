@@ -584,8 +584,9 @@ export default function LoginScreen() {
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
+      // Android already resizes the window for the keyboard (adjustResize); resizing here too
+      // made the two fight and the screen flicker when a field got focus.
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <ScrollView
         contentContainerStyle={[
@@ -593,7 +594,7 @@ export default function LoginScreen() {
           {
             paddingHorizontal: isSmallScreen ? 10 : 16,
             paddingVertical: 16,
-            paddingBottom: isKeyboardVisible ? (Platform.OS === "android" ? 180 : 120) : 16,
+            paddingBottom: isKeyboardVisible ? (Platform.OS === "android" ? 24 : 120) : 16,
             alignItems: "center",
           },
         ]}

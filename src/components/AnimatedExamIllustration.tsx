@@ -27,14 +27,16 @@ export function AnimatedExamIllustration({ isFormActive = false, compact = false
   const reduceMotion = useReducedMotion();
   const bob = useRef(new Animated.Value(0)).current;
 
-  // Native character: gentle idle bob; quick excited bounce while a form field is active.
+  // Native character: gentle bob, a little higher while a form field is active. Always at the
+  // idle pace: an SVG transform can't use the native driver, and the fast 320 ms bounce
+  // redrawing the SVG from JS while the keyboard opened made the login screen flicker.
   useEffect(() => {
     if (Platform.OS === "web" || reduceMotion) {
       bob.setValue(0);
       return;
     }
     const lift = -(isFormActive ? M.distance.bobActive : M.distance.bobIdle);
-    const duration = isFormActive ? M.duration.activeLoop : M.duration.idleLoop;
+    const duration = M.duration.idleLoop;
     const step = (toValue: number) =>
       Animated.timing(bob, { toValue, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: false });
     const loop = Animated.loop(Animated.sequence([step(lift), step(0)]));
