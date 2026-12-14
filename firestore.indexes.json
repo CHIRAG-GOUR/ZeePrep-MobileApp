@@ -48,6 +48,14 @@
         { "fieldPath": "grade", "order": "ASCENDING" },
         { "fieldPath": "avgPercentage", "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "leaderboard",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "grade", "order": "ASCENDING" },
+        { "fieldPath": "bestPercentage", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": [

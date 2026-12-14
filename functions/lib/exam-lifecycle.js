@@ -101,12 +101,28 @@ function sanitizeIdList(raw, allowedIds) {
   return [...new Set(raw.filter((id) => typeof id === "string" && allowed.has(id)))];
 }
 
-async function loadExamQuestions(exam) {
+// When a whole class starts an exam at once, each server instance reads its questions once
+// instead of once per student. Keyed by the exam's last edit time, so an edited exam is never stale.
+const QUESTION_CACHE_TTL_MS = 5 * 60 * 1000;
+const questionCache = new Map(); // key -> { at, questions }
+
+async function loadExamQuestions(exam, cacheKey) {
   if (Array.isArray(exam.questions) && exam.questions.length > 0) {
     return exam.questions.filter((q) => q && q.id).map((q) => ({ ...q }));
   }
   const ids = Array.isArray(exam.questionIds) ? exam.questionIds.filter((id) => typeof id === "string" && id) : [];
   if (ids.length === 0) return [];
+  const hit = cacheKey && questionCache.get(cacheKey);
+  if (hit && Date.now() - hit.at < QUESTION_CACHE_TTL_MS) return hit.questions.map((q) => ({ ...q }));
+  const questions = await readQuestions(ids);
+  if (cacheKey) {
+    if (questionCache.size >= 50) questionCache.delete(questionCache.keys().next().value); // oldest first
+    questionCache.set(cacheKey, { at: Date.now(), questions });
+  }
+  return questions.map((q) => ({ ...q }));
+}
+
+async function readQuestions(ids) {
   const refs = ids.map((id) => db().collection("questions").doc(id));
   const questions = [];
   for (let i = 0; i < refs.length; i += 300) {
@@ -239,7 +255,8 @@ async function startExamAttempt(data, caller, nowMs = Date.now()) {
   }
 
   const legacy = counterSnap.exists ? null : await countLegacyAttempts(caller.uid, examId);
-  const questions = await loadExamQuestions(exam);
+  const updated = examSnap.updateTime ? examSnap.updateTime.toMillis() : 0;
+  const questions = await loadExamQuestions(exam, `${examId}@${updated}`);
   if (questions.length === 0) {
     throw new HttpsError("failed-precondition", "This exam has no questions yet.");
   }

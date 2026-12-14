@@ -61,8 +61,9 @@ async function notifyReportReady(reportId, report) {
 }
 
 async function notifyExamPublished(examId, exam) {
-  // shortcut: scans all students; switch to indexed grade queries past a few thousand students.
-  const students = await db().collection("users").where("role", "==", "student").get();
+  // shortcut: one scan per published exam; move to per-grade queries past ~100k students.
+  const students = await db().collection("users").where("role", "==", "student")
+    .select("grade", "section", "stream", "status").get();
   const uids = students.docs
     .filter((d) => { const s = d.data(); return (!s.status || s.status === "active") && examVisibleTo(exam, s); })
     .map((d) => d.id);

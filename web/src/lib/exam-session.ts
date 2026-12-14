@@ -58,6 +58,32 @@ function toSessionError(err: unknown): ExamSessionError {
   return new ExamSessionError(friendly[code] || e?.message || "Unexpected error", code);
 }
 
+const RETRYABLE = ["unavailable", "deadline-exceeded", "internal", "unknown", "resource-exhausted"];
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Retries busy/network failures with exponential backoff and full jitter, so thousands of
+ * students hitting a busy server at the same second don't all retry in lockstep.
+ * Only for calls the server treats as idempotent (start resumes, submit returns the same report).
+ */
+async function withRetry<T>(fn: () => Promise<T>, tries = 4): Promise<T> {
+  let lastErr: unknown;
+  for (let i = 0; i < tries; i++) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastErr = err;
+      const code = String((err as { code?: string })?.code || "").replace(/^functions\//, "");
+      if (!RETRYABLE.includes(code) || i === tries - 1) break;
+      await sleep(Math.random() * 1000 * 2 ** (i + 1)); // up to 2s, 4s, 8s
+    }
+  }
+  throw lastErr;
+}
+
+/** Timer-end submissions are spread over this window (well inside the server's 2-minute grace). */
+const AUTO_SUBMIT_SPREAD_MS = 20000;
+
 export async function startExamSession(examId: string): Promise<ExamSessionState> {
   const call = httpsCallable<{ examId: string }, Omit<ExamSessionState, "clockOffsetMs"> & { serverNow: string }>(
     functions,
@@ -66,7 +92,7 @@ export async function startExamSession(examId: string): Promise<ExamSessionState
   );
   const before = Date.now();
   try {
-    const { data } = await call({ examId });
+    const { data } = await withRetry(() => call({ examId }));
     const after = Date.now();
     const serverNow = Date.parse(data.serverNow);
     const clockOffsetMs = Number.isFinite(serverNow) ? serverNow - Math.round((before + after) / 2) : 0;
@@ -103,23 +129,19 @@ export interface SubmitResult {
 export async function submitExamSession(
   attemptId: string,
   progress: ExamProgress,
-  options: { disqualified?: boolean; disqualificationReason?: string } = {}
+  options: { disqualified?: boolean; disqualificationReason?: string } = {},
+  autoSubmit = false
 ): Promise<SubmitResult> {
   const call = httpsCallable<Record<string, unknown>, SubmitResult>(functions, "submitExamAttempt", { timeout: 60000 });
-  let lastErr: unknown;
-  // Safe to retry: the server returns the existing report for a repeated submission.
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const { data } = await call({ attemptId, ...progress, ...options });
-      return data;
-    } catch (err) {
-      lastErr = err;
-      const code = String((err as { code?: string })?.code || "").replace(/^functions\//, "");
-      if (!["unavailable", "deadline-exceeded", "internal", "unknown"].includes(code)) break;
-      await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
-    }
+  // A whole class hits zero at the same second: spread those submissions out.
+  if (autoSubmit) await sleep(Math.random() * AUTO_SUBMIT_SPREAD_MS);
+  try {
+    // Safe to retry: the server returns the existing report for a repeated submission.
+    const { data } = await withRetry(() => call({ attemptId, ...progress, ...options }), 5);
+    return data;
+  } catch (err) {
+    throw toSessionError(err);
   }
-  throw toSessionError(lastErr);
 }
 
 /** Login ID -> sign-in email, resolved on the server (user profiles are not public). */

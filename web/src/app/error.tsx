@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { logError } from "@/lib/errors";
+import { reportCrash } from "@/lib/crash-report";
 
 export default function GlobalError({
   error,
@@ -12,6 +13,7 @@ export default function GlobalError({
 }) {
   useEffect(() => {
     logError(error, "GlobalError");
+    reportCrash(error, true);
   }, [error]);
 
   return (

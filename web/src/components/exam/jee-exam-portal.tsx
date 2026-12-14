@@ -281,11 +281,20 @@ export function JEEExamPortalPage() {
   // Server autosave every 5 seconds (rules allow it only before the deadline).
   const progressRef = useRef(buildProgress);
   progressRef.current = buildProgress;
+  // Only writes when something changed (plus a 30 s heartbeat): 10k students idling on a
+  // question would otherwise cost ~2,000 writes a second for nothing.
+  const lastSavedJsonRef = useRef("");
+  const lastSavedAtRef = useRef(0);
   useEffect(() => {
     if (!hasStartedExam || isSubmitting || !attemptId) return;
     const autoSaveInterval = setInterval(async () => {
+      const progress = progressRef.current();
+      const json = JSON.stringify({ a: progress.answers, m: progress.markedForReview, r: progress.revisitedQuestions });
+      if (json === lastSavedJsonRef.current && Date.now() - lastSavedAtRef.current < 30000) return;
       try {
-        await autosaveExamSession(attemptId, progressRef.current());
+        await autosaveExamSession(attemptId, progress);
+        lastSavedJsonRef.current = json;
+        lastSavedAtRef.current = Date.now();
         setSaveStatus("saved");
       } catch (err) {
         console.warn("[ExamPortal] Autosave failed; answers kept on this device", err);
@@ -296,7 +305,7 @@ export function JEEExamPortalPage() {
   }, [hasStartedExam, isSubmitting, attemptId]);
 
   const submittingRef = useRef(false);
-  const handleFinalSubmit = useCallback(async (isCheatingFlag: boolean = false) => {
+  const handleFinalSubmit = useCallback(async (isCheatingFlag: boolean = false, autoSubmit: boolean = false) => {
     if (submittingRef.current || !attemptId) return;
     submittingRef.current = true;
     setIsSubmitting(true);
@@ -304,7 +313,7 @@ export function JEEExamPortalPage() {
     try {
       const result = await submitExamSession(attemptId, progressRef.current(), isCheatingFlag
         ? { disqualified: true, disqualificationReason: "Tab switching violation limit exceeded (2 violations)" }
-        : {});
+        : {}, autoSubmit);
       try { localStorage.removeItem(`exam_progress_${attemptId}`); } catch {}
       setShowSubmitModal(false);
       router.push(`/student/results?id=${result.reportId}`);
@@ -329,7 +338,7 @@ export function JEEExamPortalPage() {
       setRemainingSeconds(left);
       if (left <= 0 && !autoSubmittedRef.current) {
         autoSubmittedRef.current = true;
-        handleFinalSubmit(false);
+        handleFinalSubmit(false, true);
       }
     };
     tick();

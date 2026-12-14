@@ -286,7 +286,8 @@ export async function logStudentStudyTime(
 
   // Save to Firestore logs
   try {
-    const logId = `log-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+    // Starts with the uid, not the time: time-ordered ids pile writes onto one index range.
+    const logId = `${studentUid}_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
     const logDoc: StudentResourceViewLog = {
       id: logId,
       studentId: studentUid,

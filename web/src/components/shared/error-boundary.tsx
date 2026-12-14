@@ -1,5 +1,6 @@
 "use client";
 
+import { reportCrash } from "@/lib/crash-report";
 import { Component, type ReactNode } from "react";
 import { logError } from "@/lib/errors";
 
@@ -33,6 +34,7 @@ export class ErrorBoundary extends Component<
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo): void {
     logError(error, `ErrorBoundary: ${errorInfo.componentStack}`);
+    reportCrash(error, true, errorInfo.componentStack || "");
   }
 
   handleReset = () => {

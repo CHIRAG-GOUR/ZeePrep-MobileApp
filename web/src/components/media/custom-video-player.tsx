@@ -155,22 +155,29 @@ export function CustomVideoPlayer({
     loadSavedProgress();
   }, [studentUid, resourceId]);
 
-  // ─── 2. Progress Saver Interval (Every 5s) ───────────────────────────
+  // ─── 2. Progress Saver (every 15 s while playing) ──────────────────────
+  // currentTime is read through a ref: as an effect dependency it restarted the timer on every
+  // playback tick, so progress was never saved.
+  const currentTimeRef = useRef(0);
+  useEffect(() => {
+    currentTimeRef.current = currentTime;
+  }, [currentTime]);
   useEffect(() => {
     if (!isPlaying || !studentUid || !resourceId || !duration) return;
-
-    const interval = setInterval(() => {
+    const save = () =>
       saveMediaProgress({
         studentId: studentUid,
         resourceId,
-        lastWatchedSecs: currentTime,
+        lastWatchedSecs: currentTimeRef.current,
         totalDurationSecs: duration,
         speedUsed: playbackSpeed,
       });
-    }, 5000);
-
-    return () => clearInterval(interval);
-  }, [isPlaying, studentUid, resourceId, currentTime, duration, playbackSpeed]);
+    const interval = setInterval(save, 15000);
+    return () => {
+      clearInterval(interval);
+      save(); // on pause, seek-away or close
+    };
+  }, [isPlaying, studentUid, resourceId, duration, playbackSpeed]);
 
   // ─── 3. Video Controls Logic ─────────────────────────────────────────
   const togglePlay = useCallback(() => {

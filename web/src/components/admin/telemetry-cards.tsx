@@ -18,7 +18,7 @@ export function TelemetryCards() {
   if (isLoading || !data) return <DashboardSkeleton />;
 
   const cards = [
-    { label: "Total Schools", value: data.totalSchools, icon: Building2, color: "text-blue-600", bg: "bg-blue-50 border-blue-200/60" },
+    { label: "Active Students", value: data.activeStudents, icon: Building2, color: "text-blue-600", bg: "bg-blue-50 border-blue-200/60" },
     { label: "Total Teachers", value: data.totalTeachers, icon: UserCheck, color: "text-emerald-600", bg: "bg-emerald-50 border-emerald-200/60" },
     { label: "Total Students", value: data.totalStudents, icon: Users, color: "text-purple-600", bg: "bg-purple-50 border-purple-200/60" },
     { label: "Total Exams", value: data.totalExams, icon: ClipboardList, color: "text-indigo-600", bg: "bg-indigo-50 border-indigo-200/60" },
@@ -40,7 +40,7 @@ export function TelemetryCards() {
                 </div>
                 <div>
                   <div className="text-xl font-black text-slate-900 font-display leading-tight">
-                    <AnimatedCounter value={card.value} />{card.suffix || ""}
+                    {card.value == null ? "—" : <><AnimatedCounter value={card.value} />{card.suffix || ""}</>}
                   </div>
                   <p className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider mt-0.5">{card.label}</p>
                 </div>

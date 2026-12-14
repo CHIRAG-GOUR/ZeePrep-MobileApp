@@ -67,16 +67,42 @@ function toClient(id, r, includeStaffFields) {
   return out;
 }
 
+// Students all read the same catalogue, so each server instance keeps it for a minute: thousands
+// of students opening the library cost one collection read per instance per minute, not one each.
+// New material therefore reaches students within about a minute.
+const CATALOGUE_TTL_MS = 60 * 1000;
+let catalogue = null; // { at, docs: [{ id, data }] }
+let catalogueLoading = null;
+
+async function studentCatalogue() {
+  if (catalogue && Date.now() - catalogue.at < CATALOGUE_TTL_MS) return catalogue.docs;
+  if (!catalogueLoading) {
+    catalogueLoading = db().collection("study_resources").get()
+      .then((snap) => {
+        catalogue = { at: Date.now(), docs: snap.docs.map((d) => ({ id: d.id, data: d.data() })) };
+        return catalogue.docs;
+      })
+      .finally(() => { catalogueLoading = null; });
+  }
+  return catalogueLoading;
+}
+
 async function getMyStudyResources(caller) {
   const role = caller.role;
-  // shortcut: reads the whole collection per call; add indexed grade queries past a few thousand items.
-  let q = db().collection("study_resources");
-  if (role === "teacher") q = q.where("uploadedBy", "==", caller.uid);
-  const snap = await q.get();
   const staff = STAFF.includes(role);
-  const list = snap.docs
-    .filter((d) => staff || resourceVisibleTo(d.data(), caller.profile))
-    .map((d) => toClient(d.id, d.data(), staff));
+  let docs;
+  if (staff) {
+    // Staff see their edits immediately, so no cache here.
+    let q = db().collection("study_resources");
+    if (role === "teacher") q = q.where("uploadedBy", "==", caller.uid);
+    docs = (await q.get()).docs.map((d) => ({ id: d.id, data: d.data() }));
+  } else {
+    // shortcut: whole catalogue in memory; switch to per-grade queries past ~20k items.
+    docs = await studentCatalogue();
+  }
+  const list = docs
+    .filter((d) => staff || resourceVisibleTo(d.data, caller.profile))
+    .map((d) => toClient(d.id, d.data, staff));
   list.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   return { resources: list };
 }
@@ -102,13 +128,19 @@ async function notifyNewResource(resourceId, res, sendToUsers) {
     return true;
   });
   if (!allowed) return 0;
-  // shortcut: scans all students; switch to indexed grade queries past a few thousand students.
-  const students = await db().collection("users").where("role", "==", "student").get();
+  const students = await studentAudience();
   const uids = students.docs
     .filter((d) => { const s = d.data(); return (!s.status || s.status === "active") && resourceVisibleTo(res, s); })
     .map((d) => d.id);
   const who = res.uploadedByName || res.uploaderName || "Your teacher";
   return sendToUsers(uids, "New study material", `${who} shared "${res.title || "new material"}".`, { type: "resource", resourceId });
+}
+
+/** Active students with only the fields targeting needs (keeps memory low at tens of thousands). */
+async function studentAudience() {
+  // shortcut: one scan per notification; move to per-grade queries past ~100k students.
+  return db().collection("users").where("role", "==", "student")
+    .select("grade", "section", "board", "stream", "schoolId", "status").get();
 }
 
 /** One-off superadmin migration: copies the legacy `resources` collection into study_resources. */
@@ -149,6 +181,7 @@ async function migrateLegacyResources() {
 }
 
 module.exports = {
+  studentAudience,
   resourceVisibleTo,
   toClient,
   getMyStudyResources,

@@ -38,6 +38,8 @@ import { DoubtDiscussionBoard } from "@/components/shared/doubt-discussion-board
 import { CustomVideoPlayer } from "@/components/media/custom-video-player";
 import { CustomAudioPlayer } from "@/components/media/custom-audio-player";
 
+const STUDY_LOG_EVERY_SECS = 60;
+
 export function ResourceBrowser() {
   const { user } = useAuthStore();
   const queryClient = useQueryClient();
@@ -80,14 +82,14 @@ export function ResourceBrowser() {
       timerRef.current = setInterval(() => {
         setActiveSessionSeconds((prev) => {
           const next = prev + 1;
-          // Log to Firestore every 5 seconds
-          if (next % 5 === 0) {
+          // One study-time record per minute (was every 5 s: 2,000 new records a second at 10k students).
+          if (next % STUDY_LOG_EVERY_SECS === 0) {
             logStudentStudyTime(
               studentUid,
               activeViewerResource.id,
               activeViewerResource.title,
               studentGrade,
-              5
+              STUDY_LOG_EVERY_SECS
             );
             queryClient.invalidateQueries({ queryKey: ["student-total-study-time"] });
           }
@@ -110,7 +112,7 @@ export function ResourceBrowser() {
 
   const handleCloseViewer = () => {
     if (activeViewerResource && activeSessionSeconds > 0 && studentUid) {
-      const remainder = activeSessionSeconds % 5;
+      const remainder = activeSessionSeconds % STUDY_LOG_EVERY_SECS;
       if (remainder > 0) {
         logStudentStudyTime(
           studentUid,

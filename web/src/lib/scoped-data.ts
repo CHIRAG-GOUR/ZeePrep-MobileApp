@@ -7,7 +7,7 @@
  *   - admins:    everything
  * Rules are not filters, so every query here carries the constraint the rule checks.
  */
-import { collection, getDocs, limit, query, where, type QueryConstraint } from "firebase/firestore";
+import { collection, getDocs, limit, orderBy, query, where, type QueryConstraint } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import type { User } from "@/types";
 
@@ -76,5 +76,7 @@ export async function fetchStudentProfiles<T = User>(): Promise<T[]> {
 
 /** Leaderboard standings maintained by the server on every submission. */
 export async function fetchLeaderboard<T = Record<string, unknown>>(grade?: string): Promise<T[]> {
-  return runScoped<T>("leaderboard", [grade ? [where("grade", "==", grade)] : []]);
+  // Ordered on the server so the top of a large grade is the real top (index: grade + bestPercentage).
+  const best = orderBy("bestPercentage", "desc");
+  return runScoped<T>("leaderboard", [grade ? [where("grade", "==", grade), best] : [best]]);
 }

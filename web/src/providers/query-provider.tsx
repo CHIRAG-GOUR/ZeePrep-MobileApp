@@ -2,9 +2,11 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "framer-motion";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { installCrashHandler } from "@/lib/crash-report";
 
 export function QueryProvider({ children }: { children: ReactNode }) {
+  useEffect(() => installCrashHandler(), []);
   const [queryClient] = useState(
     () =>
       new QueryClient({

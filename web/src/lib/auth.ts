@@ -72,8 +72,9 @@ export function startPresenceHeartbeat(uid: string): void {
   // Immediately mark online
   updatePresence(uid, true);
   // Heartbeat every 60 seconds
+  // Skipped while the tab is hidden: background tabs of thousands of users add up.
   presenceInterval = setInterval(() => {
-    updatePresence(uid, true);
+    if (typeof document === "undefined" || !document.hidden) updatePresence(uid, true);
   }, 60_000);
 }
 

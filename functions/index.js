@@ -452,8 +452,10 @@ exports.pushOnReportCreated = functions
   .firestore.document("reports/{reportId}")
   .onCreate((snap, ctx) => push.notifyReportReady(ctx.params.reportId, snap.data()));
 
+// Scans every student and sends in batches of 500, so it gets room for tens of thousands.
 exports.pushOnExamPublished = functions
   .region(REGION)
+  .runWith({ memory: "1GB", timeoutSeconds: 300 })
   .firestore.document("exams/{examId}")
   .onWrite((change, ctx) => {
     const before = change.before.exists ? change.before.data() : null;
@@ -481,6 +483,7 @@ exports.getMyStudyResources = functions.region(REGION).https.onCall(async (data,
 
 exports.studyResourceWritten = functions
   .region(REGION)
+  .runWith({ memory: "1GB", timeoutSeconds: 300 })
   .firestore.document("study_resources/{id}")
   .onWrite(async (change, ctx) => {
     const before = change.before.exists ? change.before.data() : null;

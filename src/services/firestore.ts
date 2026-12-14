@@ -1291,7 +1291,10 @@ export async function getAggregatedLeaderboard(
     const ref = collection(db, "leaderboard");
     const grade = gradeFilter && gradeFilter !== "all" ? normalizeGrade(gradeFilter) : "";
     const snap = await getDocs(
-      grade ? query(ref, where("grade", "==", grade), limit(500)) : query(ref, orderBy("bestPercentage", "desc"), limit(500))
+      // Ordered on the server so the top of a 10k-student grade is the real top (index: grade + bestPercentage).
+      grade
+        ? query(ref, where("grade", "==", grade), orderBy("bestPercentage", "desc"), limit(300))
+        : query(ref, orderBy("bestPercentage", "desc"), limit(300))
     );
     let entries: LeaderboardEntry[] = snap.docs.map((d) => {
       const e = d.data() as any;

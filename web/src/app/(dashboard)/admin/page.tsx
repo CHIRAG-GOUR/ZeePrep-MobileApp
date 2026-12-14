@@ -43,13 +43,13 @@ export default function AdminDashboardPage() {
 
           <div className="space-y-3 divide-y divide-slate-100">
             <div className="pt-1 flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500">Firestore Storage</span>
-              <span className="font-extrabold text-xs text-slate-900">{data?.storageUsageMb || 142.8} MB <span className="text-slate-400 font-normal">/ 1 GB</span></span>
+              <span className="text-xs font-semibold text-slate-500">Exam Attempts</span>
+              <span className="font-extrabold text-xs text-slate-900">{data ? data.totalAttempts.toLocaleString() : "—"}</span>
             </div>
 
             <div className="pt-3 flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500">API Requests Executed</span>
-              <span className="font-extrabold text-xs text-slate-900">{data?.apiCallsCount?.toLocaleString() || "12,450"} <span className="text-slate-400 font-normal">Reads</span></span>
+              <span className="text-xs font-semibold text-slate-500">Questions in Bank</span>
+              <span className="font-extrabold text-xs text-slate-900">{data ? data.totalQuestions.toLocaleString() : "—"}</span>
             </div>
 
             <div className="pt-3 flex items-center justify-between">
@@ -72,18 +72,14 @@ export default function AdminDashboardPage() {
           <div className="space-y-3 divide-y divide-slate-100">
             <div className="pt-1 flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-500">Daily Active Logins</span>
-              <span className="font-extrabold text-sm text-purple-700">{data?.dailyLogins || 4} Users</span>
+              <span className="font-extrabold text-sm text-purple-700">{data ? data.dailyLogins.toLocaleString() : "—"} Users</span>
             </div>
 
             <div className="pt-3 flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-500">Weekly Active Users</span>
-              <span className="font-extrabold text-xs text-slate-900">{data?.weeklyLogins || 12} Users</span>
+              <span className="font-extrabold text-xs text-slate-900">{data ? data.weeklyLogins.toLocaleString() : "—"} Users</span>
             </div>
 
-            <div className="pt-3 flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500">Avg Session Duration</span>
-              <span className="font-extrabold text-xs text-slate-900">24m 18s</span>
-            </div>
           </div>
         </Card>
 
@@ -98,12 +94,12 @@ export default function AdminDashboardPage() {
           <div className="space-y-3 divide-y divide-slate-100">
             <div className="pt-1 flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-500">Platform Average Score</span>
-              <span className="font-black text-lg text-emerald-600">{data?.averageScore || 78}%</span>
+              <span className="font-black text-lg text-emerald-600">{data?.averageScore == null ? "—" : `${data.averageScore}%`}</span>
             </div>
 
             <div className="pt-3 flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-500">Passing Ratio</span>
-              <span className="font-black text-lg text-indigo-600">{data?.passPercentage || 92}% Pass</span>
+              <span className="font-black text-lg text-indigo-600">{data?.passPercentage == null ? "—" : `${data.passPercentage}% Pass`}</span>
             </div>
           </div>
         </Card>

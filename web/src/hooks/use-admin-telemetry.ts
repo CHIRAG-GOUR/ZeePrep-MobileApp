@@ -1,9 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { queryDocuments, getCollectionCount, COLLECTIONS } from "@/lib/firestore";
-import type { User, ExamAttempt, Exam } from "@/types";
+import { average, collection, getAggregateFromServer, Timestamp, where } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { getCollectionCount, COLLECTIONS } from "@/lib/firestore";
 
+/** Platform totals. Every number is a server-side count/average: no documents are downloaded,
+ *  so this costs the same at 100 or 100,000 students. null = not available. */
 export interface EnhancedAdminTelemetry {
-  totalSchools: number;
+  totalSchools: number | null;
   totalTeachers: number;
   totalStudents: number;
   totalAdmins: number;
@@ -12,86 +15,71 @@ export interface EnhancedAdminTelemetry {
   totalQuestions: number;
   totalSubjects: number;
   reportsGenerated: number;
-  averageScore: number;
-  passPercentage: number;
+  averageScore: number | null;
+  passPercentage: number | null;
   totalAttempts: number;
   activeStudents: number;
-  storageUsageMb: number;
-  apiCallsCount: number;
   dailyLogins: number;
   weeklyLogins: number;
-  monthlyLogins: number;
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** lastLoginAt is a Timestamp from the website and an ISO string from the app: count both. */
+async function loginsSince(ms: number): Promise<number> {
+  const since = new Date(Date.now() - ms);
+  const [a, b] = await Promise.all([
+    getCollectionCount(COLLECTIONS.USERS, [where("lastLoginAt", ">=", Timestamp.fromDate(since))]),
+    getCollectionCount(COLLECTIONS.USERS, [where("lastLoginAt", ">=", since.toISOString())]),
+  ]);
+  return a + b;
 }
 
 export function useAdminTelemetry() {
   return useQuery<EnhancedAdminTelemetry>({
     queryKey: ["enhanced-admin-telemetry"],
     queryFn: async () => {
-      try {
-        const [users, exams, attempts, questionCount, subjectCount] = await Promise.all([
-          queryDocuments<User>(COLLECTIONS.USERS, []),
-          queryDocuments<Exam>(COLLECTIONS.EXAMS, []),
-          queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS, []),
-          getCollectionCount(COLLECTIONS.QUESTIONS),
-          getCollectionCount(COLLECTIONS.SUBJECTS),
-        ]);
-
-        const students = users.filter((u) => u.role === "student");
-        const teachers = users.filter((u) => u.role === "teacher");
-        const admins = users.filter((u) => u.role === "admin" || u.role === "superadmin");
-
-        const schoolNames = new Set(users.map((u) => u.schoolName || "CCWS"));
-        const activeExamsCount = exams.filter((e) => e.status === "published" || e.status === "active").length;
-
-        const avgScore = attempts.length > 0
-          ? Math.round(attempts.reduce((acc, a) => acc + (a.accuracy || 0), 0) / attempts.length)
-          : 78;
-
-        const passingAttempts = attempts.filter((a) => (a.accuracy || 0) >= 40).length;
-        const passPct = attempts.length > 0 ? Math.round((passingAttempts / attempts.length) * 100) : 92;
-
-        return {
-          totalSchools: schoolNames.size || 3,
-          totalTeachers: teachers.length || 1,
-          totalStudents: students.length || 1,
-          totalAdmins: admins.length || 1,
-          totalExams: exams.length || 1,
-          activeExams: activeExamsCount || 1,
-          totalQuestions: questionCount || 25,
-          totalSubjects: subjectCount || 6,
-          reportsGenerated: attempts.length || 1,
-          averageScore: avgScore,
-          passPercentage: passPct,
-          totalAttempts: attempts.length || 1,
-          activeStudents: students.length || 1,
-          storageUsageMb: 142.8,
-          apiCallsCount: 12450,
-          dailyLogins: Math.max(1, Math.round(users.length * 0.75)),
-          weeklyLogins: Math.max(1, users.length),
-          monthlyLogins: Math.max(1, users.length),
-        };
-      } catch {
-        return {
-          totalSchools: 3,
-          totalTeachers: 1,
-          totalStudents: 1,
-          totalAdmins: 1,
-          totalExams: 1,
-          activeExams: 1,
-          totalQuestions: 25,
-          totalSubjects: 6,
-          reportsGenerated: 1,
-          averageScore: 78,
-          passPercentage: 92,
-          totalAttempts: 1,
-          activeStudents: 1,
-          storageUsageMb: 142.8,
-          apiCallsCount: 12450,
-          dailyLogins: 1,
-          weeklyLogins: 1,
-          monthlyLogins: 1,
-        };
-      }
+      const count = (name: string, ...c: Parameters<typeof where>[]) =>
+        getCollectionCount(name, c.map((args) => where(...args)));
+      const [
+        teachers, students, activeStudents, admins, superadmins, exams, activeExams, questions, subjects,
+        attempts, reports, passed, scoreAgg, daily, weekly,
+      ] = await Promise.all([
+        count(COLLECTIONS.USERS, ["role", "==", "teacher"]),
+        count(COLLECTIONS.USERS, ["role", "==", "student"]),
+        count(COLLECTIONS.USERS, ["role", "==", "student"], ["status", "==", "active"]),
+        count(COLLECTIONS.USERS, ["role", "==", "admin"]),
+        count(COLLECTIONS.USERS, ["role", "==", "superadmin"]),
+        count(COLLECTIONS.EXAMS),
+        count(COLLECTIONS.EXAMS, ["status", "in", ["published", "active"]]),
+        count(COLLECTIONS.QUESTIONS),
+        count(COLLECTIONS.SUBJECTS),
+        count(COLLECTIONS.EXAM_ATTEMPTS),
+        count(COLLECTIONS.REPORTS),
+        count(COLLECTIONS.REPORTS, ["passed", "==", true]),
+        getAggregateFromServer(collection(db, COLLECTIONS.REPORTS), { avg: average("percentage") }),
+        loginsSince(DAY),
+        loginsSince(7 * DAY),
+      ]);
+      const avg = scoreAgg.data().avg;
+      return {
+        totalSchools: null,
+        totalTeachers: teachers,
+        totalStudents: students,
+        totalAdmins: admins + superadmins,
+        totalExams: exams,
+        activeExams,
+        totalQuestions: questions,
+        totalSubjects: subjects,
+        reportsGenerated: reports,
+        averageScore: avg == null ? null : Math.round(avg),
+        passPercentage: reports > 0 ? Math.round((passed / reports) * 100) : null,
+        totalAttempts: attempts,
+        activeStudents,
+        dailyLogins: daily,
+        weeklyLogins: weekly,
+      };
     },
+    staleTime: 5 * 60 * 1000,
   });
 }

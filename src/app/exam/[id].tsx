@@ -498,7 +498,7 @@ export default function ExamEngineScreen() {
     await saveLocalProgress(attemptId, progress);
 
     try {
-      const result = await submitExamSession(attemptId, progress);
+      const result = await submitExamSession(attemptId, progress, {}, auto);
       setSubmittingProgress(100);
       setSubmittingStepText(result.late ? "Submitted after the deadline; your last saved answers were graded." : "Submitted. Opening your report...");
       await clearLocalProgress(attemptId);
