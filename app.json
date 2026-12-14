@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "com.skillizee.zeeprep",
-      "versionCode": 4,
+      "versionCode": 5,
       "adaptiveIcon": {
         "backgroundColor": "#F8FAFC",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
