@@ -1462,7 +1462,7 @@ export async function getPlatformInsights(): Promise<Record<string, number | nul
   const dayAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const weekAgo = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
 
-  const [base, totalQuestions, activeExams, passedReports, avgScore, dailyLogins, weeklyLogins] = await Promise.all([
+  const [base, totalQuestions, activeExams, passedReports, avgScore, dailyLogins, weeklyLogins, totalSchools] = await Promise.all([
     getPlatformMetrics(),
     count(collection(db, "questions")),
     count(query(collection(db, "exams"), where("status", "in", ["published", "active"]), ...inMySchool())),
@@ -1474,11 +1474,12 @@ export async function getPlatformInsights(): Promise<Record<string, number | nul
     }),
     count(query(collection(db, "loginAudit"), where("timestamp", ">=", dayAgo))),
     count(query(collection(db, "loginAudit"), where("timestamp", ">=", weekAgo))),
+    count(collection(db, "schools")),
   ]);
 
   const ok = base.available;
   return {
-    totalSchools: null,
+    totalSchools,
     teacherCount: ok ? base.teacherCount : null,
     studentCount: ok ? base.studentCount : null,
     adminCount: ok ? base.adminCount : null,
