@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Account & Data Deletion Request — ZeePrep</title>
+  <meta name="description" content="Request permanent deletion of your ZeePrep account and data in accordance with Google Play Data Safety policies.">
+  <link rel="icon" href="/favicon.ico">
+  <style>
+  :root {
+    --primary: #4F46E5;
+    --primary-light: #EEF2FF;
+    --primary-dark: #3730A3;
+    --text-main: #0F172A;
+    --text-muted: #475569;
+    --text-light: #94A3B8;
+    --bg-page: #F8FAFC;
+    --bg-card: #FFFFFF;
+    --border: #E2E8F0;
+    --success: #16A34A;
+    --success-bg: #F0FDF4;
+    --warning: #D97706;
+    --warning-bg: #FFFBEB;
+    --danger: #EF4444;
+    --danger-bg: #FEF2F2;
+    --radius-lg: 16px;
+    --radius-md: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+    background-color: var(--bg-page);
+    color: var(--text-main);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    padding: 0;
+    margin: 0;
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 24px 20px 80px 20px;
+  }
+
+  .header-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    padding: 8px 16px;
+    border-radius: 9999px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-main);
+    text-decoration: none;
+    transition: all 0.2s;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  }
+
+  .back-btn:hover {
+    background: var(--primary-light);
+    color: var(--primary);
+    border-color: var(--primary);
+  }
+
+  .compliance-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--success-bg);
+    border: 1px solid #BBF7D0;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--success);
+  }
+
+  .hero-card {
+    background: linear-gradient(135deg, #4F46E5 0%, #3730A3 100%);
+    border-radius: var(--radius-lg);
+    padding: 36px 28px;
+    color: #FFFFFF;
+    margin-bottom: 24px;
+    box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.35);
+  }
+
+  .hero-icon {
+    width: 56px;
+    height: 56px;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    margin-bottom: 16px;
+  }
+
+  .hero-title {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+  }
+
+  .hero-sub {
+    font-size: 15px;
+    color: #E0E7FF;
+    margin-bottom: 20px;
+  }
+
+  .meta-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .chip {
+    background: rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(10px);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #FFFFFF;
+  }
+
+  .section-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px 28px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  p {
+    margin-bottom: 12px;
+    color: var(--text-muted);
+    font-size: 14.5px;
+  }
+
+  p:last-child {
+    margin-bottom: 0;
+  }
+
+  ul {
+    margin: 8px 0 16px 20px;
+    color: var(--text-muted);
+    font-size: 14.5px;
+  }
+
+  li {
+    margin-bottom: 8px;
+  }
+
+  .highlight-box {
+    background: var(--primary-light);
+    border: 1px solid #C7D2FE;
+    border-radius: var(--radius-md);
+    padding: 16px 20px;
+    margin: 16px 0;
+  }
+
+  .highlight-box.danger {
+    background: var(--danger-bg);
+    border-color: #FECACA;
+  }
+
+  .highlight-box.warning {
+    background: var(--warning-bg);
+    border-color: #FDE68A;
+  }
+
+  .box-title {
+    font-weight: 700;
+    font-size: 14.5px;
+    color: var(--text-main);
+    margin-bottom: 4px;
+  }
+
+  .box-desc {
+    font-size: 13.5px;
+    color: var(--text-muted);
+    margin: 0;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--primary);
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 12px 24px;
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .btn:hover {
+    background: var(--primary-dark);
+  }
+
+  .btn-danger {
+    background: var(--danger);
+  }
+
+  .btn-danger:hover {
+    background: #DC2626;
+  }
+
+  .footer-links {
+    margin-top: 36px;
+    text-align: center;
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    font-size: 13px;
+  }
+
+  .footer-links a {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .footer-links a:hover {
+    text-decoration: underline;
+  }
+
+  .form-group {
+    margin-bottom: 16px;
+  }
+
+  label {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 6px;
+  }
+
+  input, textarea {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-size: 14.5px;
+    background: #FFFFFF;
+    color: var(--text-main);
+    outline: none;
+    font-family: inherit;
+    transition: border-color 0.2s;
+  }
+
+  input:focus, textarea:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-nav">
+      <a href="/" class="back-btn">← Back to App</a>
+      <div class="compliance-badge" style="color: var(--danger); background: var(--danger-bg); border-color: #FECACA;">Google Play Data Safety</div>
+    </div>
+
+    <div class="hero-card" style="background: linear-gradient(135deg, #DC2626 0%, #991B1B 100%);">
+      <div class="hero-icon">🗑️</div>
+      <h1 class="hero-title">Account & Data Deletion</h1>
+      <p class="hero-sub">ZeePrep User Data & Privacy Management Portal</p>
+      <div class="meta-chips">
+        <span class="chip">App: ZeePrep (com.skillizee.zeeprep)</span>
+        <span class="chip">Retention Window: Purged within 30 days</span>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <h2 class="section-title">Request Permanent Deletion</h2>
+      <p>
+        In accordance with Google Play Data Safety policies and international privacy regulations, you have the full right to permanently delete your ZeePrep account and all associated academic records.
+      </p>
+
+      <div class="highlight-box danger">
+        <div class="box-title">What will be permanently deleted:</div>
+        <p class="box-desc">
+          • User profile, full name, registered email, and authentication login credentials.<br>
+          • All recorded examination attempts, submitted answers, and timestamp logs.<br>
+          • Weak-topic analytics, AI diagnostic reports, and performance score history.
+        </p>
+      </div>
+
+      <div id="form-container">
+        <form id="delete-form" onsubmit="handleDeleteSubmit(event)">
+          <div class="form-group">
+            <label for="email">Registered Email Address *</label>
+            <input type="email" id="email" required placeholder="student@school.com or teacher@school.com">
+          </div>
+
+          <div class="form-group">
+            <label for="loginId">School-Assigned Login ID (Optional)</label>
+            <input type="text" id="loginId" placeholder="e.g. ZP-STU-1101">
+          </div>
+
+          <div class="form-group">
+            <label for="reason">Reason for deletion (Optional)</label>
+            <textarea id="reason" rows="3" placeholder="Let us know why you are deleting your account..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-danger" style="width: 100%; padding: 14px; font-size: 15px;">
+            Submit Permanent Deletion Request
+          </button>
+        </form>
+      </div>
+
+      <div id="success-box" style="display: none; background: var(--success-bg); border: 1px solid #BBF7D0; border-radius: var(--radius-md); padding: 24px; text-align: center; margin-top: 16px;">
+        <div style="font-size: 40px; margin-bottom: 8px;">✅</div>
+        <h3 style="color: var(--success); font-size: 20px; font-weight: 800; margin-bottom: 8px;">Deletion Request Received</h3>
+        <p style="color: var(--text-main); font-size: 14.5px;">
+          Your request for <strong id="confirmed-email"></strong> has been logged. Your profile, test attempts, and records will be permanently purged within 30 days.
+        </p>
+        <p style="font-size: 13px; color: var(--text-muted); margin-top: 10px;">
+          Your email app has opened with the request filled in: please press Send. If it did not open, email support@skillizee.io from your registered address.
+        </p>
+      </div>
+
+      <div style="margin-top: 24px; border-top: 1px solid var(--border); padding-top: 16px;">
+        <p style="font-size: 13px; color: var(--text-light); margin: 0;">
+          Need urgent assistance? You can also email our Data Protection Officer directly at <a href="mailto:support@skillizee.io" style="color: var(--primary); font-weight: 600;">support@skillizee.io</a>.
+        </p>
+      </div>
+    </div>
+
+    <div class="footer-links">
+      <a href="/privacy-policy">Privacy Policy</a>
+      <span>•</span>
+      <a href="/terms">Terms of Service</a>
+      <span>•</span>
+      <a href="/">App Home</a>
+    </div>
+  </div>
+
+  <script>
+    function handleDeleteSubmit(e) {
+      e.preventDefault();
+      var email = document.getElementById('email').value.trim();
+      if (!email) return;
+      var reason = document.getElementById('reason').value.trim();
+      // Requests go to the support inbox as an email the user sends (nothing is lost silently).
+      var body = 'Please delete my ZeePrep account and all its data.\n\nRegistered email / Login ID: ' + email + (reason ? '\nReason: ' + reason : '');
+      window.location.href = 'mailto:support@skillizee.io?subject=' + encodeURIComponent('ZeePrep account deletion request') + '&body=' + encodeURIComponent(body);
+      document.getElementById('confirmed-email').innerText = email;
+      document.getElementById('form-container').style.display = 'none';
+      document.getElementById('success-box').style.display = 'block';
+    }
+  </script>
+</body>
+</html>

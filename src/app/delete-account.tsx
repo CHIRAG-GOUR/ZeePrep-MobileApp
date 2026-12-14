@@ -8,6 +8,7 @@ import {
   ScrollView,
   ActivityIndicator,
   Platform,
+  Linking,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Trash2, CheckCircle2, ArrowLeft, ShieldAlert, Mail } from "lucide-react-native";
@@ -29,11 +30,12 @@ export default function DeleteAccountScreen() {
 
     setLoading(true);
     setErrorMessage("");
-
-    setTimeout(() => {
-      setLoading(false);
-      setSubmitted(true);
-    }, 1000);
+    // The request reaches support as an email the user sends, so nothing is dropped silently.
+    const body = `Please delete my ZeePrep account and all its data.\n\nRegistered email / Login ID: ${email.trim()}${reason.trim() ? `\nReason: ${reason.trim()}` : ""}`;
+    Linking.openURL(`mailto:support@skillizee.io?subject=${encodeURIComponent("ZeePrep account deletion request")}&body=${encodeURIComponent(body)}`)
+      .then(() => setSubmitted(true))
+      .catch(() => setErrorMessage("No email app found. Please email support@skillizee.io from your registered address to delete your account."))
+      .finally(() => setLoading(false));
   };
 
   return (
@@ -64,10 +66,10 @@ export default function DeleteAccountScreen() {
             <CheckCircle2 size={36} color={C.emerald500} style={{ marginBottom: 10 }} />
             <Text style={styles.successTitle}>Deletion Request Received</Text>
             <Text style={styles.successText}>
-              We have received your account and data deletion request for <Text style={{ fontWeight: "700" }}>{email}</Text>. Your account, profile information, exam attempt history, and diagnostic reports will be permanently purged within 30 days.
+              Your email app has opened with the deletion request for <Text style={{ fontWeight: "700" }}>{email}</Text>. Please press Send. Once we receive it, your account, profile information, exam attempt history, and diagnostic reports will be permanently purged within 30 days.
             </Text>
             <Text style={styles.successSub}>
-              A confirmation receipt will be sent to your email address.
+              If your email app did not open, email support@skillizee.io from your registered address.
             </Text>
           </View>
         ) : (

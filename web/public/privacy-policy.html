@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — ZeePrep</title>
+  <meta name="description" content="Privacy Policy for ZeePrep smart learning and CBT examination platform by Skillizee. Google Play and COPPA compliant.">
+  <link rel="icon" href="/favicon.ico">
+  <style>
+  :root {
+    --primary: #4F46E5;
+    --primary-light: #EEF2FF;
+    --primary-dark: #3730A3;
+    --text-main: #0F172A;
+    --text-muted: #475569;
+    --text-light: #94A3B8;
+    --bg-page: #F8FAFC;
+    --bg-card: #FFFFFF;
+    --border: #E2E8F0;
+    --success: #16A34A;
+    --success-bg: #F0FDF4;
+    --warning: #D97706;
+    --warning-bg: #FFFBEB;
+    --danger: #EF4444;
+    --danger-bg: #FEF2F2;
+    --radius-lg: 16px;
+    --radius-md: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+    background-color: var(--bg-page);
+    color: var(--text-main);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    padding: 0;
+    margin: 0;
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 24px 20px 80px 20px;
+  }
+
+  .header-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    padding: 8px 16px;
+    border-radius: 9999px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-main);
+    text-decoration: none;
+    transition: all 0.2s;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  }
+
+  .back-btn:hover {
+    background: var(--primary-light);
+    color: var(--primary);
+    border-color: var(--primary);
+  }
+
+  .compliance-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--success-bg);
+    border: 1px solid #BBF7D0;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--success);
+  }
+
+  .hero-card {
+    background: linear-gradient(135deg, #4F46E5 0%, #3730A3 100%);
+    border-radius: var(--radius-lg);
+    padding: 36px 28px;
+    color: #FFFFFF;
+    margin-bottom: 24px;
+    box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.35);
+  }
+
+  .hero-icon {
+    width: 56px;
+    height: 56px;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    margin-bottom: 16px;
+  }
+
+  .hero-title {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+  }
+
+  .hero-sub {
+    font-size: 15px;
+    color: #E0E7FF;
+    margin-bottom: 20px;
+  }
+
+  .meta-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .chip {
+    background: rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(10px);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #FFFFFF;
+  }
+
+  .section-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px 28px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  p {
+    margin-bottom: 12px;
+    color: var(--text-muted);
+    font-size: 14.5px;
+  }
+
+  p:last-child {
+    margin-bottom: 0;
+  }
+
+  ul {
+    margin: 8px 0 16px 20px;
+    color: var(--text-muted);
+    font-size: 14.5px;
+  }
+
+  li {
+    margin-bottom: 8px;
+  }
+
+  .highlight-box {
+    background: var(--primary-light);
+    border: 1px solid #C7D2FE;
+    border-radius: var(--radius-md);
+    padding: 16px 20px;
+    margin: 16px 0;
+  }
+
+  .highlight-box.danger {
+    background: var(--danger-bg);
+    border-color: #FECACA;
+  }
+
+  .highlight-box.warning {
+    background: var(--warning-bg);
+    border-color: #FDE68A;
+  }
+
+  .box-title {
+    font-weight: 700;
+    font-size: 14.5px;
+    color: var(--text-main);
+    margin-bottom: 4px;
+  }
+
+  .box-desc {
+    font-size: 13.5px;
+    color: var(--text-muted);
+    margin: 0;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--primary);
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 12px 24px;
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .btn:hover {
+    background: var(--primary-dark);
+  }
+
+  .btn-danger {
+    background: var(--danger);
+  }
+
+  .btn-danger:hover {
+    background: #DC2626;
+  }
+
+  .footer-links {
+    margin-top: 36px;
+    text-align: center;
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    font-size: 13px;
+  }
+
+  .footer-links a {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .footer-links a:hover {
+    text-decoration: underline;
+  }
+
+  .form-group {
+    margin-bottom: 16px;
+  }
+
+  label {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 6px;
+  }
+
+  input, textarea {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-size: 14.5px;
+    background: #FFFFFF;
+    color: var(--text-main);
+    outline: none;
+    font-family: inherit;
+    transition: border-color 0.2s;
+  }
+
+  input:focus, textarea:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-nav">
+      <a href="/" class="back-btn">← Back to App</a>
+      <div class="compliance-badge">✓ Google Play & COPPA Compliant</div>
+    </div>
+
+    <div class="hero-card">
+      <div class="hero-icon">🛡️</div>
+      <h1 class="hero-title">Privacy Policy</h1>
+      <p class="hero-sub">ZeePrep Smart Learning & CBT Examination Platform</p>
+      <div class="meta-chips">
+        <span class="chip">App: ZeePrep (com.skillizee.zeeprep)</span>
+        <span class="chip">Developer: Skillizee</span>
+        <span class="chip">Effective Date: September 2026</span>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <h2 class="section-title">1. Introduction & Scope</h2>
+      <p>
+        Skillizee ("we", "our", or "us") is dedicated to protecting the privacy and personal data of all students, teachers, parents, and school administrators who use our mobile application, <strong>ZeePrep</strong> (Package ID: <code>com.skillizee.zeeprep</code>), and related web platforms accessible at <strong>https://zeeprep.skillizee.io</strong>.
+      </p>
+      <p>
+        This Privacy Policy outlines how we collect, process, store, protect, and delete personal and educational data in full compliance with the Google Play Developer Policies, the Children's Online Privacy Protection Act (COPPA), FERPA, and international data protection standards.
+      </p>
+    </div>
+
+    <div class="section-card">
+      <h2 class="section-title">2. Information We Collect</h2>
+      <p>To provide Computer-Based Tests (CBT), academic scorecards, and learning diagnostic features, ZeePrep collects the following categories of information:</p>
+      <ul>
+        <li><strong>Account & Identification Data:</strong> Full name, email address, school-assigned Login ID (e.g., ZP-STU-1101), academic grade/class (e.g., Class 11), section, educational board (e.g., CBSE), and affiliated school name.</li>
+        <li><strong>Examination & Academic Telemetry:</strong> Responses to examination questions, timestamps, time spent per question, marked-for-review indicators, calculated scores, accuracy percentages, and derived weak-topic insights.</li>
+        <li><strong>Technical & Security Audit Data:</strong> Device operating system, application version, client IP address (solely for authorized login audit records and session verification), and temporary test proctoring state (app background/foreground status during active exams).</li>
+      </ul>
+    </div>
+
+    <div class="section-card">
+      <h2 class="section-title">3. How We Use Your Information</h2>
+      <p>We process user information strictly for legitimate educational, operational, and security purposes:</p>
+      <ul>
+        <li><strong>Assessment & Evaluation:</strong> To administer online examinations, calculate test results, provide instant diagnostic scorecards, and show question explanations.</li>
+        <li><strong>Weak Topic Diagnosis:</strong> To highlight areas requiring revision and suggest relevant school study materials (PDFs, video notes).</li>
+        <li><strong>Institutional Progress:</strong> To allow authorized faculty and school administrators to view class-level performance and academic progression.</li>
+        <li><strong>Exam Integrity & Anti-Cheating:</strong> To monitor exam integrity during active test sessions and detect unauthorized app switching.</li>
+        <li><strong>Account Security:</strong> To verify identities, manage login sessions, and prevent unauthorized account access.</li>
+      </ul>
+    </div>
+
+    <div class="section-card">
+      <h2 class="section-title">4. Third-Party Service Providers & Subprocessors</h2>
+      <p>ZeePrep utilizes industry-leading cloud infrastructure providers for authentication, database hosting, and educational diagnostics. All subprocessors are bound by strict data protection agreements:</p>
+      
+      <div class="highlight-box">
+        <div class="box-title">• Google Firebase (Google LLC)</div>
+        <p class="box-desc">Provides secure user authentication (Firebase Auth), encrypted cloud database storage (Cloud Firestore), and curriculum file hosting (Firebase Storage). Data is hosted in secure Google Cloud data centers.</p>
+      </div>
+
+      <div class="highlight-box">
+        <div class="box-title">• Google Gemini API (Google LLC)</div>
+        <p class="box-desc">Provides AI-assisted topic matching and teacher copilot suggestions. No student personal information is sent to Gemini, and data is NOT used for training AI models.</p>
+      </div>
+
+      <div class="highlight-box">
+        <div class="box-title">• Expo / EAS (650 Industries, Inc.)</div>
+        <p class="box-desc">Provides mobile application build runtime and encrypted local storage modules (<code>expo-secure-store</code>).</p>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="highlight-box warning" style="margin: 0;">
+        <div class="box-title">🚫 Zero Commercial Advertising & No Sale of Data</div>
+        <p class="box-desc">
+          ZeePrep is 100% ad-free. We do NOT display commercial advertisements, third-party trackers, or marketing popups. We <strong>NEVER sell, rent, monetize, or trade</strong> student, teacher, or parental personal data with third-party advertisers or data brokers under any circumstances.
+        </p>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <h2 class="section-title">5. Children's & Student Privacy (COPPA Compliance)</h2>
+      <p>ZeePrep is designed for educational use by schools, teachers, and students (including minors under the age of 18).</p>
+      <ul>
+        <li>Student accounts are created and managed under the authorization and supervision of participating schools, institutions, or verified guardians.</li>
+        <li>We collect only the minimum necessary information required to deliver educational testing and curriculum analytics.</li>
+        <li>Parents and legal guardians have the right to review their child's academic records, request modifications, or demand the deletion of their child's personal data at any time by contacting us or their child's school administration.</li>
+      </ul>
+    </div>
+
+    <div class="section-card">
+      <h2 class="section-title">6. Data Security & Storage</h2>
+      <p>We apply enterprise-grade security standards to safeguard all user information:</p>
+      <ul>
+        <li><strong>Encryption in Transit:</strong> All communications between the ZeePrep app and our cloud backend are encrypted using Transport Layer Security (TLS 1.3 / HTTPS).</li>
+        <li><strong>Encryption at Rest:</strong> Device authentication tokens and cached scorecards are protected with AES-256 hardware encryption via <code>expo-secure-store</code> (Android Keystore).</li>
+        <li><strong>Role-Based Access Control:</strong> Granular Firestore security rules restrict data visibility so students only access their own assessments, and teachers only access assigned classes.</li>
+      </ul>
+    </div>
+
+    <div class="section-card">
+      <h2 class="section-title">7. Data Retention & Account Deletion (Google Play Compliance)</h2>
+      <p>Users retain full control over their personal and educational records:</p>
+      <ul>
+        <li><strong>Retention:</strong> We retain user data only for as long as the account remains active or as required by the associated school curriculum session.</li>
+        <li><strong>Right to Deletion:</strong> You may permanently delete your account and all associated test records, scores, and personal profile data at any time.</li>
+      </ul>
+      <div style="margin-top: 16px;">
+        <a href="/delete-data" class="btn btn-danger">Open Account & Data Deletion Portal</a>
+      </div>
+      <p style="margin-top: 12px; font-size: 13px; color: var(--text-light);">
+        Alternatively, email our Data Protection Officer at <strong><a href="mailto:support@skillizee.io">support@skillizee.io</a></strong> with your registered email or Login ID to request manual purging within 30 days.
+      </p>
+    </div>
+
+    <div class="section-card">
+      <h2 class="section-title">8. Contact Information</h2>
+      <p>If you have questions, concerns, or requests regarding this Privacy Policy or your data, please contact us:</p>
+      <div class="highlight-box">
+        <div class="box-title">Skillizee — ZeePrep Support & Privacy Team</div>
+        <p class="box-desc">
+          📧 Email: <a href="mailto:support@skillizee.io" style="color: var(--primary); font-weight: 600;">support@skillizee.io</a><br>
+          🌐 Web Portal: <a href="https://zeeprep.skillizee.io" style="color: var(--primary); font-weight: 600;">https://zeeprep.skillizee.io</a><br>
+          📍 App Package: <code>com.skillizee.zeeprep</code>
+        </p>
+      </div>
+    </div>
+
+    <div class="footer-links">
+      <a href="/terms">Terms of Service</a>
+      <span>•</span>
+      <a href="/delete-data">Data Deletion Request</a>
+      <span>•</span>
+      <a href="/">App Home</a>
+    </div>
+  </div>
+</body>
+</html>
