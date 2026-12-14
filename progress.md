@@ -3,9 +3,9 @@
 ## Overview
 - **Project Directory**: `E:\1. Skillizee\Zee Prep - Mobile App`
 - **Target Platform**: Android (Physical Device & Emulator) & iOS
-- **Tech Stack**: React Native (Expo SDK 52 / Expo Router v4), TypeScript, Firebase Auth & Firestore, Firebase Storage & Cloud Functions (FFmpeg HLS Transcoding), Expo Audio, Expo Video / ExoPlayer, React Native WebView, NativeWind/Tailwind.
+- **Tech Stack**: React Native 0.86 (Expo SDK 57 / Expo Router), Next.js 16 website in `web/` (static export on Firebase Hosting `zeeprep01.web.app`), TypeScript, Firebase Auth & Firestore, Firebase Storage & Cloud Functions (FFmpeg HLS Transcoding), Expo Audio, Expo Video / ExoPlayer, React Native WebView, NativeWind/Tailwind.
 - **Git Repository**: `https://github.com/CHIRAG-GOUR/ZeePrep-MobileApp.git` (Branch: `master`)
-- **Release APK**: [Zee Prep.apk](file:///E:/1.%20Skillizee/Zee%20Prep%20-%20Mobile%20App/Zee%20Prep.apk)
+- **Current release**: 1.2.0, version code 5 (Play Store bundle `android/app/build/outputs/bundle/release/app-release.aab`, all four CPU types). Later fixes ship as EAS Update (OTA, runtime 1.2.0).
 
 ---
 
@@ -123,3 +123,17 @@
   - Enabled and validated Expo Web static export (`npx expo export -p web`) bundling all 63 routes to `dist/`.
   - Shared authentication, Firestore database (`zeeprep01`), storage, report engine, AI services, and role-based routing between mobile and web.
   - Existing web project (`E:\1. Skillizee\Zee Prep`) preserved 100% untouched as read-only reference.
+
+### 18. Three-School Tenancy, Scale Hardening & Play Store Release (December 2026)
+- **Schools**: Only Cambridge Court World School, Cambridge Court International School and Cambridge Court High School. Every user, exam, study item, attempt, report, leaderboard row, doubt, notification, study log, telemetry and presence record carries `schoolId`; Firestore and Storage rules keep each school's data separate (superadmins see all).
+- **Moving a student**: changing a user's school moves their reports, attempts, leaderboard row and logs with them (`onUserSchoolChanged`).
+- **Exams at scale**: 2nd-gen `examStart` / `examSubmit` / `examForceSubmit` (80 students per instance, up to 200 instances). `examWarmup` runs every 5 minutes and keeps exam servers warm only from 15 minutes before a scheduled exam until 15 minutes after it.
+- **Admin pages at scale**: Users, Hierarchy, Analytics and Reports page through records and count on the server instead of downloading whole collections.
+- **Bulk student import**: website Schools & Students page; Excel/CSV upload creates student accounts in the admin's own school (`importStudents`) and gives a one-time login sheet. Superadmins can add schools there.
+- **Approvals**: self-registered students wait for their school admin's approval (app and website).
+- **Study material**: can target several sections at once ("A, C").
+- **Dashboard greeting**: profile photo plus Good morning / afternoon / evening / night; students are "Kid", teachers "Sir" or "Ma'am" (chosen on their profile).
+- **Play Store compliance**: privacy policy, terms and account/data deletion pages served from the website (`/privacy-policy`, `/terms`, `/delete-account`, `/delete-data`). Deletion requests in the app and on the page open an email to support@skillizee.io (they previously only pretended to submit).
+- **Verification**: unit tests 55/55, emulator rules and functions tests 71/71, app and website typecheck clean; production queries checked per role (own school allowed, other schools refused).
+- **Open items**: real-phone push notification test; account deletion is handled by hand from the support inbox (no automatic deletion yet).
+
