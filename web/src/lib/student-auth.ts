@@ -78,7 +78,8 @@ export async function registerStudentEmailPassword(data: {
       name: data.name.trim(),
       email: cleanEmail,
       role: "student", // STRICT STUDENT ROLE
-      status: "active",
+      status: "pending", // the school's admin approves self sign-ups
+      approvalStatus: "pending",
       emailVerified: cred.user.emailVerified || false,
       board: data.board || "CBSE",
       grade: data.grade,
@@ -143,7 +144,8 @@ export async function registerStudentGoogle(data: {
       name: currentUser.displayName || cleanEmail.split("@")[0],
       email: cleanEmail,
       role: "student", // STRICT STUDENT ROLE
-      status: "active",
+      status: "pending", // the school's admin approves self sign-ups
+      approvalStatus: "pending",
       emailVerified: true,
       avatarUrl: currentUser.photoURL || "",
       board: data.board || "CBSE",

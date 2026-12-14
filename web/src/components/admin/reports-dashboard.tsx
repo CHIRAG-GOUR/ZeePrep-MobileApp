@@ -1,5 +1,6 @@
 "use client";
 
+import { documentId } from "firebase/firestore";
 import { useState, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { queryDocuments, getDocument, COLLECTIONS, inMySchool } from "@/lib/firestore";
+import { queryDocuments, getDocument, getCollectionCount, COLLECTIONS, inMySchool, where, orderBy, limit } from "@/lib/firestore";
 import { updateTeacherReportEdits, type DiagnosticReportDocument } from "@/services/analytics.service";
 import { ExamReportView, type QuestionBreakdown } from "@/components/shared/exam-report-view";
 import { useAuthStore } from "@/stores/auth-store";
@@ -21,6 +22,8 @@ import type { ExamAttempt, Question } from "@/types";
 import Link from "next/link";
 import { C } from "@/lib/design-tokens";
 
+
+const RECENT_ATTEMPTS = 500;
 
 export function ReportsDashboard() {
   const [searchStudentQuery, setSearchStudentQuery] = useState<string>("");
@@ -47,18 +50,24 @@ export function ReportsDashboard() {
     queryKey: ["all-exam-attempts"],
     queryFn: async () => {
       try {
-        return await queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS, inMySchool());
+        // The latest attempts only: a school's full history is far too large to download.
+        return await queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS, [...inMySchool(), orderBy("startedAt", "desc"), limit(RECENT_ATTEMPTS)]);
       } catch {
         return [];
       }
     },
   });
 
-  const { data: allQuestions = [] } = useQuery<Question[]>({
-    queryKey: ["reports-all-questions"],
+  // Question counts per subject, counted on the server (the bank is shared and large).
+  const { data: subjectCounts = [] } = useQuery<{ name: string; count: number }[]>({
+    queryKey: ["reports-subject-counts"],
     queryFn: async () => {
       try {
-        return await queryDocuments<Question>(COLLECTIONS.QUESTIONS);
+        const subjects = await queryDocuments<{ id: string; name?: string }>(COLLECTIONS.SUBJECTS);
+        return await Promise.all(subjects.map(async (s) => ({
+          name: s.name || s.id,
+          count: await getCollectionCount(COLLECTIONS.QUESTIONS, [where("subjectId", "==", s.id)]),
+        })));
       } catch {
         return [];
       }
@@ -75,7 +84,11 @@ export function ReportsDashboard() {
     }
     const days: Record<string, { count: number; totalAcc: number }> = {};
     realAttempts.forEach(att => {
-      const day = new Date(att.startedAt.seconds * 1000).toLocaleDateString("en-US", { weekday: "short" });
+      // startedAt is an ISO string on server-created attempts and a Timestamp on older ones.
+      const started = att.startedAt as unknown as { seconds?: number } | string;
+      const ms = typeof started === "string" ? Date.parse(started) : (started?.seconds ?? 0) * 1000;
+      if (!Number.isFinite(ms) || ms <= 0) return;
+      const day = new Date(ms).toLocaleDateString("en-US", { weekday: "short" });
       if (!days[day]) days[day] = { count: 0, totalAcc: 0 };
       days[day].count += 1;
       days[day].totalAcc += att.accuracy || 0;
@@ -90,10 +103,7 @@ export function ReportsDashboard() {
 
   const subjectData = useMemo(() => {
     const counts: Record<string, number> = {};
-    allQuestions.forEach(q => {
-      const subj = q.subjectId || "General";
-      counts[subj] = (counts[subj] || 0) + 1;
-    });
+    subjectCounts.filter((s) => s.count > 0).forEach((s) => { counts[s.name] = s.count; });
 
     const colors = [C.primary, C.sky600, C.violet600, "#EC4899", C.amber500];
     const entries = Object.entries(counts);
@@ -106,7 +116,7 @@ export function ReportsDashboard() {
       value: val,
       color: colors[idx % colors.length],
     }));
-  }, [allQuestions]);
+  }, [subjectCounts]);
 
   const filteredAttempts = realAttempts.filter((att: ExamAttempt) => {
     if (searchStudentQuery) {
@@ -136,9 +146,16 @@ export function ReportsDashboard() {
         setOverallRemarksInput("");
       }
 
+      // Only this attempt's questions, 30 ids per query (Firestore "in" limit).
+      const ids = [...new Set((attempt.answers || []).map((a) => a.questionId).filter(Boolean))] as string[];
+      const chunks = Array.from({ length: Math.ceil(ids.length / 30) }, (_, i) => ids.slice(i * 30, i * 30 + 30));
+      const attemptQuestions = (await Promise.all(chunks.map((ch) =>
+        queryDocuments<Question>(COLLECTIONS.QUESTIONS, [where(documentId(), "in", ch)]).catch(() => [] as Question[])
+      ))).flat();
+
       // Build breakdown items
       const breakdown: QuestionBreakdown[] = (attempt.answers || []).map((ans, idx) => {
-        const matchedQ = allQuestions.find((q) => q.id === ans.questionId);
+        const matchedQ = attemptQuestions.find((q) => q.id === ans.questionId);
         const userAns = Array.isArray(ans.selectedAnswer)
           ? ans.selectedAnswer.join(", ")
           : String(ans.selectedAnswer || "Unanswered");

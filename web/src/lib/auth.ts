@@ -18,7 +18,7 @@ import {
 } from "firebase/auth";
 import { auth, functions } from "./firebase";
 import { httpsCallable } from "firebase/functions";
-import { getDocument, setDocument, queryDocuments, COLLECTIONS, where } from "./firestore";
+import { getDocument, setDocument, queryDocuments, COLLECTIONS, where, mySchoolId } from "./firestore";
 import { provisionFullUserProfile, generateLoginId } from "./auth-provisioning";
 import { Timestamp } from "firebase/firestore";
 import { safeAsync, AppError, ErrorCode, extractFirebaseCode } from "./errors";
@@ -59,6 +59,7 @@ export async function updatePresence(uid: string, online: boolean): Promise<void
     await setDocument(COLLECTIONS.PRESENCE, uid, {
       isOnline: online,
       lastSeenAt: Timestamp.now(),
+      schoolId: mySchoolId(), // admins see only their own school's online users
     });
   } catch {
     // Presence update should not block
@@ -197,7 +198,7 @@ export async function signIn(
     if (profile.status === "pending") {
       await logLoginAudit("LOGIN_FAILED", { uid: profile.uid, loginId: profile.loginId, reason: "Account pending approval" });
       throw new AppError(ErrorCode.AUTH_FORBIDDEN, null, {
-        reason: "Your teacher registration request is pending Super Admin approval. Access will be granted once approved.",
+        reason: pendingMessage(profile),
       });
     }
 
@@ -318,6 +319,12 @@ export async function signInWithGoogle(): Promise<GoogleAuthResult> {
     }
 
     // 5. Check status for existing user
+    if (profile.status === "pending" || profile.status === "rejected") {
+      await firebaseSignOut(auth).catch(() => {});
+      throw new AppError(ErrorCode.AUTH_FORBIDDEN, null, {
+        reason: profile.status === "pending" ? pendingMessage(profile) : "Your registration was not approved. Please contact your school.",
+      });
+    }
     if (profile.status === "blocked" || profile.status === "disabled") {
       throw new AppError(ErrorCode.AUTH_FORBIDDEN, null, {
         reason: "Your account has been disabled. Please contact your administrator.",
@@ -353,6 +360,13 @@ export async function signInWithGoogle(): Promise<GoogleAuthResult> {
 }
 
 // ─── Sign Out ────────────────────────────────────────────────────────
+
+/** Students are approved by their school's admin; teachers by a superadmin. */
+export function pendingMessage(profile: Pick<User, "role">): string {
+  return profile.role === "student"
+    ? "Your account is waiting for approval from your school's administrator. You can sign in once it is approved."
+    : "Your teacher registration request is pending Super Admin approval. Access will be granted once approved.";
+}
 
 export async function signOut(): Promise<void> {
   return safeAsync(async () => {
@@ -438,7 +452,8 @@ export async function signUpStudent(
       name: userData.name,
       email,
       role: "student",
-      status: "active",
+      status: "pending", // the school's admin approves self sign-ups
+      approvalStatus: "pending",
       classIds: [`class-${userData.grade}`],
       grade: userData.grade,
       stream: userData.stream,
@@ -485,7 +500,8 @@ export async function signUpStudentGoogle(
       name: userData.name || currentUser.displayName || email.split("@")[0],
       email,
       role: "student",
-      status: "active",
+      status: "pending", // the school's admin approves self sign-ups
+      approvalStatus: "pending",
       classIds: [`class-${userData.grade}`],
       grade: userData.grade,
       stream: userData.stream,

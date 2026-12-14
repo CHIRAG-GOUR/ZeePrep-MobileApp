@@ -16,6 +16,8 @@ describe("study material visibility", () => {
     expect(resourceVisibleTo({}, student)).toBe(false); // no class chosen: hidden
     expect(resourceVisibleTo({ grade: "11", section: "A" }, student)).toBe(false);
     expect(resourceVisibleTo({ grade: "11", section: "b", schoolId: "s1" }, student)).toBe(true);
+    expect(resourceVisibleTo({ grade: "11", section: "A, B", schoolId: "s1" }, student)).toBe(true); // several sections
+    expect(resourceVisibleTo({ grade: "11", section: "A, C" }, student)).toBe(false);
     expect(resourceVisibleTo({ grade: "11", board: "ICSE" }, student)).toBe(false);
     expect(resourceVisibleTo({ grade: "11", stream: "Commerce" }, student)).toBe(false);
     expect(resourceVisibleTo({ grade: "11", schoolId: "s2" }, student)).toBe(false);

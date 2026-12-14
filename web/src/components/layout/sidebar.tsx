@@ -8,7 +8,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import {
   LayoutDashboard, Brain, BarChart3, User,
   FileText, Users, BookOpen, GraduationCap, Layers,
-  Trophy, FileSpreadsheet, Settings, Activity, Award
+  Trophy, FileSpreadsheet, Settings, Activity, Award, Building2
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -45,6 +45,7 @@ const adminNav: NavItem[] = [
   { label: "Live Monitor", href: "/teacher/monitor", icon: Activity },
   { label: "User Control", href: "/admin/users", icon: Users },
   { label: "Classes & Hierarchy", href: "/admin/hierarchy", icon: Layers },
+  { label: "Schools & Students", href: "/admin/schools", icon: Building2 },
   { label: "Question Bank", href: "/admin/upload", icon: FileSpreadsheet },
   { label: "Exams", href: "/admin/exams", icon: Brain },
   { label: "Study Resources", href: "/teacher/resources", icon: Layers },

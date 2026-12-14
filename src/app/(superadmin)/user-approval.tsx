@@ -15,7 +15,7 @@ import { useRouter } from "expo-router";
 import { useAuthStore } from "../../stores/auth-store";
 import { showZeeAlert } from "../../stores/alert-store";
 import {
-  getPendingTeacherApprovals,
+  getPendingApprovals,
   updateUserAccountStatus,
   getAllUsers,
   deleteUserAccountPermanently,
@@ -93,7 +93,7 @@ export default function UserApprovalScreen() {
     setLoading(true);
     try {
       const [pendingList, teachersList, usersList] = await Promise.all([
-        getPendingTeacherApprovals(),
+        getPendingApprovals(),
         getAllUsers("teacher"),
         getAllUsers(),
       ]);
@@ -122,10 +122,10 @@ export default function UserApprovalScreen() {
       const ok = await updateUserAccountStatus(teacher.uid, "active", "approved", currentUser || undefined);
       if (ok) {
         setPendingTeachers((prev) => prev.filter((t) => t.uid !== teacher.uid));
-        setAllTeachers((prev) => [{ ...teacher, status: "active", approvalStatus: "approved" }, ...prev]);
-        showZeeAlert("Teacher Approved", `${teacher.name || teacher.email} has been granted faculty portal access.`, [{ text: "OK" }], "success");
+        if (teacher.role === "teacher") setAllTeachers((prev) => [{ ...teacher, status: "active", approvalStatus: "approved" }, ...prev]);
+        showZeeAlert("Approved", `${teacher.name || teacher.email} can now sign in.`, [{ text: "OK" }], "success");
       } else {
-        showZeeAlert("Error", "Failed to approve faculty account.", [{ text: "OK" }], "error");
+        showZeeAlert("Error", "Failed to approve this account.", [{ text: "OK" }], "error");
       }
     } catch (err) {
       console.error("Error approving teacher:", err);
@@ -137,9 +137,9 @@ export default function UserApprovalScreen() {
       const ok = await updateUserAccountStatus(teacher.uid, "rejected", "rejected", currentUser || undefined);
       if (ok) {
         setPendingTeachers((prev) => prev.filter((t) => t.uid !== teacher.uid));
-        showZeeAlert("Teacher Rejected", `${teacher.name || teacher.email} access request has been rejected.`, [{ text: "OK" }], "info");
+        showZeeAlert("Rejected", `${teacher.name || teacher.email} access request has been rejected.`, [{ text: "OK" }], "info");
       } else {
-        showZeeAlert("Error", "Failed to reject faculty account.", [{ text: "OK" }], "error");
+        showZeeAlert("Error", "Failed to reject this account.", [{ text: "OK" }], "error");
       }
     } catch (err) {
       console.error("Error rejecting teacher:", err);
@@ -200,7 +200,7 @@ export default function UserApprovalScreen() {
             onPress={() => setActiveTab("approvals")}
           >
             <Text style={[styles.tabChipText, activeTab === "approvals" && styles.tabChipTextActive]}>
-              Teacher Approvals ({pendingTeachers.length})
+              Approvals ({pendingTeachers.length})
             </Text>
           </TouchableOpacity>
 
@@ -271,7 +271,9 @@ export default function UserApprovalScreen() {
                   </View>
                   <Text style={styles.teacherEmail}>{t.email}</Text>
                   <Text style={styles.teacherMeta}>
-                    Subject: {t.subject || "General Science"} • Grade {t.grade || "N/A"}
+                    {t.role === "student"
+                      ? `Student • Class ${t.grade || "N/A"}${t.section ? `-${t.section}` : ""}`
+                      : `Teacher • Subject: ${t.subject || "General Science"} • Grade ${t.grade || "N/A"}`}
                   </Text>
                 </View>
 
@@ -294,7 +296,7 @@ export default function UserApprovalScreen() {
               <UserCheck size={36} color={ZEEPREP_THEME.colors.textMuted} />
               <Text style={styles.emptyTitle}>No Pending Approvals</Text>
               <Text style={styles.emptySub}>
-                All faculty registration requests have been reviewed and verified.
+                All teacher and student registration requests have been reviewed.
               </Text>
             </View>
           )

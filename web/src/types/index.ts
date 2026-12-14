@@ -186,6 +186,7 @@ export interface DoubtReply {
 }
 
 export interface DoubtItem {
+  schoolId?: string;
   id: string;
   title: string;
   description: string;
@@ -202,6 +203,7 @@ export interface DoubtItem {
 }
 
 export interface StudentResourceViewLog {
+  schoolId?: string;
   id: string;
   studentId: string;
   resourceId: string;

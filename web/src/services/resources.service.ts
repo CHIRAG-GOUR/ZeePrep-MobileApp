@@ -287,6 +287,7 @@ export async function logStudentStudyTime(
       resourceId,
       resourceTitle,
       grade,
+      schoolId: mySchoolId(),
       timeSpentSeconds: secondsSpent,
       lastViewedAt: Timestamp.now(),
     };

@@ -1,4 +1,4 @@
-import { setDocument, getDocument, COLLECTIONS } from "@/lib/firestore";
+import { setDocument, getDocument, COLLECTIONS, mySchoolId } from "@/lib/firestore";
 import { Timestamp } from "firebase/firestore";
 
 export interface MediaPlaybackProgress {
@@ -54,6 +54,7 @@ export async function saveMediaProgress(params: {
         watchPct,
         completed,
         speedUsed: params.speedUsed || 1,
+        schoolId: mySchoolId(),
         updatedAt: Timestamp.now(),
       }
     );

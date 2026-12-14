@@ -335,6 +335,7 @@ export async function logStudyTime(user: User | null, res: NormalizedResource, s
       resourceId: res.id,
       resourceTitle: res.title,
       grade: String(user.grade || res.grade || ""),
+      schoolId: user.schoolId || "",
       timeSpentSeconds: Math.round(seconds),
       lastViewedAt: serverTimestamp(),
     });

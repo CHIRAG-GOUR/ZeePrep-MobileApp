@@ -600,6 +600,7 @@ export function TeacherResourceManager() {
                         <option key={g} value={g}>Class / Grade {g}</option>
                       ))}
                     </select>
+                    <SectionPicker value={formData.section} onChange={(section) => setFormData((prev) => ({ ...prev, section }))} />
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs font-bold text-slate-700 uppercase tracking-wider">Subject Name *</Label>
@@ -717,6 +718,7 @@ export function TeacherResourceManager() {
                         <option key={g} value={g}>Class / Grade {g}</option>
                       ))}
                     </select>
+                    <SectionPicker value={formData.section} onChange={(section) => setFormData((prev) => ({ ...prev, section }))} />
                   </div>
 
                   <div className="space-y-1">
@@ -938,6 +940,31 @@ export function TeacherResourceManager() {
           </DialogContent>
         </Dialog>
       )}
+    </div>
+  );
+}
+
+const SECTION_OPTIONS = ["A", "B", "C", "D", "E"];
+
+/** "All" or a list like "A, C": students of any listed section see the material. */
+function SectionPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const list = value && value !== "All" ? value.split(",").map((s) => s.trim()).filter(Boolean) : [];
+  const toggle = (sec: string) => {
+    const next = list.includes(sec) ? list.filter((s) => s !== sec) : [...list, sec];
+    onChange(next.length ? SECTION_OPTIONS.filter((s) => next.includes(s)).join(", ") : "All");
+  };
+  const chip = (on: boolean) =>
+    `px-2.5 py-1 rounded-lg text-[11px] font-bold border ${on ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-600 border-slate-200"}`;
+  return (
+    <div className="flex flex-wrap gap-1.5 pt-1.5" role="group" aria-label="Sections">
+      <button type="button" className={chip(list.length === 0)} aria-pressed={list.length === 0} onClick={() => onChange("All")}>
+        All sections
+      </button>
+      {SECTION_OPTIONS.map((sec) => (
+        <button key={sec} type="button" className={chip(list.includes(sec))} aria-pressed={list.includes(sec)} onClick={() => toggle(sec)}>
+          Sec {sec}
+        </button>
+      ))}
     </div>
   );
 }

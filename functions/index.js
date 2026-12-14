@@ -417,6 +417,33 @@ exports.acceptInvitation = functions.region(REGION).https.onCall(async (data, co
   return acceptInvitation(data, context);
 });
 
+// Bulk student import (CSV/Excel on the website): admins into their own school.
+exports.importStudents = functions
+  .region(REGION)
+  .runWith({ memory: "512MB", timeoutSeconds: 300 })
+  .https.onCall(async (data, context) => {
+    const caller = await requireCallableAuth(context, ADMIN_ROLES);
+    return require("./lib/import-students").importStudents(data, caller);
+  });
+
+// A user moved school: their reports, attempts and logs move with them.
+exports.onUserSchoolChanged = functions
+  .region(REGION)
+  .runWith({ timeoutSeconds: 300 })
+  .firestore.document("users/{uid}")
+  .onUpdate(async (change, context) => {
+    const before = change.before.get("schoolId") || "";
+    const after = change.after.get("schoolId") || "";
+    if (!after || before === after) return;
+    await require("./lib/schools").moveUserRecords(context.params.uid, after);
+  });
+
+// Warm exam servers only around scheduled exam windows (see lib/warmup.js).
+exports.examWarmup = require("firebase-functions/v2/scheduler").onSchedule(
+  { schedule: "every 5 minutes", region: REGION, timeoutSeconds: 120, maxInstances: 1 },
+  async () => { await require("./lib/warmup").warmExamServers(); }
+);
+
 // Account provisioning (Admin SDK), guarded by the PROVISION_TOKEN env var.
 exports.provisionAccounts = functions
   .region(REGION)

@@ -15,7 +15,6 @@ import { useRouter } from "expo-router";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
 import { auth, db } from "../../lib/firebase";
-import { useAuthStore } from "../../stores/auth-store";
 import { ZEEPREP_THEME } from "../../constants/theme";
 import {
   BookOpen,
@@ -36,7 +35,6 @@ import { C } from "../../constants/tokens";
 
 export default function RegisterScreen() {
   const router = useRouter();
-  const setUser = useAuthStore((state) => state.setUser);
 
   const [role, setRole] = useState<"student" | "teacher">("student");
 
@@ -135,19 +133,20 @@ export default function RegisterScreen() {
         schoolId,
         schoolName: schools.find((sc) => sc.id === schoolId)?.name || "",
         subject: role === "teacher" ? subject : null,
-        status: role === "teacher" ? ("pending" as const) : ("active" as const),
-        approvalStatus: role === "teacher" ? ("pending" as const) : ("approved" as const),
+        // Everyone who signs up waits for their school's admin (students) or a superadmin (teachers).
+        status: "pending" as const,
+        approvalStatus: "pending" as const,
         createdAt: new Date().toISOString(),
       };
 
       await setDoc(doc(db, "users", uid), newUserProfile);
 
-      if (role === "teacher") {
-        setSuccessMessage(`Account created! Your Faculty Login ID is: ${loginId}. Approval pending.`);
-      } else {
-        setUser(newUserProfile as any);
-        router.replace("/(tabs)" as any);
-      }
+      await auth.signOut().catch(() => {});
+      setSuccessMessage(
+        role === "teacher"
+          ? `Account created! Your Faculty Login ID is: ${loginId}. Approval pending.`
+          : `Account created! Your Login ID is: ${loginId}. Your school will approve it shortly; then you can sign in.`
+      );
     } catch (error: any) {
       console.error("Register Error:", error);
       let msg = "Failed to create account. Please try again.";

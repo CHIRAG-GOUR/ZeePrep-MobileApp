@@ -570,6 +570,8 @@ async function submitExamAttempt(data, caller, nowMs = Date.now(), options = {})
 }
 
 module.exports = {
+  OPEN_EXAM_STATUSES,
+  toMillis,
   SUBMIT_GRACE_MS,
   sanitizeAnswers,
   sanitizeQuestionForStudent,

@@ -327,7 +327,7 @@ describe("adminBackfill", () => {
     expect(await school("study_resources", "r1")).toBe(WORLD);
     expect(await school("reports", "s1_byTeacher")).toBe(HIGH);
     expect(await school("leaderboard", "s2")).toBe(INTL);
-    expect((await db.collection("schools").get()).docs.map((d) => d.id).sort()).toEqual([HIGH, INTL, WORLD]);
+    expect((await db.collection("schools").get()).docs.map((d: { id: string }) => d.id).sort()).toEqual([HIGH, INTL, WORLD]);
     expect((await backfill.runBackfill({ mode: "schools" }, superadmin)).usersSet).toBe(0); // idempotent
 
     const merged = await backfill.runBackfill({ mode: "mergeSchool", from: HIGH, to: WORLD }, superadmin);
@@ -340,6 +340,23 @@ describe("adminBackfill", () => {
 
   it("is superadmin-only", async () => {
     await expect(backfill.runBackfill({ mode: "leaderboard" }, { uid: "t", role: "teacher", profile: {} })).rejects.toMatchObject({ code: "permission-denied" });
+  });
+});
+
+describe("moveUserRecords", () => {
+  const { moveUserRecords } = require("../../functions/lib/schools.js");
+  it("moves a student's own records to their new school", async () => {
+    const HIGH = "cambridge-court-high-school";
+    await db.collection("schools").doc(HIGH).set({ name: "Cambridge Court High School" });
+    await db.collection("reports").doc("mv_r").set({ studentId: "mv", schoolId: "old" });
+    await db.collection("study_time_logs").doc("mv_l").set({ userId: "mv", schoolId: "old" });
+    await db.collection("leaderboard").doc("mv").set({ studentId: "mv", schoolId: "old" });
+    await db.collection("reports").doc("other_r").set({ studentId: "other", schoolId: "old" });
+    expect(await moveUserRecords("mv", HIGH)).toBe(3);
+    expect((await db.collection("reports").doc("mv_r").get()).get("schoolName")).toBe("Cambridge Court High School");
+    expect((await db.collection("study_time_logs").doc("mv_l").get()).get("schoolId")).toBe(HIGH);
+    expect((await db.collection("reports").doc("other_r").get()).get("schoolId")).toBe("old");
+    expect(await moveUserRecords("mv", "nowhere")).toBeNull();
   });
 });
 

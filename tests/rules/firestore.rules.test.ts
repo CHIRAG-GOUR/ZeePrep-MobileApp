@@ -113,8 +113,9 @@ describe("users", () => {
     await assertFails(updateDoc(doc(as(TEACHER), "users", TEACHER), { classIds: ["7", "10"] }));
   });
 
-  it("allows student self-registration but not as teacher-active or admin", async () => {
-    await assertSucceeds(setDoc(doc(as("new_s", "new_s@x.test"), "users", "new_s"), { role: "student", status: "active", email: "new_s@x.test" }));
+  it("allows student self-registration (pending approval) but not as teacher-active or admin", async () => {
+    await assertSucceeds(setDoc(doc(as("new_s", "new_s@x.test"), "users", "new_s"), { role: "student", status: "pending", email: "new_s@x.test" }));
+    await assertFails(setDoc(doc(as("new_s2", "new_s2@x.test"), "users", "new_s2"), { role: "student", status: "active", email: "new_s2@x.test" }));
     await assertFails(setDoc(doc(as("new_a", "new_a@x.test"), "users", "new_a"), { role: "admin", status: "active", email: "new_a@x.test" }));
     await assertSucceeds(setDoc(doc(as("new_t", "new_t@x.test"), "users", "new_t"), { role: "teacher", status: "pending", email: "new_t@x.test" }));
     await assertFails(setDoc(doc(as("new_t2", "new_t2@x.test"), "users", "new_t2"), { role: "teacher", status: "active", email: "new_t2@x.test" }));
@@ -261,9 +262,10 @@ describe("answer keys and presence", () => {
   });
 
   it("lets users write only their own presence, admins read it", async () => {
-    await assertSucceeds(setDoc(doc(as(STUDENT), "presence", STUDENT), { isOnline: true }));
-    await assertFails(setDoc(doc(as(STUDENT), "presence", OTHER_STUDENT), { isOnline: true }));
-    await assertFails(setDoc(doc(as(STUDENT), "presence", STUDENT), { isOnline: true, role: "admin" }));
+    await assertSucceeds(setDoc(doc(as(STUDENT), "presence", STUDENT), { isOnline: true, schoolId: S }));
+    await assertFails(setDoc(doc(as(STUDENT), "presence", STUDENT), { isOnline: true, schoolId: "s2" }));
+    await assertFails(setDoc(doc(as(STUDENT), "presence", OTHER_STUDENT), { isOnline: true, schoolId: S }));
+    await assertFails(setDoc(doc(as(STUDENT), "presence", STUDENT), { isOnline: true, schoolId: S, role: "admin" }));
     await assertFails(getDoc(doc(as(STUDENT), "presence", STUDENT)));
     await assertSucceeds(getDoc(doc(as(ADMIN), "presence", STUDENT)));
   });
@@ -364,6 +366,16 @@ describe("schools are separate", () => {
     await assertSucceeds(updateDoc(doc(as(S2_ADMIN), "users", S2_STUDENT), { status: "disabled" }));
   });
 
+  it("lets only a superadmin add a school, with just a name", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "users", "sa_3"), { uid: "sa_3", role: "superadmin", status: "active" });
+    });
+    await assertFails(setDoc(doc(as(ADMIN), "schools", "new-school"), { name: "New School" }));
+    await assertFails(setDoc(doc(as("sa_3"), "schools", "bad-school"), { name: "New School", admin: "x" }));
+    await assertFails(setDoc(doc(as("sa_3"), "schools", "bad-school"), { name: "NS" }));
+    await assertSucceeds(setDoc(doc(as("sa_3"), "schools", "new-school"), { name: "New School", status: "active", createdAt: "2026-12-14" }));
+  });
+
   it("stops anyone but a superadmin moving records between schools", async () => {
     await assertFails(updateDoc(doc(as(STUDENT), "users", STUDENT), { schoolId: "s2" }));
     await assertFails(updateDoc(doc(as(ADMIN), "users", STUDENT), { schoolId: "s2" }));
@@ -382,8 +394,8 @@ describe("schools are separate", () => {
   });
 
   it("lets self sign-up join only a school that exists", async () => {
-    await assertSucceeds(setDoc(doc(as("su1", "su1@x.test"), "users", "su1"), { role: "student", status: "active", email: "su1@x.test", schoolId: "s2" }));
-    await assertFails(setDoc(doc(as("su2", "su2@x.test"), "users", "su2"), { role: "student", status: "active", email: "su2@x.test", schoolId: "made-up" }));
+    await assertSucceeds(setDoc(doc(as("su1", "su1@x.test"), "users", "su1"), { role: "student", status: "pending", email: "su1@x.test", schoolId: "s2" }));
+    await assertFails(setDoc(doc(as("su2", "su2@x.test"), "users", "su2"), { role: "student", status: "pending", email: "su2@x.test", schoolId: "made-up" }));
     await assertSucceeds(getDocs(collection(anon(), "schools")));
     await assertFails(setDoc(doc(as(ADMIN), "schools", "s3"), { name: "Mine" }));
   });

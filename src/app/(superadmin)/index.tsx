@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useAuthStore } from "../../stores/auth-store";
-import { getPlatformInsights, getPendingTeacherApprovals } from "../../services/firestore";
+import { getPlatformInsights, getPendingApprovals } from "../../services/firestore";
 import { ZEEPREP_THEME } from "../../constants/theme";
 import {
   ShieldAlert,
@@ -79,7 +79,7 @@ export default function SuperAdminDashboardScreen() {
     try {
       const [m, teachers] = await Promise.all([
         getPlatformInsights(),
-        getPendingTeacherApprovals(),
+        getPendingApprovals(),
       ]);
       if (m) {
         setMetrics((prev) => ({ ...prev, ...m }));

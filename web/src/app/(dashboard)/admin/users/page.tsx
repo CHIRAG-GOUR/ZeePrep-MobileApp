@@ -12,8 +12,9 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { queryDocuments, setDocument, deleteDocument, COLLECTIONS, inMySchool } from "@/lib/firestore";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryDocuments, setDocument, deleteDocument, getCollectionCount, COLLECTIONS, inMySchool, where, orderBy, limit, startAfter } from "@/lib/firestore";
+import { documentId, Timestamp } from "firebase/firestore";
 import type { User, UserRole, Invitation } from "@/types";
 import {
   Users, Search, Shield, Edit3, Clock, UserPlus, X, Eye, FileText, Send, Link as LinkIcon, Ban, CheckCircle2, AlertCircle, Copy,
@@ -58,7 +59,7 @@ export default function SuperAdminUsersPage() {
     try {
       await setDocument(COLLECTIONS.USERS, u.uid, { schoolId: school.id, schoolName: school.name });
       if (u.uid === currentAdmin?.uid) useAuthStore.getState().setUser({ ...currentAdmin, schoolId: school.id, schoolName: school.name });
-      await queryClient.invalidateQueries({ queryKey: ["superadmin-users"] });
+      await refetchUsers();
       showToast(`${u.name || u.email} moved to ${school.name}`, "success");
     } catch (err) {
       showToast(`School not changed: ${err instanceof Error ? err.message : "unknown error"}`, "error");
@@ -71,7 +72,7 @@ export default function SuperAdminUsersPage() {
     setRoleSavingUid(u.uid);
     try {
       await httpsCallable(functions, "setUserRole")({ uid: u.uid, role });
-      await queryClient.invalidateQueries({ queryKey: ["superadmin-users"] });
+      await refetchUsers();
       showToast(`${u.name || u.email} is now ${role.toUpperCase()}`, "success");
     } catch (err) {
       showToast(`Role not changed: ${err instanceof Error ? err.message : "unknown error"}`, "error");
@@ -122,23 +123,59 @@ export default function SuperAdminUsersPage() {
     setTimeout(() => setNotificationMsg(null), 4500);
   };
 
-  // Fetch Users
-  const { data: users = [], isLoading: isLoadingUsers, refetch: refetchUsers } = useQuery<User[]>({
-    queryKey: ["superadmin-users"],
-    queryFn: async () => {
-      const [list, presence] = await Promise.all([
-        queryDocuments<User>(COLLECTIONS.USERS, inMySchool()),
-        queryDocuments<{ id: string; isOnline?: boolean; lastSeenAt?: User["lastSeenAt"] }>(COLLECTIONS.PRESENCE, []).catch(() => []),
-      ]);
-      // Heartbeat is every 60s and tab close can't write, so a stale beat means offline.
-      const fresh = Date.now() - 3 * 60_000;
-      const byId = new Map(presence.map((p) => [p.id, p]));
-      return list.map((u) => {
-        const p = byId.get(u.uid);
-        return { ...u, isOnline: !!p?.isOnline && (p.lastSeenAt?.toMillis?.() ?? 0) > fresh, lastSeenAt: p?.lastSeenAt ?? u.lastSeenAt };
-      });
-    },
+  // Users. A school can have tens of thousands of students, so they are never downloaded whole:
+  // staff and accounts waiting for approval load in full (small), students load a page at a time
+  // (or by email / Login ID search), online users come from recent presence heartbeats, and totals
+  // are server-side counts.
+  const STUDENT_PAGE = 100;
+  const [studentSearch, setStudentSearch] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setStudentSearch(search.trim().toLowerCase()), 400);
+    return () => clearTimeout(t);
+  }, [search]);
+  const refetchUsers = () => queryClient.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("admin-users") });
+
+  const { data: staff = [], isLoading: isLoadingUsers } = useQuery<User[]>({
+    queryKey: ["admin-users-staff"],
+    queryFn: () => queryDocuments<User>(COLLECTIONS.USERS, [where("role", "in", ["teacher", "admin", "superadmin"]), ...inMySchool()]),
   });
+  const { data: pendingUsers = [] } = useQuery<User[]>({
+    queryKey: ["admin-users-pending"],
+    queryFn: () => queryDocuments<User>(COLLECTIONS.USERS, [where("status", "==", "pending"), ...inMySchool()]),
+  });
+  const studentPages = useInfiniteQuery({
+    queryKey: ["admin-users-students", studentSearch],
+    initialPageParam: "",
+    queryFn: ({ pageParam }) => {
+      const c = [where("role", "==", "student"), ...inMySchool()];
+      if (/^zp-/i.test(studentSearch)) return queryDocuments<User>(COLLECTIONS.USERS, [...c, where("loginId", "==", studentSearch.toUpperCase()), limit(5)]);
+      if (studentSearch) c.push(where("email", ">=", studentSearch), where("email", "<=", `${studentSearch}\uf8ff`));
+      return queryDocuments<User>(COLLECTIONS.USERS, [...c, orderBy("email"), ...(pageParam ? [startAfter(pageParam)] : []), limit(STUDENT_PAGE)]);
+    },
+    getNextPageParam: (last) => (last.length === STUDENT_PAGE ? last[last.length - 1].email : undefined),
+  });
+  const { data: online = [] } = useQuery<User[]>({
+    queryKey: ["admin-users-online"],
+    queryFn: async () => {
+      // Heartbeat is every 60s and tab close can't write, so only a recent beat means online.
+      const beats = await queryDocuments<{ id: string; isOnline?: boolean }>(COLLECTIONS.PRESENCE, [
+        ...inMySchool(), where("lastSeenAt", ">", Timestamp.fromMillis(Date.now() - 3 * 60_000)), limit(500),
+      ]).catch(() => []);
+      const ids = beats.filter((b) => b.isOnline).map((b) => b.id);
+      const chunks = Array.from({ length: Math.ceil(ids.length / 30) }, (_, i) => ids.slice(i * 30, i * 30 + 30));
+      const found = await Promise.all(chunks.map((ch) => queryDocuments<User>(COLLECTIONS.USERS, [where(documentId(), "in", ch), ...inMySchool()])));
+      return found.flat().map((u) => ({ ...u, isOnline: true }));
+    },
+    refetchInterval: 60_000,
+  });
+  const { data: totalUsers } = useQuery<number>({
+    queryKey: ["admin-users-count"],
+    queryFn: () => getCollectionCount(COLLECTIONS.USERS, inMySchool()),
+  });
+  const onlineIds = new Set(online.map((u) => u.uid));
+  const byUid = new Map<string, User>();
+  [...staff, ...pendingUsers, ...(studentPages.data?.pages.flat() ?? []), ...online].forEach((u) => byUid.set(u.uid, { ...u, isOnline: onlineIds.has(u.uid) }));
+  const users = Array.from(byUid.values());
 
   // Fetch Invitations
   const { data: invitations = [], isLoading: isLoadingInvitations, refetch: refetchInvitations } = useQuery<Invitation[]>({
@@ -168,7 +205,7 @@ export default function SuperAdminUsersPage() {
       u.email?.toLowerCase().includes(search.toLowerCase()) ||
       u.loginId?.toLowerCase().includes(search.toLowerCase());
     return matchesRole && matchesSearch;
-  });
+  }).sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
 
   // Handle Deletion Modal Launch
   const handleStartDeletion = (u: User) => {
@@ -259,6 +296,20 @@ export default function SuperAdminUsersPage() {
       showToast(`Password reset link sent to ${email}`, "success");
     } catch (err: any) {
       showToast(err?.message || "Failed to send password reset email", "error");
+    }
+  };
+
+  // Students who signed up themselves wait for their school's admin.
+  const pendingStudents = pendingUsers.filter((u) => u.role === "student");
+  const handleStudentApproval = async (u: User, approve: boolean) => {
+    try {
+      await setDocument(COLLECTIONS.USERS, u.uid, approve
+        ? { status: "active", approvalStatus: "approved" }
+        : { status: "rejected", approvalStatus: "rejected" });
+      showToast(`${u.name || u.email} ${approve ? "approved" : "rejected"}`, approve ? "success" : "info");
+      refetchUsers();
+    } catch {
+      showToast("Could not update this student", "error");
     }
   };
 
@@ -397,7 +448,7 @@ export default function SuperAdminUsersPage() {
         isOpen={showBatchPromoteModal}
         onClose={() => setShowBatchPromoteModal(false)}
         onSuccess={() => {
-          queryClient.invalidateQueries({ queryKey: ["superadmin-users"] });
+          refetchUsers();
         }}
       />
 
@@ -428,7 +479,12 @@ export default function SuperAdminUsersPage() {
               value="users"
               className="rounded-xl text-xs font-extrabold px-3.5 py-2.5 flex items-center gap-2 shrink-0 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs"
             >
-              <Users className="h-4 w-4 text-purple-600 shrink-0" /> All Users ({users.length})
+              <Users className="h-4 w-4 text-purple-600 shrink-0" /> All Users ({totalUsers ?? users.length})
+              {pendingStudents.length > 0 && (
+                <span className="rounded-full bg-amber-500 px-1.5 text-[10px] font-black text-white" title="Students waiting for approval">
+                  {pendingStudents.length} to approve
+                </span>
+              )}
             </TabsTrigger>
 
             <TabsTrigger
@@ -442,7 +498,7 @@ export default function SuperAdminUsersPage() {
               value="active"
               className="rounded-xl text-xs font-extrabold px-3.5 py-2.5 flex items-center gap-2 shrink-0 data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs"
             >
-              <Activity className="h-4 w-4 text-emerald-600 animate-pulse shrink-0" /> Active Sessions ({users.filter(u => u.isOnline).length})
+              <Activity className="h-4 w-4 text-emerald-600 animate-pulse shrink-0" /> Active Sessions ({online.length})
             </TabsTrigger>
           </TabsList>
 
@@ -450,7 +506,7 @@ export default function SuperAdminUsersPage() {
             <div className="relative">
               <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
-                aria-label="Search name, email, or ID..." placeholder="Search name, email, or ID..."
+                aria-label="Search email or Login ID" placeholder="Search email or Login ID (ZP-...)"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="h-10 w-56 pl-9 rounded-xl text-xs bg-canvas border-slate-200 focus:bg-white"
@@ -786,9 +842,20 @@ export default function SuperAdminUsersPage() {
                       )}
                     </TableCell>
                     <TableCell>
-                      <Badge className="bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">
-                        {(u.status || "active").toUpperCase()}
-                      </Badge>
+                      {u.status === "pending" && u.role === "student" ? (
+                        <div className="flex items-center gap-1">
+                          <Button size="sm" onClick={() => handleStudentApproval(u, true)} className="h-7 rounded-lg bg-emerald-600 px-2 text-[10px] font-extrabold text-white hover:bg-emerald-500">
+                            Approve
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => handleStudentApproval(u, false)} className="h-7 rounded-lg px-2 text-[10px] font-extrabold text-rose-700">
+                            Reject
+                          </Button>
+                        </div>
+                      ) : (
+                        <Badge className={`${u.status === "pending" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"} font-extrabold text-[10px]`}>
+                          {(u.status || "active").toUpperCase()}
+                        </Badge>
+                      )}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1.5">
@@ -813,6 +880,13 @@ export default function SuperAdminUsersPage() {
                 ))}
               </TableBody>
             </Table>
+            {studentPages.hasNextPage && (
+              <div className="flex justify-center pt-4">
+                <Button variant="outline" size="sm" onClick={() => studentPages.fetchNextPage()} disabled={studentPages.isFetchingNextPage} className="rounded-xl text-xs font-bold">
+                  {studentPages.isFetchingNextPage ? "Loading…" : `Load ${STUDENT_PAGE} more students`}
+                </Button>
+              </div>
+            )}
           </Card>
         </TabsContent>
 
@@ -892,7 +966,7 @@ export default function SuperAdminUsersPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {users.map((u) => (
+                {online.map((u) => (
                   <TableRow key={u.uid} className={`hover:bg-canvas/80 ${u.isOnline ? "bg-emerald-50/30" : ""}`}>
                     <TableCell>
                       <div className="flex items-center gap-3">

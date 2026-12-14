@@ -213,26 +213,23 @@ export async function getSchools(): Promise<{ id: string; name: string }[]> {
 
 export async function getAllUsers(roleFilter?: UserRole): Promise<User[]> {
   try {
-    let q = query(collection(db, "users"), ...inMySchool(), orderBy("createdAt", "desc"), limit(100));
-    if (roleFilter) {
-      q = query(collection(db, "users"), where("role", "==", roleFilter), ...inMySchool(), limit(100));
-    }
-    const snapshot = await getDocs(q);
-    const users: User[] = [];
-    snapshot.forEach((d) => {
-      users.push({ uid: d.id, ...d.data() } as User);
-    });
-    return users;
+    // Ordered by email, which every account has (ordering by createdAt silently dropped
+    // provisioned accounts that have no createdAt). Bounded: the website pages through the rest.
+    const byRole = roleFilter ? [where("role", "==", roleFilter)] : [];
+    const snapshot = await getDocs(query(collection(db, "users"), ...byRole, ...inMySchool(), orderBy("email"), limit(200)));
+    const users: User[] = snapshot.docs.map((d) => ({ uid: d.id, ...d.data() } as User));
+    const time = (v: unknown) => new Date((v as any)?.toDate?.() ?? (v as any) ?? 0).getTime() || 0;
+    return users.sort((a, b) => time(b.createdAt) - time(a.createdAt));
   } catch (error) {
     return [];
   }
 }
 
-export async function getPendingTeacherApprovals(): Promise<User[]> {
+/** Teachers and self-registered students of the viewer's school waiting for approval. */
+export async function getPendingApprovals(): Promise<User[]> {
   try {
     const q = query(
       collection(db, "users"),
-      where("role", "==", "teacher"),
       where("status", "==", "pending"),
       ...inMySchool()
     );
@@ -256,7 +253,7 @@ export async function updateUserAccountStatus(
   try {
     await updateDoc(doc(db, "users", targetUid), {
       status,
-      approvalStatus: approvalStatus || status === "active" ? "approved" : "rejected",
+      approvalStatus: approvalStatus || (status === "active" ? "approved" : "rejected"),
       updatedAt: new Date().toISOString(),
     });
 
@@ -1147,6 +1144,7 @@ export async function requestStudyResourceFromTeacher(
       studentEmail: student?.email || "",
       grade: student?.grade || "10",
       section: student?.section || "A",
+      schoolId: student?.schoolId || "",
       subject: subject || "General",
       topic: topic,
       examTitle: examTitle || "",
@@ -1188,7 +1186,7 @@ export async function getTeacherNotifications(
 ): Promise<TeacherResourceNotification[]> {
   try {
     const notifsRef = collection(db, "notifications");
-    const q = query(notifsRef, orderBy("createdAt", "desc"), limit(50));
+    const q = query(notifsRef, ...inMySchool(), orderBy("createdAt", "desc"), limit(50));
     const snap = await getDocs(q);
     const results: TeacherResourceNotification[] = [];
     snap.forEach((docSnap) => {
@@ -1218,7 +1216,7 @@ export function subscribeToTeacherNotifications(
 ): () => void {
   try {
     const notifsRef = collection(db, "notifications");
-    const q = query(notifsRef, orderBy("createdAt", "desc"), limit(50));
+    const q = query(notifsRef, ...inMySchool(), orderBy("createdAt", "desc"), limit(50));
     const unsubscribe = onSnapshot(
       q,
       (snap) => {

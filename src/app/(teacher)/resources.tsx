@@ -69,6 +69,15 @@ interface BatchFileItem {
 
 const AVAILABLE_CLASSES = ["8", "9", "10", "11", "12"];
 const SECTIONS = ["All", "A", "B", "C", "D", "E"];
+/** Section value is "All" or a list like "A, C" (students of any listed section see it). */
+const sectionList = (v: string) => (v === "All" ? [] : v.split(",").map((s) => s.trim()).filter(Boolean));
+const toggleSection = (cur: string, sec: string) => {
+  if (sec === "All") return "All";
+  const list = sectionList(cur);
+  const next = list.includes(sec) ? list.filter((s) => s !== sec) : [...list, sec];
+  return next.length ? SECTIONS.filter((s) => next.includes(s)).join(", ") : "All";
+};
+const sectionOn = (cur: string, sec: string) => (sec === "All" ? sectionList(cur).length === 0 : sectionList(cur).includes(sec));
 const { width: screenWidth } = Dimensions.get("window");
 
 export default function TeacherResourcesScreen() {
@@ -147,7 +156,7 @@ export default function TeacherResourcesScreen() {
     setEditing(res);
     setEditTitle(res.title);
     setEditTopic(res.topic);
-    setEditSection(res.section && SECTIONS.includes(res.section) ? res.section : "All");
+    setEditSection(res.section || "All");
   };
 
   const handleSaveEdit = async () => {
@@ -581,17 +590,17 @@ export default function TeacherResourcesScreen() {
 
               {/* Section */}
               <View style={styles.formGroup}>
-                <Text style={styles.label}>Section</Text>
+                <Text style={styles.label}>Sections</Text>
                 <View style={styles.multiClassRow}>
                   {SECTIONS.map((sec) => (
                     <TouchableOpacity
                       key={`sec-${sec}`}
-                      style={[styles.multiClassChip, section === sec && styles.multiClassChipActive]}
-                      onPress={() => setSection(sec)}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: section === sec }}
+                      style={[styles.multiClassChip, sectionOn(section, sec) && styles.multiClassChipActive]}
+                      onPress={() => setSection((cur) => toggleSection(cur, sec))}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: sectionOn(section, sec) }}
                     >
-                      <Text style={[styles.multiClassChipText, section === sec && styles.multiClassChipTextActive]}>
+                      <Text style={[styles.multiClassChipText, sectionOn(section, sec) && styles.multiClassChipTextActive]}>
                         {sec === "All" ? "All sections" : `Section ${sec}`}
                       </Text>
                     </TouchableOpacity>
@@ -756,17 +765,17 @@ export default function TeacherResourcesScreen() {
                 <TextInput style={styles.input} value={editTopic} onChangeText={setEditTopic} accessibilityLabel="Topic or chapter" />
               </View>
               <View style={styles.formGroup}>
-                <Text style={styles.label}>Section</Text>
+                <Text style={styles.label}>Sections</Text>
                 <View style={styles.multiClassRow}>
                   {SECTIONS.map((sec) => (
                     <TouchableOpacity
                       key={`edit-sec-${sec}`}
-                      style={[styles.multiClassChip, editSection === sec && styles.multiClassChipActive]}
-                      onPress={() => setEditSection(sec)}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: editSection === sec }}
+                      style={[styles.multiClassChip, sectionOn(editSection, sec) && styles.multiClassChipActive]}
+                      onPress={() => setEditSection((cur) => toggleSection(cur, sec))}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: sectionOn(editSection, sec) }}
                     >
-                      <Text style={[styles.multiClassChipText, editSection === sec && styles.multiClassChipTextActive]}>
+                      <Text style={[styles.multiClassChipText, sectionOn(editSection, sec) && styles.multiClassChipTextActive]}>
                         {sec === "All" ? "All sections" : `Section ${sec}`}
                       </Text>
                     </TouchableOpacity>

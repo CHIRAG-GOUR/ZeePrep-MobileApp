@@ -1,11 +1,4 @@
-import {
-  setDocument,
-  queryDocuments,
-  COLLECTIONS,
-  where,
-  updateDocument,
-  Timestamp,
-} from "@/lib/firestore";
+import { setDocument, queryDocuments, COLLECTIONS, where, updateDocument, Timestamp, inMySchool, mySchoolId } from "@/lib/firestore";
 import type { DoubtItem, DoubtReply, UserRole } from "@/types";
 
 export const SEED_DOUBTS: DoubtItem[] = [];
@@ -30,6 +23,7 @@ export async function createDoubt(data: {
     studentId: data.studentId,
     studentName: data.studentName,
     status: "open",
+    schoolId: mySchoolId(),
     replies: [],
     createdAt: now,
     updatedAt: now,
@@ -54,7 +48,7 @@ export async function createDoubt(data: {
 
 export async function getDoubts(grade?: string): Promise<DoubtItem[]> {
   try {
-    const constraints = grade && grade !== "all" ? [where("grade", "==", String(grade))] : [];
+    const constraints = [...(grade && grade !== "all" ? [where("grade", "==", String(grade))] : []), ...inMySchool()];
     const firestoreDocs = await queryDocuments<DoubtItem>(COLLECTIONS.DOUBTS, constraints);
 
     let local: DoubtItem[] = [];

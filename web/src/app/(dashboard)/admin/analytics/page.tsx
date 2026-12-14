@@ -7,7 +7,9 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
-import { queryDocuments, COLLECTIONS, where, inMySchool } from "@/lib/firestore";
+import { queryDocuments, getCollectionCount, COLLECTIONS, where, orderBy, limit, inMySchool } from "@/lib/firestore";
+import { average, collection, getAggregateFromServer, query } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import type { User, ExamAttempt } from "@/types";
 import {
   BarChart3, User as UserIcon, GraduationCap, BookOpen, Layers,
@@ -23,32 +25,39 @@ export default function AdminAnalyticsPage() {
   // In-Page Interactive Report Modal State
   const [selectedReportAttempt, setSelectedReportAttempt] = useState<ExamAttempt | null>(null);
 
-  // Fetch all students from Firestore
+  // Students of the selected class only (bounded), and attempts of the selected student only:
+  // nothing here downloads a whole school.
   const { data: studentList = [] } = useQuery<User[]>({
-    queryKey: ["analytics-students"],
-    queryFn: async () => {
-      return queryDocuments<User>(COLLECTIONS.USERS, [
-        where("role", "==", "student"),
-        ...inMySchool(),
-      ]);
-    },
-  });
-
-  // Fetch all attempts
-  const { data: allAttempts = [] } = useQuery<ExamAttempt[]>({
-    queryKey: ["analytics-attempts"],
-    queryFn: async () => {
-      return queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS, inMySchool());
-    },
+    queryKey: ["analytics-students", selectedClass],
+    queryFn: () => queryDocuments<User>(COLLECTIONS.USERS, [
+      where("role", "==", "student"), where("grade", "==", selectedClass), ...inMySchool(), orderBy("email"), limit(500),
+    ]),
   });
 
   // Target Student Object
   const activeStudent = studentList.find((s) => s.uid === selectedStudentUid) || studentList[0];
 
-  // Target Student Attempts
-  const studentAtts = activeStudent
-    ? allAttempts.filter((a) => a.studentId === activeStudent.uid || a.studentId === activeStudent.email)
-    : [];
+  const { data: studentAtts = [] } = useQuery<ExamAttempt[]>({
+    queryKey: ["analytics-attempts", activeStudent?.uid],
+    enabled: !!activeStudent,
+    queryFn: () => queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS, [where("studentId", "==", activeStudent!.uid), ...inMySchool()]),
+  });
+
+  // Class figures computed on the server from this school's reports.
+  const { data: classStats } = useQuery<{ enrolled: number; avg: number | null; passPct: number | null }>({
+    queryKey: ["analytics-class", selectedClass],
+    queryFn: async () => {
+      const c = [where("grade", "==", selectedClass), ...inMySchool()];
+      const [enrolled, total, passed, agg] = await Promise.all([
+        getCollectionCount(COLLECTIONS.USERS, [where("role", "==", "student"), ...c]),
+        getCollectionCount(COLLECTIONS.REPORTS, c),
+        getCollectionCount(COLLECTIONS.REPORTS, [...c, where("passed", "==", true)]),
+        getAggregateFromServer(query(collection(db, COLLECTIONS.REPORTS), ...c), { avg: average("percentage") }),
+      ]);
+      const avg = agg.data().avg;
+      return { enrolled, avg: avg == null ? null : Math.round(avg * 10) / 10, passPct: total ? Math.round((passed / total) * 1000) / 10 : null };
+    },
+  });
 
   return (
     <div className="space-y-6 pb-12">
@@ -107,6 +116,15 @@ export default function AdminAnalyticsPage() {
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
               <span className="text-xs font-black text-slate-800 uppercase">Select Target Student:</span>
               <select
+                aria-label="Class"
+                value={selectedClass}
+                onChange={(e) => { setSelectedClass(e.target.value); setSelectedStudentUid(""); }}
+                className="h-10 px-4 rounded-2xl border border-slate-200 text-xs font-bold bg-canvas text-slate-900"
+              >
+                {["6", "7", "8", "9", "10", "11", "12"].map((g) => <option key={g} value={g}>Class {g}</option>)}
+              </select>
+              <select
+                aria-label="Student"
                 value={selectedStudentUid || activeStudent?.uid || ""}
                 onChange={(e) => setSelectedStudentUid(e.target.value)}
                 className="h-10 px-4 rounded-2xl border border-slate-200 text-xs font-bold bg-canvas text-slate-900 w-full sm:w-80"
@@ -210,18 +228,18 @@ export default function AdminAnalyticsPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <Card className="figma-card p-6 bg-white border border-slate-200 rounded-3xl space-y-1">
               <p className="text-[11px] font-black text-slate-400 uppercase">Class Average Accuracy</p>
-              <p className="text-3xl font-black text-indigo-600">76.4%</p>
+              <p className="text-3xl font-black text-indigo-600">{classStats?.avg == null ? "—" : `${classStats.avg}%`}</p>
               <p className="text-xs text-slate-500 font-semibold mt-1">Class {selectedClass} Cohort</p>
             </Card>
             <Card className="figma-card p-6 bg-white border border-slate-200 rounded-3xl space-y-1">
               <p className="text-[11px] font-black text-slate-400 uppercase">Pass Percentage</p>
-              <p className="text-3xl font-black text-emerald-600">92.0%</p>
+              <p className="text-3xl font-black text-emerald-600">{classStats?.passPct == null ? "—" : `${classStats.passPct}%`}</p>
               <p className="text-xs text-slate-500 font-semibold mt-1">Benchmark: 60% Passing</p>
             </Card>
             <Card className="figma-card p-6 bg-white border border-slate-200 rounded-3xl space-y-1">
               <p className="text-[11px] font-black text-slate-400 uppercase">Enrolled Students</p>
               <p className="text-3xl font-black text-purple-600">
-                {studentList.filter((s) => String(s.grade || "6") === String(selectedClass)).length} Students
+                {classStats?.enrolled ?? "—"} Students
               </p>
               <p className="text-xs text-slate-500 font-semibold mt-1">Active Roster</p>
             </Card>

@@ -208,10 +208,9 @@ export function isResourceEligibleForStudent(
     resource.section !== "all" &&
     studentContext.section
   ) {
-    if (
-      resource.section.trim().toLowerCase() !==
-      studentContext.section.trim().toLowerCase()
-    ) {
+    // section may list several, e.g. "A, C"
+    const sections = resource.section.split(",").map((s) => s.trim().toLowerCase());
+    if (!sections.includes(studentContext.section.trim().toLowerCase())) {
       return false;
     }
   }

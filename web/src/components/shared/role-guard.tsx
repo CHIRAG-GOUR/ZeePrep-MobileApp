@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useAuthStore, isRealSuperAdminUser } from "@/stores/auth-store";
+import { pendingMessage } from "@/lib/auth";
 import { ShieldAlert, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -23,11 +24,11 @@ export function RoleGuard({ children }: RoleGuardProps) {
 
   // Account status restrictions
   if (userStatus === "pending") {
-    return <UnauthorizedState role={actualRole} path={pathname} message="Your teacher registration request is pending Super Admin approval. Access will be granted once approved." />;
+    return <UnauthorizedState role={actualRole} path={pathname} message={pendingMessage({ role: actualRole })} />;
   }
 
   if (userStatus === "rejected") {
-    return <UnauthorizedState role={actualRole} path={pathname} message="Your teacher registration request was rejected by Super Admin. Access denied." />;
+    return <UnauthorizedState role={actualRole} path={pathname} message="Your registration was not approved. Please contact your school." />;
   }
 
   if (userStatus === "disabled" || userStatus === "blocked") {

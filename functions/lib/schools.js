@@ -154,4 +154,25 @@ async function mergeSchool(data) {
   return { from, to: target.id, ...counts };
 }
 
-module.exports = { SCHOOLS, DEFAULT_SCHOOL, schoolOf, sameSchool, schoolIdFromName, getSchool, ensureSchools, migrateSchools, mergeSchool };
+/** A user moved school: their own records follow them, so the new school's staff see their history. */
+async function moveUserRecords(uid, schoolId) {
+  const target = await getSchool(schoolId);
+  if (!uid || !target) return null;
+  const update = { schoolId: target.id, schoolName: target.name };
+  const writer = db().bulkWriter();
+  let moved = 0;
+  for (const coll of ["reports", "examAttempts", "study_time_logs", "doubts", "telemetry"]) {
+    for (const field of ["studentId", "userId"]) {
+      const snap = await db().collection(coll).where(field, "==", uid).get();
+      snap.docs.filter((d) => d.get("schoolId") !== target.id).forEach((d) => { writer.update(d.ref, update); moved++; });
+    }
+  }
+  for (const coll of ["leaderboard", "presence"]) {
+    const ref = db().collection(coll).doc(uid);
+    if ((await ref.get()).exists) { writer.update(ref, coll === "presence" ? { schoolId: target.id } : update); moved++; }
+  }
+  await writer.close();
+  return moved;
+}
+
+module.exports = { SCHOOLS, DEFAULT_SCHOOL, schoolOf, sameSchool, schoolIdFromName, getSchool, ensureSchools, migrateSchools, mergeSchool, moveUserRecords };

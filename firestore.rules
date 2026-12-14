@@ -79,7 +79,8 @@ service cloud.firestore {
         && d.get('email', myEmail()) == myEmail()
         && schoolExists(d.get('schoolId', ''))
         && (
-          (role == 'student' && status == 'active')
+          // Self sign-ups wait for their school's admin; invited/imported accounts are created server-side.
+          (role == 'student' && status == 'pending')
           || (role == 'teacher' && (
                 status == 'pending'
                 || (status == 'active' && isTrustedTeacherEmail() && request.auth.token.get('email_verified', false) == true)
@@ -150,7 +151,9 @@ service cloud.firestore {
     // Schools: names are public (the sign-up form lists them); superadmins manage them.
     match /schools/{schoolId} {
       allow read: if true;
-      allow write: if isSuperadmin();
+      allow delete: if isSuperadmin();
+      allow create, update: if isSuperadmin() && request.resource.data.keys().hasOnly(['name', 'status', 'createdAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 100;
     }
 
     // ─── Academic catalogue (read: any signed-in user, write: staff) ──
@@ -242,9 +245,10 @@ service cloud.firestore {
 
     // Web heartbeat: users write only their own two fields; admins read.
     match /presence/{uid} {
-      allow read: if isAdmin();
+      allow read: if isSchoolAdmin(resource.data);
       allow write: if signedIn() && uid == myUid()
-        && request.resource.data.keys().hasOnly(['isOnline', 'lastSeenAt', 'updatedAt']);
+        && request.resource.data.keys().hasOnly(['isOnline', 'lastSeenAt', 'updatedAt', 'schoolId'])
+        && request.resource.data.get('schoolId', '') == mySchool();
     }
 
     match /leaderboard/{studentId} {
@@ -266,7 +270,7 @@ service cloud.firestore {
       allow delete: if isAdmin() || owns(resource.data);
     }
     match /study_time_logs/{id} {
-      allow read: if signedIn() && (owns(resource.data) || isStaff());
+      allow read: if signedIn() && (owns(resource.data) || staffCanSee(resource.data));
       allow create: if owns(request.resource.data);
       allow update: if owns(resource.data) && owns(request.resource.data);
       allow delete: if isAdmin();
@@ -277,7 +281,7 @@ service cloud.firestore {
     }
     match /telemetry/{id} {
       allow create: if signedIn() && owns(request.resource.data);
-      allow read: if isStaff();
+      allow read: if staffCanSee(resource.data);
       allow update, delete: if isAdmin();
     }
     match /answers/{id} {
@@ -287,10 +291,10 @@ service cloud.firestore {
 
     // ─── Collaboration ───────────────────────────────────────────────
     match /doubts/{doubtId} {
-      allow read: if signedIn();
-      allow create: if signedIn();
-      allow update: if signedIn();
-      allow delete: if isStaff() || owns(resource.data);
+      allow read: if isSuperadmin() || (isActive() && inMySchool(resource.data));
+      allow create: if isActive() && writesMySchool();
+      allow update: if isSuperadmin() || (isActive() && inMySchool(resource.data) && writesMySchool());
+      allow delete: if isSchoolAdmin(resource.data) || (isTeacher() && inMySchool(resource.data)) || owns(resource.data);
     }
 
     match /notifications/{notifId} {
@@ -299,10 +303,12 @@ service cloud.firestore {
           || data.get('studentId', '') == myUid()
           || myUid() in data.get('recipientSuperAdminIds', []);
       }
-      allow read: if isStaff() || (signedIn() && isRecipient(resource.data));
+      // Staff see their own school's notifications (e.g. "all_teachers" resource requests).
+      function staffOfSchool(data) { return isSuperadmin() || (isStaff() && inMySchool(data)); }
+      allow read: if staffOfSchool(resource.data) || (signedIn() && isRecipient(resource.data));
       allow create: if signedIn();
-      allow update: if isStaff() || (signedIn() && isRecipient(resource.data) && changed().hasOnly(['read', 'readAt', 'status']));
-      allow delete: if isStaff() || (signedIn() && isRecipient(resource.data));
+      allow update: if staffOfSchool(resource.data) || (signedIn() && isRecipient(resource.data) && changed().hasOnly(['read', 'readAt', 'status']));
+      allow delete: if staffOfSchool(resource.data) || (signedIn() && isRecipient(resource.data));
     }
 
     // Push device tokens (src/services/push.ts). Only Cloud Functions read them.

@@ -12,6 +12,11 @@ const norm = (v) => String(v == null ? "" : v).trim().toLowerCase();
 const isAll = (v) => !norm(v) || norm(v) === "all";
 /** A resource field that targets one value only excludes a student who has a different value set. */
 const mismatch = (resValue, studentValue) => !isAll(resValue) && !!norm(studentValue) && norm(resValue) !== norm(studentValue);
+/** section may list several, e.g. "A, C". */
+const sectionMismatch = (resValue, studentValue) => {
+  const list = String(resValue == null ? "" : resValue).split(",").map(norm).filter(Boolean);
+  return list.length > 0 && !list.includes("all") && !!norm(studentValue) && !list.includes(norm(studentValue));
+};
 
 function resourceVisibleTo(res, student) {
   if (!res || !student) return false;
@@ -21,7 +26,7 @@ function resourceVisibleTo(res, student) {
     const sg = normalizeGrade(student.grade);
     if (!sg || !grade || normalizeGrade(grade) !== sg) return false;
   }
-  if (mismatch(res.section, student.section)) return false;
+  if (sectionMismatch(res.section, student.section)) return false;
   if (mismatch(res.board, student.board)) return false;
   if (["11", "12"].includes(normalizeGrade(student.grade)) && mismatch(res.stream, student.stream)) return false;
   if (!sameSchool(res, student)) return false;

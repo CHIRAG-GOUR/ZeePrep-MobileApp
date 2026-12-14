@@ -5,34 +5,37 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useQuery } from "@tanstack/react-query";
-import { queryDocuments, COLLECTIONS, inMySchool } from "@/lib/firestore";
+import { queryDocuments, getCollectionCount, COLLECTIONS, inMySchool, where, orderBy, limit } from "@/lib/firestore";
 import type { User } from "@/types";
 import { Layers, GraduationCap, Users, Shield, BookOpen, Clock } from "lucide-react";
 
 export default function HierarchyPage() {
   const [activeTab, setActiveTab] = useState<"students" | "teachers" | "admins">("students");
 
-  // Fetch all users
-  const { data: users = [], isLoading } = useQuery<User[]>({
-    queryKey: ["hierarchy-users"],
-    queryFn: async () => {
-      return queryDocuments<User>(COLLECTIONS.USERS, inMySchool());
-    },
-  });
-
-  const students = users.filter((u) => u.role === "student");
-  const teachers = users.filter((u) => u.role === "teacher");
-  const admins = users.filter((u) => u.role === "admin" || u.role === "superadmin");
-
-  // Group Students by Grade
+  // Staff in full (small); students as a per-class count plus the first names of each class,
+  // so a school with tens of thousands of students never downloads them all.
+  const PER_CLASS = 50;
   const grades = ["6", "7", "8", "9", "10", "11", "12"];
-  const studentsByGrade: Record<string, User[]> = {};
-  grades.forEach((g) => (studentsByGrade[g] = []));
-  students.forEach((s) => {
-    const g = s.grade || "6";
-    if (!studentsByGrade[g]) studentsByGrade[g] = [];
-    studentsByGrade[g].push(s);
+  const { data: staff = [], isLoading } = useQuery<User[]>({
+    queryKey: ["hierarchy-staff"],
+    queryFn: () => queryDocuments<User>(COLLECTIONS.USERS, [where("role", "in", ["teacher", "admin", "superadmin"]), ...inMySchool()]),
   });
+  const { data: classes = [] } = useQuery<{ grade: string; count: number; students: User[] }[]>({
+    queryKey: ["hierarchy-classes"],
+    queryFn: () => Promise.all(grades.map(async (g) => {
+      const c = [where("role", "==", "student"), where("grade", "==", g), ...inMySchool()];
+      const [count, students] = await Promise.all([
+        getCollectionCount(COLLECTIONS.USERS, c),
+        queryDocuments<User>(COLLECTIONS.USERS, [...c, orderBy("email"), limit(PER_CLASS)]),
+      ]);
+      return { grade: g, count, students };
+    })),
+  });
+  const teachers = staff.filter((u) => u.role === "teacher");
+  const admins = staff.filter((u) => u.role === "admin" || u.role === "superadmin");
+  const studentsByGrade: Record<string, User[]> = Object.fromEntries(classes.map((c) => [c.grade, c.students]));
+  const countByGrade: Record<string, number> = Object.fromEntries(classes.map((c) => [c.grade, c.count]));
+  const studentTotal = classes.reduce((n, c) => n + c.count, 0);
 
   return (
     <div className="space-y-6 pb-12">
@@ -59,7 +62,7 @@ export default function HierarchyPage() {
               : "bg-transparent text-slate-700 hover:bg-slate-200/60"
           }`}
         >
-          <GraduationCap className="h-4 w-4" /> Students Hierarchy ({students.length})
+          <GraduationCap className="h-4 w-4" /> Students Hierarchy ({studentTotal})
         </button>
         <button
           onClick={() => setActiveTab("teachers")}
@@ -99,7 +102,7 @@ export default function HierarchyPage() {
                       <h3 className="text-lg font-black text-slate-900 font-display">Class {grade}</h3>
                     </div>
                     <span className="text-[11px] font-extrabold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200/80">
-                      {gradeStudents.length} Student(s)
+                      {countByGrade[grade] ?? gradeStudents.length} Student(s)
                     </span>
                   </div>
 
@@ -125,6 +128,11 @@ export default function HierarchyPage() {
                           </span>
                         </div>
                       ))
+                    )}
+                    {(countByGrade[grade] ?? 0) > gradeStudents.length && (
+                      <p className="text-[10px] text-slate-400 font-bold text-center pt-1">
+                        + {(countByGrade[grade] ?? 0) - gradeStudents.length} more — search them on the Users page
+                      </p>
                     )}
                   </div>
                 </Card>
