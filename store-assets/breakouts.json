@@ -1,0 +1,185 @@
+{
+  "$comment": "Drop real phone screenshots into store-assets/raw/ and optionally set normalized [x, y, w, h] (0..1) crop boxes for each breakout card, then run: python store-assets/_build/generate.py",
+  "slides": [
+    {
+      "id": "01-hero",
+      "output": "01-hero.png",
+      "rawFile": "home.png",
+      "screenName": "Student Home Dashboard",
+      "screenHint": "Capture the Student Home tab from the ZeePrep app",
+      "showBrandHeader": true,
+      "headlineLines": [
+        "Board Exam",
+        "<span class=\"amber\">Stress?</span>"
+      ],
+      "subline": "ZeePrep turns it into a clear plan",
+      "tiltDeg": 5.5,
+      "phoneOffsetX": 60,
+      "breakout": {
+        "label": "Average accuracy",
+        "sourceDesc": "Key card lifted from home.png",
+        "side": "right",
+        "topPx": 1120,
+        "widthPx": 520,
+        "placeholderHeightPx": 220,
+        "crop": [
+          0.067,
+          0.74,
+          0.62,
+          0.185
+        ]
+      },
+      "mascot": "sad"
+    },
+    {
+      "id": "02-exams",
+      "output": "02-exams.png",
+      "rawFile": "exam.png",
+      "screenName": "Live CBT Exam Screen",
+      "screenHint": "Capture an active timed exam with timer visible",
+      "showBrandHeader": true,
+      "headlineLines": [
+        "Real <span class=\"amber\">Pre-Board</span>",
+        "Practice"
+      ],
+      "subline": "Timed exams set by your teachers",
+      "tiltDeg": -5.5,
+      "phoneOffsetX": 60,
+      "breakout": {
+        "label": "Exam timer",
+        "sourceDesc": "Exam timer lifted from exam.png",
+        "side": "right",
+        "topPx": 760,
+        "widthPx": 420,
+        "placeholderHeightPx": 168,
+        "crop": [
+          0.12,
+          0.748,
+          0.76,
+          0.04
+        ]
+      },
+      "mascot": "happy"
+    },
+    {
+      "id": "03-report",
+      "output": "03-report.png",
+      "rawFile": "report.png",
+      "screenName": "Instant Report Card",
+      "screenHint": "Capture a completed student exam report screen",
+      "showBrandHeader": true,
+      "headlineLines": [
+        "Instant",
+        "<span class=\"amber\">Report Card</span>"
+      ],
+      "subline": "Score, accuracy and time, the moment you submit",
+      "tiltDeg": 5.5,
+      "phoneOffsetX": 60,
+      "breakout": {
+        "label": "Board prediction",
+        "sourceDesc": "Score card lifted from report.png",
+        "side": "right",
+        "topPx": 1260,
+        "widthPx": 540,
+        "placeholderHeightPx": 236,
+        "crop": [
+          0.15,
+          0.452,
+          0.375,
+          0.12
+        ]
+      },
+      "mascot": "happy"
+    },
+    {
+      "id": "04-weak-topics",
+      "output": "04-weak-topics.png",
+      "rawFile": "resources.png",
+      "screenName": "Study Notes & Videos",
+      "screenHint": "Capture the Resources library screen",
+      "showBrandHeader": true,
+      "headlineLines": [
+        "Fix Your",
+        "<span class=\"amber\">Weak Topics</span>"
+      ],
+      "subline": "Study notes and videos for your class",
+      "tiltDeg": -5.5,
+      "phoneOffsetX": 60,
+      "breakout": {
+        "label": "Subject filters",
+        "sourceDesc": "Study-material card lifted from resources.png",
+        "side": "right",
+        "topPx": 1280,
+        "widthPx": 540,
+        "placeholderHeightPx": 228,
+        "crop": [
+          0.13,
+          0.415,
+          0.61,
+          0.085
+        ]
+      },
+      "mascot": "happy"
+    },
+    {
+      "id": "05-progress",
+      "output": "05-progress.png",
+      "rawFile": "leaderboard.png",
+      "screenName": "Class Leaderboard",
+      "screenHint": "Capture the Class Leaderboard screen",
+      "showBrandHeader": true,
+      "headlineLines": [
+        "Watch Yourself",
+        "<span class=\"amber\">Climb</span>"
+      ],
+      "subline": "Class leaderboard and progress over time",
+      "tiltDeg": 5.5,
+      "phoneOffsetX": 60,
+      "breakout": {
+        "label": "Class leader",
+        "sourceDesc": "Top leaderboard row lifted from leaderboard.png",
+        "side": "right",
+        "topPx": 1220,
+        "widthPx": 540,
+        "placeholderHeightPx": 196,
+        "crop": [
+          0.2,
+          0.742,
+          0.58,
+          0.218
+        ]
+      },
+      "mascot": "happy"
+    },
+    {
+      "id": "06-teachers",
+      "output": "06-teachers.png",
+      "rawFile": "teacher.png",
+      "screenName": "Teacher Portal",
+      "screenHint": "Capture the Teacher dashboard or class analytics screen",
+      "showBrandHeader": true,
+      "headlineLines": [
+        "Built for",
+        "<span class=\"amber\">Teachers</span> Too"
+      ],
+      "subline": "Create papers, track every class",
+      "tiltDeg": -5.5,
+      "phoneOffsetX": 60,
+      "breakout": {
+        "label": "Total submissions",
+        "sourceDesc": "Class-performance card lifted from teacher.png",
+        "side": "right",
+        "topPx": 1200,
+        "widthPx": 540,
+        "placeholderHeightPx": 228,
+        "crop": [
+          0.058,
+          0.448,
+          0.62,
+          0.11
+        ]
+      },
+      "mascot": "happy"
+    }
+  ]
+}
