@@ -9,6 +9,7 @@
  * Rotate the secret after use: firebase functions:secrets:set PROVISION_TOKEN
  */
 
+const { ensureSchool } = require("./schools");
 const admin = require("firebase-admin");
 const { FieldValue } = require("firebase-admin/firestore");
 
@@ -55,6 +56,7 @@ async function provisionAccount(a) {
     stream: a.stream || "",
     subject: a.subject || "",
     schoolName: a.schoolName || "",
+    schoolId: a.schoolId || (a.schoolName ? await ensureSchool(a.schoolName) : ""),
     classIds: a.grade && a.role === "teacher" ? [String(a.grade)] : undefined,
     updatedAt: FieldValue.serverTimestamp(),
     provisionedAt: FieldValue.serverTimestamp(),

@@ -32,6 +32,8 @@ const OTHER_STUDENT = "stu_b";
 const TEACHER = "tch_10";
 const OTHER_TEACHER = "tch_7";
 const ADMIN = "adm_1";
+const S = "s1"; // every fixture's school
+const inS = where("schoolId", "==", S);
 
 beforeAll(async () => {
   const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8080").split(":");
@@ -49,28 +51,30 @@ beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    await setDoc(doc(db, "users", STUDENT), { uid: STUDENT, role: "student", status: "active", email: "a@student.test", grade: "10" });
-    await setDoc(doc(db, "users", OTHER_STUDENT), { uid: OTHER_STUDENT, role: "student", status: "active", email: "b@student.test", grade: "7" });
-    await setDoc(doc(db, "users", TEACHER), { uid: TEACHER, role: "teacher", status: "active", email: "t10@school.test", grade: "10", classIds: ["10"] });
-    await setDoc(doc(db, "users", OTHER_TEACHER), { uid: OTHER_TEACHER, role: "teacher", status: "active", email: "t7@school.test", grade: "7" });
-    await setDoc(doc(db, "users", "tch_pending"), { uid: "tch_pending", role: "teacher", status: "pending", email: "p@school.test", grade: "10" });
-    await setDoc(doc(db, "users", ADMIN), { uid: ADMIN, role: "admin", status: "active", email: "admin@school.test" });
+    await setDoc(doc(db, "users", STUDENT), { schoolId: S, uid: STUDENT, role: "student", status: "active", email: "a@student.test", grade: "10" });
+    await setDoc(doc(db, "users", OTHER_STUDENT), { schoolId: S, uid: OTHER_STUDENT, role: "student", status: "active", email: "b@student.test", grade: "7" });
+    await setDoc(doc(db, "users", TEACHER), { schoolId: S, uid: TEACHER, role: "teacher", status: "active", email: "t10@school.test", grade: "10", classIds: ["10"] });
+    await setDoc(doc(db, "users", OTHER_TEACHER), { schoolId: S, uid: OTHER_TEACHER, role: "teacher", status: "active", email: "t7@school.test", grade: "7" });
+    await setDoc(doc(db, "users", "tch_pending"), { schoolId: S, uid: "tch_pending", role: "teacher", status: "pending", email: "p@school.test", grade: "10" });
+    await setDoc(doc(db, "users", ADMIN), { schoolId: S, uid: ADMIN, role: "admin", status: "active", email: "admin@school.test" });
 
-    await setDoc(doc(db, "reports", "stu_a_exam1"), { studentId: STUDENT, examId: "exam1", grade: "10", teacherId: "someone", obtainedMarks: 5, percentage: 50 });
-    await setDoc(doc(db, "reports", "stu_b_exam2"), { studentId: OTHER_STUDENT, examId: "exam2", grade: "7", teacherId: OTHER_TEACHER, obtainedMarks: 9, percentage: 90 });
+    await setDoc(doc(db, "reports", "stu_a_exam1"), { schoolId: S, studentId: STUDENT, examId: "exam1", grade: "10", teacherId: "someone", obtainedMarks: 5, percentage: 50 });
+    await setDoc(doc(db, "reports", "stu_b_exam2"), { schoolId: S, studentId: OTHER_STUDENT, examId: "exam2", grade: "7", teacherId: OTHER_TEACHER, obtainedMarks: 9, percentage: 90 });
 
-    await setDoc(doc(db, "examAttempts", "stu_a_exam1"), {
+    await setDoc(doc(db, "examAttempts", "stu_a_exam1"), { schoolId: S,
       studentId: STUDENT, examId: "exam1", grade: "10", status: "in_progress",
       answers: {}, markedForReview: [], timeSpentPerQuestion: {},
       deadlineTs: Timestamp.fromMillis(Date.now() + 60 * 60 * 1000),
     });
-    await setDoc(doc(db, "examAttempts", "stu_a_expired"), {
+    await setDoc(doc(db, "examAttempts", "stu_a_expired"), { schoolId: S,
       studentId: STUDENT, examId: "exam9", grade: "10", status: "in_progress",
       answers: {}, markedForReview: [], timeSpentPerQuestion: {},
       deadlineTs: Timestamp.fromMillis(Date.now() - 1000),
     });
-    await setDoc(doc(db, "examAttempts", "stu_a_exam1", "private", "snapshot"), { questions: [{ id: "q1", correctAnswer: "A" }] });
-    await setDoc(doc(db, "exams", "exam1"), { title: "E1", createdBy: TEACHER, status: "published" });
+    await setDoc(doc(db, "examAttempts", "stu_a_exam1", "private", "snapshot"), { schoolId: S, questions: [{ id: "q1", correctAnswer: "A" }] });
+    await setDoc(doc(db, "exams", "exam1"), { schoolId: S, title: "E1", createdBy: TEACHER, status: "published" });
+    await setDoc(doc(db, "schools", S), { name: "School One" });
+    await setDoc(doc(db, "schools", "s2"), { name: "School Two" });
     await setDoc(doc(db, "loginIds", "ZP-STU-ABC123"), { uid: STUDENT, email: "a@student.test" });
   });
 });
@@ -122,7 +126,7 @@ describe("users", () => {
   });
 
   it("lets teachers list students but not other staff", async () => {
-    await assertSucceeds(getDocs(query(collection(as(TEACHER), "users"), where("role", "==", "student"))));
+    await assertSucceeds(getDocs(query(collection(as(TEACHER), "users"), where("role", "==", "student"), inS)));
     await assertFails(getDocs(collection(as(TEACHER), "users")));
     await assertFails(getDocs(query(collection(as(STUDENT), "users"), where("role", "==", "student"))));
   });
@@ -132,7 +136,7 @@ describe("users", () => {
     await assertFails(updateDoc(doc(as(ADMIN), "users", STUDENT), { role: "superadmin" }));
     await assertFails(updateDoc(doc(as(ADMIN), "users", STUDENT), { role: "teacher" })); // only via setUserRole
     await env.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore(), "users", "adm_2"), { uid: "adm_2", role: "admin", status: "active" });
+      await setDoc(doc(ctx.firestore(), "users", "adm_2"), { schoolId: S, uid: "adm_2", role: "admin", status: "active" });
     });
     await assertFails(updateDoc(doc(as(ADMIN), "users", "adm_2"), { status: "disabled" }));
     await assertFails(deleteDoc(doc(as(ADMIN), "users", "adm_2")));
@@ -157,9 +161,9 @@ describe("reports", () => {
     await assertSucceeds(getDoc(doc(as(TEACHER), "reports", "stu_a_exam1"))); // grade 10
     await assertFails(getDoc(doc(as(TEACHER), "reports", "stu_b_exam2"))); // grade 7, other teacher
     await assertSucceeds(getDoc(doc(as(OTHER_TEACHER), "reports", "stu_b_exam2"))); // owns exam
-    await assertSucceeds(getDocs(query(collection(as(TEACHER), "reports"), where("grade", "==", "10"))));
+    await assertSucceeds(getDocs(query(collection(as(TEACHER), "reports"), where("grade", "==", "10"), inS)));
     await assertSucceeds(getDocs(query(collection(as(OTHER_TEACHER), "reports"), where("teacherId", "==", OTHER_TEACHER))));
-    await assertFails(getDocs(query(collection(as(TEACHER), "reports"), where("grade", "==", "7"))));
+    await assertFails(getDocs(query(collection(as(TEACHER), "reports"), where("grade", "==", "7"), inS)));
     await assertFails(getDoc(doc(as("tch_pending"), "reports", "stu_a_exam1"))); // inactive teacher
   });
 
@@ -169,8 +173,9 @@ describe("reports", () => {
     await assertFails(updateDoc(doc(as(STUDENT), "reports", "stu_a_exam1"), { teacherRemarks: "self praise" }));
   });
 
-  it("lets admins read everything", async () => {
-    await assertSucceeds(getDocs(collection(as(ADMIN), "reports")));
+  it("lets admins read everything in their school", async () => {
+    await assertSucceeds(getDocs(query(collection(as(ADMIN), "reports"), inS)));
+    await assertFails(getDocs(collection(as(ADMIN), "reports")));
   });
 });
 
@@ -209,14 +214,14 @@ describe("exams and catalogue", () => {
   it("lets teachers edit only their own exams", async () => {
     await assertSucceeds(updateDoc(doc(as(TEACHER), "exams", "exam1"), { title: "E1 v2" }));
     await assertFails(updateDoc(doc(as(OTHER_TEACHER), "exams", "exam1"), { title: "hijack" }));
-    await assertSucceeds(setDoc(doc(as(OTHER_TEACHER), "exams", "e7"), { title: "E7", createdBy: OTHER_TEACHER }));
-    await assertFails(setDoc(doc(as(OTHER_TEACHER), "exams", "e8"), { title: "E8", createdBy: TEACHER }));
+    await assertSucceeds(setDoc(doc(as(OTHER_TEACHER), "exams", "e7"), { title: "E7", createdBy: OTHER_TEACHER, schoolId: S }));
+    await assertFails(setDoc(doc(as(OTHER_TEACHER), "exams", "e8"), { title: "E8", createdBy: TEACHER, schoolId: S }));
   });
 });
 
 describe("leaderboard, counters, mail", () => {
   it("leaderboard is read-only for clients", async () => {
-    await assertSucceeds(getDocs(collection(as(STUDENT), "leaderboard")));
+    await assertSucceeds(getDocs(query(collection(as(STUDENT), "leaderboard"), inS)));
     await assertFails(setDoc(doc(as(STUDENT), "leaderboard", STUDENT), { avgPercentage: 100 }));
   });
 
@@ -240,7 +245,7 @@ describe("no email allowlists", () => {
 
   it("treats a profile with role superadmin as superadmin", async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore(), "users", "sa_1"), { uid: "sa_1", role: "superadmin", status: "active", email: "sa@school.test" });
+      await setDoc(doc(ctx.firestore(), "users", "sa_1"), { schoolId: "s2", uid: "sa_1", role: "superadmin", status: "active", email: "sa@school.test" });
     });
     await assertSucceeds(getDocs(collection(as("sa_1", "sa@school.test"), "reports")));
     await assertSucceeds(updateDoc(doc(as("sa_1", "sa@school.test"), "users", STUDENT), { status: "disabled" }));
@@ -293,7 +298,7 @@ describe("push tokens", () => {
 });
 
 describe("study material", () => {
-  const item = (uploadedBy: string) => ({ title: "Notes", grade: "10", section: "All", uploadedBy, url: "https://x/f.pdf" });
+  const item = (uploadedBy: string) => ({ title: "Notes", grade: "10", section: "All", uploadedBy, url: "https://x/f.pdf", schoolId: S });
 
   it("is listed for staff only; students go through getMyStudyResources", async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
@@ -303,7 +308,7 @@ describe("study material", () => {
     await assertFails(getDocs(collection(as(STUDENT), "study_resources")));
     await assertFails(getDoc(doc(as(STUDENT), "study_resources", "r1")));
     await assertFails(getDoc(doc(as(STUDENT), "resources", "old1")));
-    await assertSucceeds(getDocs(collection(as(OTHER_TEACHER), "study_resources")));
+    await assertSucceeds(getDocs(query(collection(as(OTHER_TEACHER), "study_resources"), inS)));
     await assertFails(setDoc(doc(as(TEACHER), "resources", "old2"), { title: "x" }));
   });
 
@@ -317,5 +322,69 @@ describe("study material", () => {
     await assertSucceeds(updateDoc(doc(as(TEACHER), "study_resources", "r2"), { title: "Renamed" }));
     await assertSucceeds(updateDoc(doc(as(ADMIN), "study_resources", "r2"), { status: "archived" }));
     await assertSucceeds(deleteDoc(doc(as(ADMIN), "study_resources", "r2")));
+  });
+});
+
+describe("schools are separate", () => {
+  const S2_STUDENT = "stu_s2";
+  const S2_TEACHER = "tch_s2";
+  const S2_ADMIN = "adm_s2";
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "users", S2_STUDENT), { schoolId: "s2", uid: S2_STUDENT, role: "student", status: "active", grade: "10" });
+      await setDoc(doc(db, "users", S2_TEACHER), { schoolId: "s2", uid: S2_TEACHER, role: "teacher", status: "active", grade: "10", classIds: ["10"] });
+      await setDoc(doc(db, "users", S2_ADMIN), { schoolId: "s2", uid: S2_ADMIN, role: "admin", status: "active" });
+      await setDoc(doc(db, "reports", "s2_report"), { schoolId: "s2", studentId: S2_STUDENT, examId: "x2", grade: "10" });
+      await setDoc(doc(db, "exams", "s2_exam"), { schoolId: "s2", title: "Other school", createdBy: S2_TEACHER, status: "published" });
+      await setDoc(doc(db, "leaderboard", S2_STUDENT), { schoolId: "s2", studentId: S2_STUDENT, grade: "10" });
+      await setDoc(doc(db, "study_resources", "s2_res"), { schoolId: "s2", title: "Other", uploadedBy: S2_TEACHER, grade: "10" });
+    });
+  });
+
+  it("hides another school's exams, leaderboard and material", async () => {
+    await assertFails(getDoc(doc(as(STUDENT), "exams", "s2_exam")));
+    await assertSucceeds(getDoc(doc(as(S2_STUDENT), "exams", "s2_exam")));
+    await assertFails(getDocs(query(collection(as(STUDENT), "exams"), where("schoolId", "==", "s2"))));
+    await assertFails(getDocs(collection(as(STUDENT), "exams")));
+    await assertSucceeds(getDocs(query(collection(as(STUDENT), "exams"), inS)));
+    await assertFails(getDocs(query(collection(as(STUDENT), "leaderboard"), where("schoolId", "==", "s2"))));
+    await assertFails(getDoc(doc(as(TEACHER), "study_resources", "s2_res")));
+    await assertFails(updateDoc(doc(as(ADMIN), "study_resources", "s2_res"), { title: "x" }));
+  });
+
+  it("keeps same-grade teachers and admins inside their school", async () => {
+    await assertFails(getDoc(doc(as(TEACHER), "reports", "s2_report"))); // same grade 10, other school
+    await assertSucceeds(getDoc(doc(as(S2_TEACHER), "reports", "s2_report")));
+    await assertFails(getDocs(query(collection(as(TEACHER), "reports"), where("grade", "==", "10"))));
+    await assertFails(getDoc(doc(as(ADMIN), "reports", "s2_report")));
+    await assertFails(getDoc(doc(as(TEACHER), "users", S2_STUDENT)));
+    await assertFails(getDocs(query(collection(as(TEACHER), "users"), where("role", "==", "student"), where("schoolId", "==", "s2"))));
+    await assertFails(updateDoc(doc(as(ADMIN), "users", S2_STUDENT), { status: "disabled" }));
+    await assertSucceeds(updateDoc(doc(as(S2_ADMIN), "users", S2_STUDENT), { status: "disabled" }));
+  });
+
+  it("stops anyone but a superadmin moving records between schools", async () => {
+    await assertFails(updateDoc(doc(as(STUDENT), "users", STUDENT), { schoolId: "s2" }));
+    await assertFails(updateDoc(doc(as(ADMIN), "users", STUDENT), { schoolId: "s2" }));
+    await assertFails(setDoc(doc(as(ADMIN), "users", "new_x"), { role: "student", schoolId: "s2" }));
+    await assertSucceeds(setDoc(doc(as(ADMIN), "users", "new_y"), { role: "student", schoolId: S }));
+    await assertFails(setDoc(doc(as(TEACHER), "exams", "cross"), { title: "x", createdBy: TEACHER, schoolId: "s2" }));
+    await assertFails(updateDoc(doc(as(TEACHER), "exams", "exam1"), { schoolId: "s2" }));
+    await assertFails(setDoc(doc(as(TEACHER), "study_resources", "cross"), { title: "x", uploadedBy: TEACHER, schoolId: "s2" }));
+    await assertFails(setDoc(doc(as(ADMIN), "invitations", "inv1"), { email: "x@y.z", role: "teacher", schoolId: "s2" }));
+    await assertSucceeds(setDoc(doc(as(ADMIN), "invitations", "inv2"), { email: "x@y.z", role: "teacher", schoolId: S }));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "users", "sa_2"), { uid: "sa_2", role: "superadmin", status: "active" });
+    });
+    await assertSucceeds(updateDoc(doc(as("sa_2"), "users", STUDENT), { schoolId: "s2" }));
+    await assertSucceeds(getDocs(collection(as("sa_2"), "exams")));
+  });
+
+  it("lets self sign-up join only a school that exists", async () => {
+    await assertSucceeds(setDoc(doc(as("su1", "su1@x.test"), "users", "su1"), { role: "student", status: "active", email: "su1@x.test", schoolId: "s2" }));
+    await assertFails(setDoc(doc(as("su2", "su2@x.test"), "users", "su2"), { role: "student", status: "active", email: "su2@x.test", schoolId: "made-up" }));
+    await assertSucceeds(getDocs(collection(anon(), "schools")));
+    await assertFails(setDoc(doc(as(ADMIN), "schools", "s3"), { name: "Mine" }));
   });
 });

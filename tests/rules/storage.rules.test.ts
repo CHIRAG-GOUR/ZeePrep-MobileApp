@@ -30,9 +30,12 @@ beforeEach(async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     await setDoc(doc(db, "users", "stu"), { role: "student", status: "active", grade: "10" });
-    await setDoc(doc(db, "users", "tch"), { role: "teacher", status: "active" });
-    await setDoc(doc(db, "users", "tch2"), { role: "teacher", status: "active" });
-    await setDoc(doc(db, "users", "adm"), { role: "admin", status: "active" });
+    await setDoc(doc(db, "users", "tch"), { role: "teacher", status: "active", schoolId: "s1" });
+    await setDoc(doc(db, "users", "tch2"), { role: "teacher", status: "active", schoolId: "s1" });
+    await setDoc(doc(db, "users", "adm"), { role: "admin", status: "active", schoolId: "s1" });
+    await setDoc(doc(db, "users", "tchB"), { role: "teacher", status: "active", schoolId: "s2" });
+    await setDoc(doc(db, "users", "admB"), { role: "admin", status: "active", schoolId: "s2" });
+    await setDoc(doc(db, "users", "sa"), { role: "superadmin", status: "active" });
     await uploadBytes(ref(ctx.storage(), "study_resources/tch/notes.pdf"), bytes);
     await uploadBytes(ref(ctx.storage(), "study_resources/Grade_10/Maths/old.pdf"), bytes);
   });
@@ -55,5 +58,16 @@ describe("study material files", () => {
     await assertFails(deleteObject(ref(st("tch"), "study_resources/Grade_10/Maths/old.pdf")));
     await assertSucceeds(deleteObject(ref(st("adm"), "study_resources/Grade_10/Maths/old.pdf")));
     await assertSucceeds(deleteObject(ref(st("tch"), "study_resources/tch/notes.pdf")));
+  });
+});
+
+describe("study material files across schools", () => {
+  it("are hidden from staff of another school", async () => {
+    await assertFails(getBytes(ref(st("tchB"), "study_resources/tch/notes.pdf")));
+    await assertFails(listAll(ref(st("tchB"), "study_resources/tch")));
+    await assertFails(listAll(ref(st("tchB"), "study_resources")));
+    await assertFails(deleteObject(ref(st("admB"), "study_resources/tch/notes.pdf")));
+    await assertSucceeds(getBytes(ref(st("sa"), "study_resources/tch/notes.pdf")));
+    await assertSucceeds(getBytes(ref(st("tchB"), "study_resources/Grade_10/Maths/old.pdf"))); // legacy shared folder
   });
 });

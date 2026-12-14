@@ -87,7 +87,7 @@ const AUTO_SUBMIT_SPREAD_MS = 20000;
 export async function startExamSession(examId: string): Promise<ExamSessionState> {
   const call = httpsCallable<{ examId: string }, Omit<ExamSessionState, "clockOffsetMs"> & { serverNow: string }>(
     functions,
-    "startExamAttempt",
+    "examStart",
     { timeout: 60000 }
   );
   const before = Date.now();
@@ -132,7 +132,7 @@ export async function submitExamSession(
   options: { disqualified?: boolean; disqualificationReason?: string } = {},
   autoSubmit = false
 ): Promise<SubmitResult> {
-  const call = httpsCallable<Record<string, unknown>, SubmitResult>(functions, "submitExamAttempt", { timeout: 60000 });
+  const call = httpsCallable<Record<string, unknown>, SubmitResult>(functions, "examSubmit", { timeout: 60000 });
   // A whole class hits zero at the same second: spread those submissions out.
   if (autoSubmit) await sleep(Math.random() * AUTO_SUBMIT_SPREAD_MS);
   try {

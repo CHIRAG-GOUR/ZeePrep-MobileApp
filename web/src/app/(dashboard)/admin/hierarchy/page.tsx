@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useQuery } from "@tanstack/react-query";
-import { queryDocuments, COLLECTIONS } from "@/lib/firestore";
+import { queryDocuments, COLLECTIONS, inMySchool } from "@/lib/firestore";
 import type { User } from "@/types";
 import { Layers, GraduationCap, Users, Shield, BookOpen, Clock } from "lucide-react";
 
@@ -16,7 +16,7 @@ export default function HierarchyPage() {
   const { data: users = [], isLoading } = useQuery<User[]>({
     queryKey: ["hierarchy-users"],
     queryFn: async () => {
-      return queryDocuments<User>(COLLECTIONS.USERS, []);
+      return queryDocuments<User>(COLLECTIONS.USERS, inMySchool());
     },
   });
 

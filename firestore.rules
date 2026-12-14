@@ -9,10 +9,13 @@ rules_version = '2';
 //   - Roles come from users/{uid}.role. Users can never change their own role/status.
 //   - Scores are server-authored: clients cannot create or rescore examAttempts/reports.
 //     (Cloud Functions startExamAttempt / submitExamAttempt use the Admin SDK.)
+//   - Schools are tenants: every user and record carries schoolId. Everyone except a superadmin
+//     sees only records of their own school (adminBackfill mode "schools" stamps old data).
 //   - Teachers see student records for exams they own (teacherId) or for their grades
-//     (users/{uid}.grade, .classIds, .assignedGrades). Admins see everything.
+//     (users/{uid}.grade, .classIds, .assignedGrades) in their school. Admins see their school.
 //   - Rules are not filters: list queries must include the constraint the rule checks
-//     (e.g. where("studentId", "==", uid) or where("teacherId", "==", uid)).
+//     (e.g. where("studentId", "==", uid) or where("teacherId", "==", uid) or
+//     where("schoolId", "==", mySchoolId)).
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -34,6 +37,14 @@ service cloud.firestore {
     function isTeacher() { return isActive() && myRole() == 'teacher'; }
     function isStaff() { return isAdmin() || isTeacher(); }
 
+    function mySchool() { return me().get('schoolId', ''); }
+    function inMySchool(data) { return data.get('schoolId', '') == mySchool(); }
+    // Admin of the record's school, or a superadmin.
+    function isSchoolAdmin(data) { return isSuperadmin() || (isAdmin() && inMySchool(data)); }
+    // New or changed records: a superadmin may file them under any school, everyone else only under theirs.
+    function writesMySchool() { return isSuperadmin() || request.resource.data.get('schoolId', '') == mySchool(); }
+    function schoolExists(id) { return id == '' || exists(/databases/$(database)/documents/schools/$(id)); }
+
     function teacherGrades() {
       return me().get('classIds', [])
         .concat(me().get('assignedGrades', []))
@@ -42,9 +53,9 @@ service cloud.firestore {
 
     // Teacher/admin visibility of a student-owned record (attempt, report, forecast).
     function staffCanSee(data) {
-      return isAdmin() || (isTeacher() && (
+      return isSchoolAdmin(data) || (isTeacher() && (
         data.get('teacherId', '') == myUid() ||
-        data.get('grade', '__no_grade__') in teacherGrades()
+        (inMySchool(data) && data.get('grade', '__no_grade__') in teacherGrades())
       ));
     }
 
@@ -66,6 +77,7 @@ service cloud.firestore {
       let status = d.get('status', 'active');
       return userId == myUid()
         && d.get('email', myEmail()) == myEmail()
+        && schoolExists(d.get('schoolId', ''))
         && (
           (role == 'student' && status == 'active')
           || (role == 'teacher' && (
@@ -76,7 +88,7 @@ service cloud.firestore {
     }
 
     // Fields a user may never change on their own profile.
-    function selfLockedKeys() { return ['uid', 'role', 'status', 'approvalStatus', 'loginId', 'email', 'createdAt']; }
+    function selfLockedKeys() { return ['uid', 'role', 'status', 'approvalStatus', 'loginId', 'email', 'createdAt', 'schoolId']; }
     // Additional fields a teacher may not change (they widen data access).
     function teacherScopeKeys() { return ['grade', 'classIds', 'assignedGrades', 'assignedSections', 'subjectIds', 'schoolId']; }
 
@@ -86,23 +98,23 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get: if signedIn() && (userId == myUid() || isStaff());
-      allow list: if isAdmin()
-        || (isTeacher() && resource.data.role == 'student')
+      allow get: if signedIn() && (userId == myUid() || isSchoolAdmin(resource.data) || (isTeacher() && inMySchool(resource.data)));
+      allow list: if isSchoolAdmin(resource.data)
+        || (isTeacher() && resource.data.role == 'student' && inMySchool(resource.data))
         // Sign-in by email may locate an invited/pre-provisioned profile with the same email.
         || (signedIn() && resource.data.email == myEmail());
       allow create: if (signedIn() && validSelfProfileCreate(userId))
-        || (isAdmin() && (request.resource.data.get('role', 'student') != 'superadmin' || isSuperadmin()));
+        || (isAdmin() && writesMySchool() && (request.resource.data.get('role', 'student') != 'superadmin' || isSuperadmin()));
       allow update: if (signedIn() && userId == myUid() && validSelfProfileUpdate())
         // Linking a pre-provisioned profile (same email) on first Google sign-in.
         || (signedIn() && resource.data.email == myEmail() && changed().hasOnly(['googleUid', 'lastLoginAt', 'isOnline', 'lastSeenAt', 'emailVerified']))
         // Admins manage students and teachers; superadmins manage everyone. Nobody changes a
         // role from a client: role changes go through the setUserRole Cloud Function (audited).
-        || (isAdmin()
+        || (isSchoolAdmin(resource.data) && writesMySchool()
             && !changed().hasAny(['role'])
             && (isSuperadmin() || resource.data.get('role', 'student') in ['student', 'teacher']));
       allow delete: if isSuperadmin()
-        || (isAdmin() && resource.data.get('role', 'student') in ['student', 'teacher']);
+        || (isSchoolAdmin(resource.data) && resource.data.get('role', 'student') in ['student', 'teacher']);
     }
 
     // Login ID -> email index. Read only through the resolveLoginId Cloud Function.
@@ -116,9 +128,10 @@ service cloud.firestore {
     // Invitation tokens are unguessable document ids; the invite page reads one by id.
     match /invitations/{invitationId} {
       allow get: if true;
-      allow list: if isAdmin();
-      allow create, delete: if isAdmin();
-      allow update: if isAdmin()
+      allow list: if isSchoolAdmin(resource.data);
+      allow create: if isAdmin() && writesMySchool();
+      allow delete: if isSchoolAdmin(resource.data);
+      allow update: if (isSchoolAdmin(resource.data) && writesMySchool())
         || (signedIn() && resource.data.get('email', '') == myEmail()
             && changed().hasOnly(['status', 'acceptedAt', 'acceptedBy', 'updatedAt']));
     }
@@ -134,11 +147,18 @@ service cloud.firestore {
       allow update, delete: if isSuperadmin();
     }
 
+    // Schools: names are public (the sign-up form lists them); superadmins manage them.
+    match /schools/{schoolId} {
+      allow read: if true;
+      allow write: if isSuperadmin();
+    }
+
     // ─── Academic catalogue (read: any signed-in user, write: staff) ──
     match /exams/{examId} {
-      allow read: if signedIn();
-      allow create: if isStaff() && request.resource.data.get('createdBy', myUid()) == myUid();
-      allow update, delete: if isAdmin() || (isTeacher() && resource.data.get('createdBy', '') == myUid());
+      allow read: if isSuperadmin() || (isActive() && inMySchool(resource.data));
+      allow create: if isStaff() && writesMySchool() && request.resource.data.get('createdBy', myUid()) == myUid();
+      allow update: if writesMySchool() && (isSchoolAdmin(resource.data) || (isTeacher() && resource.data.get('createdBy', '') == myUid()));
+      allow delete: if isSchoolAdmin(resource.data) || (isTeacher() && resource.data.get('createdBy', '') == myUid());
     }
 
     match /questions/{questionId} {
@@ -160,11 +180,11 @@ service cloud.firestore {
     match /learningPaths/{id} { allow read: if signedIn(); allow write: if isStaff(); }
     // Study material: students list it through the getMyStudyResources function (class/section/board
     // visibility is applied there); only the uploader or an admin may change or delete an item.
-    function ownsResource() { return isAdmin() || (isTeacher() && resource.data.get('uploadedBy', '') == myUid()); }
+    function ownsResource() { return isSchoolAdmin(resource.data) || (isTeacher() && resource.data.get('uploadedBy', '') == myUid()); }
     match /study_resources/{id} {
-      allow read: if isStaff();
-      allow create: if isStaff() && request.resource.data.get('uploadedBy', '') == myUid();
-      allow update: if ownsResource() && request.resource.data.get('uploadedBy', '') == resource.data.get('uploadedBy', '');
+      allow read: if isSuperadmin() || (isStaff() && inMySchool(resource.data));
+      allow create: if isStaff() && writesMySchool() && request.resource.data.get('uploadedBy', '') == myUid();
+      allow update: if ownsResource() && writesMySchool() && request.resource.data.get('uploadedBy', '') == resource.data.get('uploadedBy', '');
       allow delete: if ownsResource();
     }
     // Legacy collection, copied into study_resources (adminBackfill mode "studyResources").
@@ -228,7 +248,7 @@ service cloud.firestore {
     }
 
     match /leaderboard/{studentId} {
-      allow read: if signedIn();
+      allow read: if isSuperadmin() || (isActive() && inMySchool(resource.data));
       allow write: if false;
     }
 

@@ -100,6 +100,20 @@ describe("startExamAttempt", () => {
     await expect(lifecycle.startExamAttempt({ examId: "lvl2" }, student("s1"))).rejects.toMatchObject({ code: "failed-precondition" });
   });
 
+  it("keeps students to their own school's exams", async () => {
+    await seedExam("e1", { schoolId: "sA" });
+    const inSchool = (uid: string, schoolId: string) => { const s = student(uid); return { ...s, profile: { ...s.profile, schoolId } }; };
+    await expect(lifecycle.startExamAttempt({ examId: "e1" }, inSchool("s2", "sB"))).rejects.toMatchObject({ code: "permission-denied" });
+    await expect(lifecycle.startExamAttempt({ examId: "e1" }, student("s3"))).rejects.toMatchObject({ code: "permission-denied" });
+    const { attemptId } = await lifecycle.startExamAttempt({ examId: "e1" }, inSchool("s1", "sA"));
+    expect((await db.collection("examAttempts").doc(attemptId).get()).get("schoolId")).toBe("sA");
+    await lifecycle.submitExamAttempt({ attemptId, answers: {} }, inSchool("s1", "sA"));
+    expect((await db.collection("leaderboard").doc("s1").get()).get("schoolId")).toBe("sA");
+    const otherTeacher = { uid: "t2", role: "teacher", status: "active", profile: { role: "teacher", grade: "10", classIds: ["10"], schoolId: "sB" } };
+    const { attemptId: a2 } = await lifecycle.startExamAttempt({ examId: "e1" }, inSchool("s4", "sA"));
+    await expect(lifecycle.forceSubmitExamAttempt({ attemptId: a2 }, otherTeacher)).rejects.toMatchObject({ code: "permission-denied" });
+  });
+
   it("rejects teachers", async () => {
     await seedExam("e1");
     await expect(
@@ -283,6 +297,34 @@ describe("adminBackfill", () => {
     expect(lb.avgPercentage).toBe(60);
     expect(lb.bestPercentage).toBe(80);
     expect(lb.accuracy).toBe(67);
+  });
+
+  it("moves existing data into schools without hiding anything students see today", async () => {
+    await db.collection("users").doc("tA").set({ role: "teacher", grade: "10", schoolName: "Alpha School" });
+    await db.collection("users").doc("s1").set({ role: "student", grade: "10", schoolName: "Alpha School" });
+    await db.collection("users").doc("s2").set({ role: "student", grade: "11", schoolName: "Beta School" });
+    await db.collection("users").doc("adm").set({ role: "admin" });
+    await db.collection("users").doc("sa").set({ role: "superadmin" });
+    await db.collection("users").doc("kept").set({ role: "student", grade: "11", schoolId: "beta-school", schoolName: "Beta School" });
+    await db.collection("exams").doc("byTeacher").set({ createdBy: "tA", grade: "11" });
+    await db.collection("exams").doc("bySuper").set({ createdBy: "sa", grade: "11" });
+    await db.collection("study_resources").doc("r1").set({ uploadedBy: "sa", grade: "6" });
+    await db.collection("reports").doc("s1_byTeacher").set({ studentId: "s1", examId: "byTeacher" });
+    await db.collection("leaderboard").doc("s2").set({ studentId: "s2" });
+
+    const res = await backfill.runBackfill({ mode: "schools" }, superadmin);
+    expect(res.schools).toMatchObject({ "Alpha School": "alpha-school", "Beta School": "beta-school", ZeePrep: "zeeprep" });
+    const school = async (c: string, id: string) => (await db.collection(c).doc(id).get()).get("schoolId");
+    expect(await school("users", "s1")).toBe("alpha-school");
+    expect(await school("users", "adm")).toBe("zeeprep");
+    expect(await school("users", "sa")).toBeUndefined(); // superadmins see every school
+    expect(await school("exams", "byTeacher")).toBe("alpha-school"); // teacher's school
+    expect(await school("exams", "bySuper")).toBe("beta-school"); // where grade 11 students are
+    expect(await school("study_resources", "r1")).toBe("zeeprep");
+    expect(await school("reports", "s1_byTeacher")).toBe("alpha-school");
+    expect(await school("leaderboard", "s2")).toBe("beta-school");
+    expect((await db.collection("schools").doc("alpha-school").get()).get("name")).toBe("Alpha School");
+    expect((await backfill.runBackfill({ mode: "schools" }, superadmin)).usersSet).toBe(0); // idempotent
   });
 
   it("is superadmin-only", async () => {

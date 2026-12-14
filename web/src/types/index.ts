@@ -31,6 +31,7 @@ export interface User {
   section?: string;
   stream?: string;
   schoolName?: string;
+  schoolId?: string;
   // Requested Academic Fields (for Teacher Approval Workflow)
   requestedSubject?: string;
   requestedGrade?: string;
@@ -92,6 +93,7 @@ export interface Invitation {
   name: string;
   phone?: string;
   schoolName: string;
+  schoolId?: string;
   // Admin fields
   permissions?: string[];
   // Teacher fields
@@ -147,6 +149,7 @@ export interface StudyResource {
   uploadedBy: string; // Teacher UID
   uploaderName: string;
   institutionId?: string;
+  schoolId?: string;
   version?: number;
   createdAt: Timestamp;
   updatedAt: Timestamp;

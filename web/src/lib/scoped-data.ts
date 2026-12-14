@@ -4,11 +4,12 @@
  * Firestore rules (canonical copy in the mobile repository) only allow:
  *   - students:  their own records            -> where("studentId", "==", uid)
  *   - teachers:  exams they own or their grades -> where("teacherId", "==", uid) / where("grade", "==", g)
- *   - admins:    everything
+ *   - admins:    their school (superadmins: everything) -> inMySchool()
  * Rules are not filters, so every query here carries the constraint the rule checks.
  */
 import { collection, getDocs, limit, orderBy, query, where, type QueryConstraint } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { inMySchool } from "@/lib/firestore";
 import type { User } from "@/types";
 
 const PAGE = 500;
@@ -50,9 +51,9 @@ async function runScoped<T>(collectionName: string, constraintSets: QueryConstra
 }
 
 function constraintsFor(user: Viewer): QueryConstraint[][] {
-  if (isAdminViewer(user)) return [[]];
+  if (isAdminViewer(user)) return [inMySchool()];
   if (user.role === "teacher") {
-    return [[where("teacherId", "==", user.uid)], ...teacherGradeKeys(user).map((g) => [where("grade", "==", g)])];
+    return [[where("teacherId", "==", user.uid)], ...teacherGradeKeys(user).map((g) => [where("grade", "==", g), ...inMySchool()])];
   }
   return [[where("studentId", "==", user.uid)]];
 }
@@ -71,12 +72,12 @@ export async function fetchScopedReports<T = Record<string, unknown>>(user: View
 
 /** Student profiles a teacher or admin may list. */
 export async function fetchStudentProfiles<T = User>(): Promise<T[]> {
-  return runScoped<T>("users", [[where("role", "==", "student")]]);
+  return runScoped<T>("users", [[where("role", "==", "student"), ...inMySchool()]]);
 }
 
 /** Leaderboard standings maintained by the server on every submission. */
 export async function fetchLeaderboard<T = Record<string, unknown>>(grade?: string): Promise<T[]> {
   // Ordered on the server so the top of a large grade is the real top (index: grade + bestPercentage).
   const best = orderBy("bestPercentage", "desc");
-  return runScoped<T>("leaderboard", [grade ? [where("grade", "==", grade), best] : [best]]);
+  return runScoped<T>("leaderboard", [grade ? [where("grade", "==", grade), ...inMySchool(), best] : [...inMySchool(), best]]);
 }

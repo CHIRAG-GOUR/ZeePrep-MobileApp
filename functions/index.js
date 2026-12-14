@@ -323,6 +323,17 @@ exports.forceSubmitExamAttempt = functions
     return forceSubmitExamAttempt(data, caller);
   });
 
+// 2nd-gen copies of the three exam callables: one instance serves up to 80 students at once, so a
+// whole school starting an exam together needs a few dozen instances instead of thousands of cold
+// starts. Current clients call these; the 1st-gen functions above stay for older app builds.
+const { onCall } = require("firebase-functions/v2/https");
+// maxInstances 200 is this region's Cloud Run CPU quota per service (200 x 80 = 16,000 students at once).
+const EXAM_V2 = { region: REGION, concurrency: 80, cpu: 1, memory: "1GiB", maxInstances: 200, timeoutSeconds: 60 };
+
+exports.examStart = onCall(EXAM_V2, async (req) => startExamAttempt(req.data, await requireCallableAuth(req, null)));
+exports.examSubmit = onCall(EXAM_V2, async (req) => submitExamAttempt(req.data, await requireCallableAuth(req, null)));
+exports.examForceSubmit = onCall({ ...EXAM_V2, maxInstances: 20 }, async (req) => forceSubmitExamAttempt(req.data, await requireCallableAuth(req, STAFF_ROLES)));
+
 // A teacher registered and is waiting for approval: email every active superadmin
 // (looked up by role, so no addresses are hard-coded).
 exports.onTeacherRegistered = functions

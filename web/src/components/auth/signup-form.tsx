@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { useSignup } from "@/hooks/use-auth";
 import { signInWithGoogle, signUpStudentGoogle } from "@/lib/auth";
 import { useAuthStore } from "@/stores/auth-store";
+import { SchoolSelect } from "@/components/auth/school-select";
 import Link from "next/link";
 
 const AVATARS = [
@@ -37,11 +38,12 @@ function SignUpFormContent() {
     email: "",
     phone: "",
     password: "",
-    schoolName: "CCWS",
+    schoolId: "",
     grade: "10",
     stream: "",
     avatarUrl: AVATARS[0]
   });
+  const [schoolName, setSchoolName] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const { signup, isLoading, error } = useSignup();
 
@@ -68,7 +70,8 @@ function SignUpFormContent() {
         const newStudent = await signUpStudentGoogle({
           name: formData.name,
           phone: formData.phone,
-          schoolName: formData.schoolName || "Cambridge Court World School",
+          schoolName,
+          schoolId: formData.schoolId,
           grade: formData.grade || "10",
           stream: formData.stream,
           avatarUrl: formData.avatarUrl,
@@ -84,7 +87,8 @@ function SignUpFormContent() {
         await signup(formData.email, formData.password, {
           name: formData.name,
           phone: formData.phone,
-          schoolName: formData.schoolName,
+          schoolName,
+          schoolId: formData.schoolId,
           grade: formData.grade,
           stream: formData.stream,
           avatarUrl: formData.avatarUrl
@@ -211,11 +215,11 @@ function SignUpFormContent() {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <Label className="text-xs font-bold text-slate-600 mb-1 block">School *</Label>
-            <select id="schoolName" name="schoolName" value={formData.schoolName} onChange={handleChange} className="w-full bg-canvas border border-slate-200 text-slate-900 rounded-xl px-4 h-12 text-sm focus:outline-none focus:ring-2 focus:ring-[#8a1c24]" required>
-              <option value="CCIS">CCIS (Cambridge Court Int. School)</option>
-              <option value="CCHS">CCHS (Cambridge Court High School)</option>
-              <option value="CCWS">CCWS (Cambridge Court World School)</option>
-            </select>
+            <SchoolSelect
+              value={formData.schoolId}
+              onChange={(s) => { setFormData((prev) => ({ ...prev, schoolId: s.id })); setSchoolName(s.name); }}
+              className="w-full bg-canvas border border-slate-200 text-slate-900 rounded-xl px-4 h-12 text-sm focus:outline-none focus:ring-2 focus:ring-[#8a1c24]"
+            />
           </div>
           <div>
             <Label className="text-xs font-bold text-slate-600 mb-1 block">Grade / Class *</Label>

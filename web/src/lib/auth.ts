@@ -423,6 +423,7 @@ export async function signUpStudent(
     name: string;
     phone: string;
     schoolName: string;
+    schoolId: string;
     grade: string;
     stream?: string;
     avatarUrl: string;
@@ -442,6 +443,7 @@ export async function signUpStudent(
       grade: userData.grade,
       stream: userData.stream,
       schoolName: userData.schoolName,
+      schoolId: userData.schoolId,
       phone: userData.phone,
       avatarUrl: userData.avatarUrl,
       createdAt: Timestamp.now(),
@@ -461,6 +463,7 @@ export async function signUpStudentGoogle(
     name: string;
     phone: string;
     schoolName: string;
+    schoolId: string;
     grade: string;
     stream?: string;
     avatarUrl?: string;
@@ -487,6 +490,7 @@ export async function signUpStudentGoogle(
       grade: userData.grade,
       stream: userData.stream,
       schoolName: userData.schoolName,
+      schoolId: userData.schoolId,
       phone: userData.phone,
       avatarUrl: userData.avatarUrl || currentUser.photoURL || "",
       createdAt: Timestamp.now(),

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { average, collection, getAggregateFromServer, Timestamp, where } from "firebase/firestore";
+import { average, collection, getAggregateFromServer, query, Timestamp, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { getCollectionCount, COLLECTIONS } from "@/lib/firestore";
+import { getCollectionCount, COLLECTIONS, inMySchool } from "@/lib/firestore";
 
 /** Platform totals. Every number is a server-side count/average: no documents are downloaded,
  *  so this costs the same at 100 or 100,000 students. null = not available. */
@@ -29,8 +29,8 @@ const DAY = 24 * 60 * 60 * 1000;
 async function loginsSince(ms: number): Promise<number> {
   const since = new Date(Date.now() - ms);
   const [a, b] = await Promise.all([
-    getCollectionCount(COLLECTIONS.USERS, [where("lastLoginAt", ">=", Timestamp.fromDate(since))]),
-    getCollectionCount(COLLECTIONS.USERS, [where("lastLoginAt", ">=", since.toISOString())]),
+    getCollectionCount(COLLECTIONS.USERS, [...inMySchool(), where("lastLoginAt", ">=", Timestamp.fromDate(since))]),
+    getCollectionCount(COLLECTIONS.USERS, [...inMySchool(), where("lastLoginAt", ">=", since.toISOString())]),
   ]);
   return a + b;
 }
@@ -40,7 +40,8 @@ export function useAdminTelemetry() {
     queryKey: ["enhanced-admin-telemetry"],
     queryFn: async () => {
       const count = (name: string, ...c: Parameters<typeof where>[]) =>
-        getCollectionCount(name, c.map((args) => where(...args)));
+        // Questions and subjects are shared by every school; everything else is counted per school.
+        getCollectionCount(name, [...(name === COLLECTIONS.QUESTIONS || name === COLLECTIONS.SUBJECTS ? [] : inMySchool()), ...c.map((args) => where(...args))]);
       const [
         teachers, students, activeStudents, admins, superadmins, exams, activeExams, questions, subjects,
         attempts, reports, passed, scoreAgg, daily, weekly,
@@ -57,7 +58,7 @@ export function useAdminTelemetry() {
         count(COLLECTIONS.EXAM_ATTEMPTS),
         count(COLLECTIONS.REPORTS),
         count(COLLECTIONS.REPORTS, ["passed", "==", true]),
-        getAggregateFromServer(collection(db, COLLECTIONS.REPORTS), { avg: average("percentage") }),
+        getAggregateFromServer(query(collection(db, COLLECTIONS.REPORTS), ...inMySchool()), { avg: average("percentage") }),
         loginsSince(DAY),
         loginsSince(7 * DAY),
       ]);

@@ -1,5 +1,6 @@
 "use client";
 
+import { SchoolSelect, type School } from "@/components/auth/school-select";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -12,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { queryDocuments, setDocument, deleteDocument, COLLECTIONS } from "@/lib/firestore";
+import { queryDocuments, setDocument, deleteDocument, COLLECTIONS, inMySchool } from "@/lib/firestore";
 import type { User, UserRole, Invitation } from "@/types";
 import {
   Users, Search, Shield, Edit3, Clock, UserPlus, X, Eye, FileText, Send, Link as LinkIcon, Ban, CheckCircle2, AlertCircle, Copy,
@@ -50,6 +51,20 @@ export default function SuperAdminUsersPage() {
   const canChangeRole = (u: User) =>
     u.uid !== currentAdmin?.uid &&
     (currentAdmin?.role === "superadmin" || (currentAdmin?.role === "admin" && (u.role === "student" || u.role === "teacher")));
+  // Superadmins move users between schools (their own row sets the school they work in).
+  const handleSchoolChange = async (u: User, school: School) => {
+    if (school.id === u.schoolId) return;
+    if (!confirm(`Move ${u.name || u.email} to ${school.name}? They will only see ${school.name}'s exams, material and leaderboard.`)) return;
+    try {
+      await setDocument(COLLECTIONS.USERS, u.uid, { schoolId: school.id, schoolName: school.name });
+      if (u.uid === currentAdmin?.uid) useAuthStore.getState().setUser({ ...currentAdmin, schoolId: school.id, schoolName: school.name });
+      await queryClient.invalidateQueries({ queryKey: ["superadmin-users"] });
+      showToast(`${u.name || u.email} moved to ${school.name}`, "success");
+    } catch (err) {
+      showToast(`School not changed: ${err instanceof Error ? err.message : "unknown error"}`, "error");
+    }
+  };
+
   const handleRoleChange = async (u: User, role: UserRole) => {
     if (role === u.role) return;
     if (!confirm(`Change ${u.name || u.email} from ${u.role} to ${role}?`)) return;
@@ -96,7 +111,6 @@ export default function SuperAdminUsersPage() {
   const [invName, setInvName] = useState("");
   const [invEmail, setInvEmail] = useState("");
   const [invPhone, setInvPhone] = useState("");
-  const [invSchool, setInvSchool] = useState("CCWS");
   const [invGrade, setInvGrade] = useState("6");
   const [invSection, setInvSection] = useState("A");
 
@@ -113,7 +127,7 @@ export default function SuperAdminUsersPage() {
     queryKey: ["superadmin-users"],
     queryFn: async () => {
       const [list, presence] = await Promise.all([
-        queryDocuments<User>(COLLECTIONS.USERS, []),
+        queryDocuments<User>(COLLECTIONS.USERS, inMySchool()),
         queryDocuments<{ id: string; isOnline?: boolean; lastSeenAt?: User["lastSeenAt"] }>(COLLECTIONS.PRESENCE, []).catch(() => []),
       ]);
       // Heartbeat is every 60s and tab close can't write, so a stale beat means offline.
@@ -304,7 +318,8 @@ export default function SuperAdminUsersPage() {
           name: invName,
           email: invEmail,
           phone: invPhone,
-          schoolName: invSchool,
+          // Invitations join the inviter's school (a superadmin's current school; see the School column).
+          schoolName: currentAdmin?.schoolName || "",
           grade: invGrade,
           section: invSection,
         },
@@ -758,7 +773,18 @@ export default function SuperAdminUsersPage() {
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell><span className="text-xs font-bold text-slate-700">{u.schoolName || "CCWS"}</span></TableCell>
+                    <TableCell>
+                      {currentAdmin?.role === "superadmin" ? (
+                        <SchoolSelect
+                          id={`school-${u.uid}`}
+                          value={u.schoolId || ""}
+                          onChange={(school) => handleSchoolChange(u, school)}
+                          className="h-7 max-w-44 rounded-md border border-slate-200 bg-canvas px-2 text-[11px] font-bold text-slate-700"
+                        />
+                      ) : (
+                        <span className="text-xs font-bold text-slate-700">{u.schoolName || "—"}</span>
+                      )}
+                    </TableCell>
                     <TableCell>
                       <Badge className="bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">
                         {(u.status || "active").toUpperCase()}

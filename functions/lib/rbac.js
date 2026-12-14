@@ -16,6 +16,7 @@ const admin = require("firebase-admin");
 const { FieldValue } = require("firebase-admin/firestore");
 const { HttpsError } = require("firebase-functions/v1").https;
 const { normalizeGrade } = require("../shared/report-engine");
+const { sameSchool } = require("./schools");
 
 const ROLES = ["student", "teacher", "admin", "superadmin"];
 const LOGIN_PREFIX = { student: "STU", teacher: "TCH", admin: "ADM", superadmin: "SUP" };
@@ -58,6 +59,9 @@ async function setUserRole(data, caller) {
     const snap = await tx.get(ref);
     if (!snap.exists) throw new HttpsError("not-found", "User not found.");
     const current = snap.get("role") || "student";
+    if (caller.role !== "superadmin" && !sameSchool(snap.data(), caller.profile)) {
+      throw new HttpsError("permission-denied", "This user belongs to a different school.");
+    }
     if (!canAssignRole(caller.role, current, role)) {
       throw new HttpsError("permission-denied", `A ${caller.role} cannot change a ${current} to ${role}.`);
     }
@@ -109,9 +113,12 @@ async function acceptInvitation(data, context) {
       throw new HttpsError("failed-precondition", "This invitation has expired. Ask your administrator for a new one.");
     }
     const role = ROLES.includes(i.role) ? i.role : "student";
+    const issuer = i.createdBy ? await tx.get(db().collection("users").doc(String(i.createdBy))) : null;
+    const issuerRole = issuer && issuer.exists ? issuer.get("role") : null;
+    // Only a superadmin may invite into a school other than their own.
+    const issuerSchool = (issuer && issuer.exists && issuer.get("schoolId")) || "";
+    const schoolId = issuerRole === "superadmin" ? i.schoolId || issuerSchool : issuerSchool;
     if (role === "superadmin" || role === "admin") {
-      const issuer = i.createdBy ? await tx.get(db().collection("users").doc(String(i.createdBy))) : null;
-      const issuerRole = issuer && issuer.exists ? issuer.get("role") : null;
       if (!(issuerRole === "superadmin" || (role === "admin" && issuerRole === "admin"))) {
         throw new HttpsError("permission-denied", "This invitation was not issued by someone allowed to grant that role.");
       }
@@ -138,6 +145,7 @@ async function acceptInvitation(data, context) {
       approvalStatus: "approved",
       loginId,
       schoolName: i.schoolName || "",
+      schoolId,
       phone: i.phone || "",
       grade,
       section: i.section || "",

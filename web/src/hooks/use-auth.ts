@@ -64,7 +64,7 @@ export function useSignup() {
   const signup = async (
     email: string, 
     password: string, 
-    data: { name: string; phone: string; schoolName: string; grade: string; stream?: string; avatarUrl: string; }
+    data: { name: string; phone: string; schoolName: string; schoolId: string; grade: string; stream?: string; avatarUrl: string; }
   ) => {
     setIsLoading(true);
     setError(null);

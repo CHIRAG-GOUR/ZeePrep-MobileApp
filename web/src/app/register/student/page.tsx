@@ -1,5 +1,6 @@
 "use client";
 
+import { SchoolSelect } from "@/components/auth/school-select";
 import { useState, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -29,6 +30,7 @@ function StudentRegisterContent() {
   const [showPassword, setShowPassword] = useState(false);
 
   const [board, setBoard] = useState("CBSE");
+  const [school, setSchool] = useState({ id: "", name: "" });
   const [grade, setGrade] = useState("10");
   const [section, setSection] = useState("A");
   const [stream, setStream] = useState("Science");
@@ -62,10 +64,16 @@ function StudentRegisterContent() {
       return;
     }
 
+    if (!school.id) {
+      setFormError("Please choose your school.");
+      return;
+    }
     setIsLoading(true);
 
     try {
       const studentUser = await registerStudentEmailPassword({
+        schoolId: school.id,
+        schoolName: school.name,
         name,
         email: cleanEmail,
         password,
@@ -93,6 +101,10 @@ function StudentRegisterContent() {
   // Handle Student Google Sign-In
   const handleGoogleSignIn = async () => {
     setFormError("");
+    if (!school.id) {
+      setFormError("Please choose your school.");
+      return;
+    }
     setIsLoading(true);
 
     try {
@@ -101,6 +113,8 @@ function StudentRegisterContent() {
 
       if (result.user && result.user.email) {
         const studentUser = await registerStudentGoogle({
+          schoolId: school.id,
+          schoolName: school.name,
           board,
           grade,
           section,
@@ -238,6 +252,11 @@ function StudentRegisterContent() {
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label htmlFor="schoolId" className="text-[11px] font-extrabold text-slate-700 uppercase">School</label>
+              <SchoolSelect value={school.id} onChange={setSchool} className="w-full h-11 bg-canvas border border-slate-200 rounded-xl text-xs font-bold px-3 text-slate-800" />
+            </div>
+
             <div className="space-y-1">
               <label className="text-[11px] font-extrabold text-slate-700 uppercase">Education Board</label>
               <select

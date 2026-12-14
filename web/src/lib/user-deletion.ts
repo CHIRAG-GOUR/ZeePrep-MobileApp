@@ -1,3 +1,4 @@
+import { inMySchool } from "@/lib/firestore";
 import { deleteDocument, COLLECTIONS, queryDocuments, where } from "./firestore";
 import { safeAsync } from "./errors";
 import { auth } from "./firebase";
@@ -55,6 +56,7 @@ export async function deleteUserCompletely(user: {
     try {
       const invs = await queryDocuments<{ id?: string }>(COLLECTIONS.INVITATIONS, [
         where("email", "==", user.email.toLowerCase().trim()),
+        ...inMySchool(),
       ]);
       for (const inv of invs) {
         if (inv.id) await deleteDocument(COLLECTIONS.INVITATIONS, inv.id);

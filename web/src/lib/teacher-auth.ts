@@ -1,3 +1,4 @@
+import { mySchoolId } from "@/lib/firestore";
 import {
   createUserWithEmailAndPassword,
   sendEmailVerification,
@@ -66,6 +67,8 @@ async function notifySuperAdminsForTeacherApproval(teacher: {
 // ─── 1. Teacher Email + Password Registration ──────────────────────────
 
 export async function registerTeacherEmailPassword(data: {
+  schoolId?: string;
+  schoolName?: string;
   name: string;
   email: string;
   password: string;
@@ -128,7 +131,8 @@ export async function registerTeacherEmailPassword(data: {
       approvalStatus,
       emailVerified: cred.user.emailVerified || false,
       accountType: isTrusted ? "trusted" : "exception",
-      schoolName: "Cambridge Court Group Of Schools",
+      schoolName: data.schoolName || "Cambridge Court Group Of Schools",
+      schoolId: data.schoolId || "",
       subject: data.subject.trim(),
       grade: data.grade,
       section: data.section,
@@ -182,6 +186,8 @@ export async function registerTeacherEmailPassword(data: {
 // ─── 2. Teacher Google Sign-In Registration ────────────────────────────
 
 export async function registerTeacherGoogle(data: {
+  schoolId?: string;
+  schoolName?: string;
   subject: string;
   grade: string;
   section: string;
@@ -223,7 +229,8 @@ export async function registerTeacherGoogle(data: {
       approvalStatus,
       emailVerified: true,
       accountType: isTrusted ? "trusted" : "exception",
-      schoolName: "Cambridge Court Group Of Schools",
+      schoolName: data.schoolName || "Cambridge Court Group Of Schools",
+      schoolId: data.schoolId || "",
       avatarUrl: currentUser.photoURL || "",
       subject: data.subject.trim(),
       grade: data.grade,
@@ -351,6 +358,7 @@ export async function generateTeacherRegistrationLink(adminUid: string): Promise
     token,
     role: "teacher",
     createdBy: adminUid,
+    schoolId: mySchoolId(),
     status: "pending",
     createdAt: Timestamp.now(),
   });

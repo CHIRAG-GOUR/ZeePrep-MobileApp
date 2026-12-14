@@ -1,14 +1,4 @@
-import {
-  setDocument,
-  queryDocuments,
-  deleteDocument,
-  COLLECTIONS,
-  where,
-  orderBy,
-  updateDocument,
-  Timestamp,
-  getDocument,
-} from "@/lib/firestore";
+import { setDocument, queryDocuments, deleteDocument, COLLECTIONS, where, orderBy, updateDocument, Timestamp, getDocument, inMySchool, mySchoolId } from "@/lib/firestore";
 import { httpsCallable } from "firebase/functions";
 import { functions } from "@/lib/firebase";
 import type { StudyResource, StudentResourceViewLog, StudyResourceType } from "@/types";
@@ -62,6 +52,7 @@ export async function uploadStudyResource(data: {
     uploadedBy: data.uploadedBy,
     uploaderName: data.uploaderName || "Teacher",
     institutionId: data.institutionId || "",
+    schoolId: mySchoolId(),
     version: 1,
     createdAt: now,
     updatedAt: now,
@@ -105,6 +96,7 @@ export async function getTeacherStudyResources(teacherUid: string): Promise<Stud
     if (!teacherUid) return [];
     const docs = await queryDocuments<StudyResource>(COLLECTIONS.STUDY_RESOURCES, [
       where("uploadedBy", "==", teacherUid),
+      ...inMySchool(),
     ]);
     return docs;
   } catch (err) {
@@ -121,10 +113,11 @@ export async function getAdminStudyResources(institutionId?: string): Promise<St
     if (institutionId) {
       const docs = await queryDocuments<StudyResource>(COLLECTIONS.STUDY_RESOURCES, [
         where("institutionId", "==", institutionId),
+        ...inMySchool(),
       ]);
       return docs;
     }
-    return await queryDocuments<StudyResource>(COLLECTIONS.STUDY_RESOURCES, []);
+    return await queryDocuments<StudyResource>(COLLECTIONS.STUDY_RESOURCES, inMySchool());
   } catch (err) {
     console.error("getAdminStudyResources error", err);
     return [];
@@ -196,7 +189,7 @@ export async function getMyStudyResources(): Promise<StudyResource[]> {
  */
 export async function getAllStudyResources(): Promise<StudyResource[]> {
   try {
-    const firestoreDocs = await queryDocuments<StudyResource>(COLLECTIONS.STUDY_RESOURCES, []);
+    const firestoreDocs = await queryDocuments<StudyResource>(COLLECTIONS.STUDY_RESOURCES, inMySchool());
     return firestoreDocs;
   } catch (err) {
     console.error("getAllStudyResources error", err);

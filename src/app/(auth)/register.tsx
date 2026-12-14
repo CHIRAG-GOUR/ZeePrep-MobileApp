@@ -31,6 +31,7 @@ import {
   CheckCircle2,
 } from "lucide-react-native";
 import { getSubjectsForGrade, ALL_GRADES } from "../../constants/academic-subjects";
+import { getSchools } from "../../services/firestore";
 import { C } from "../../constants/tokens";
 
 export default function RegisterScreen() {
@@ -51,7 +52,13 @@ export default function RegisterScreen() {
   const [section, setSection] = useState("A");
   const [subject, setSubject] = useState("Physics");
 
+  const [schools, setSchools] = useState<{ id: string; name: string }[]>([]);
+  const [schoolId, setSchoolId] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    getSchools().then(setSchools).catch(() => setSchools([]));
+  }, []);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
@@ -74,6 +81,10 @@ export default function RegisterScreen() {
   const handleRegister = async () => {
     if (!name.trim() || !email.trim() || !password.trim()) {
       setErrorMessage("Please complete all required fields.");
+      return;
+    }
+    if (schools.length > 0 && !schoolId) {
+      setErrorMessage("Please choose your school.");
       return;
     }
 
@@ -121,6 +132,8 @@ export default function RegisterScreen() {
         board,
         grade,
         section,
+        schoolId,
+        schoolName: schools.find((sc) => sc.id === schoolId)?.name || "",
         subject: role === "teacher" ? subject : null,
         status: role === "teacher" ? ("pending" as const) : ("active" as const),
         approvalStatus: role === "teacher" ? ("pending" as const) : ("approved" as const),
@@ -341,6 +354,28 @@ export default function RegisterScreen() {
                   </View>
                 </View>
               </View>
+
+              {schools.length > 0 && (
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>School</Text>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
+                    {schools.map((sc) => {
+                      const isSel = schoolId === sc.id;
+                      return (
+                        <TouchableOpacity
+                          key={sc.id}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected: isSel }}
+                          style={[styles.roleTab, isSel && styles.roleTabActive, { flex: 0, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8 }]}
+                          onPress={() => setSchoolId(sc.id)}
+                        >
+                          <Text style={[styles.roleTabText, isSel && styles.roleTabTextActive, { fontSize: 12 }]}>{sc.name}</Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </View>
+              )}
 
               {/* Class / Grade Selector Pills */}
               <View style={styles.inputGroup}>

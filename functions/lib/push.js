@@ -2,6 +2,7 @@
 // (written by the app, src/services/push.ts); only this server code reads them.
 const admin = require("firebase-admin");
 const { normalizeGrade } = require("../shared/report-engine");
+const { sameSchool, schoolOf } = require("./schools");
 
 const db = () => admin.firestore();
 const LIVE = ["published", "active"];
@@ -9,6 +10,7 @@ const LIVE = ["published", "active"];
 /** Same visibility rule as the app's getStudentExams (src/services/firestore.ts). */
 function examVisibleTo(exam, student) {
   if (!LIVE.includes(String(exam.status || "").toLowerCase()) || exam.isArchived) return false;
+  if (!sameSchool(exam, student)) return false;
   const g = normalizeGrade(student.grade);
   if (g && (!exam.grade || normalizeGrade(exam.grade) !== g)) return false;
   const eq = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
@@ -61,9 +63,9 @@ async function notifyReportReady(reportId, report) {
 }
 
 async function notifyExamPublished(examId, exam) {
-  // shortcut: one scan per published exam; move to per-grade queries past ~100k students.
-  const students = await db().collection("users").where("role", "==", "student")
-    .select("grade", "section", "stream", "status").get();
+  // shortcut: one scan of the school per published exam; move to per-grade queries past ~100k students.
+  const students = await db().collection("users").where("role", "==", "student").where("schoolId", "==", schoolOf(exam))
+    .select("grade", "section", "stream", "schoolId", "status").get();
   const uids = students.docs
     .filter((d) => { const s = d.data(); return (!s.status || s.status === "active") && examVisibleTo(exam, s); })
     .map((d) => d.id);

@@ -26,6 +26,8 @@ export function isRecognizedSchoolDomain(email: string): boolean {
 // ─── 1. Student Email + Password Registration ──────────────────────────
 
 export async function registerStudentEmailPassword(data: {
+  schoolId?: string;
+  schoolName?: string;
   name: string;
   email: string;
   password: string;
@@ -84,7 +86,8 @@ export async function registerStudentEmailPassword(data: {
       stream: data.stream || "",
       phone: data.phone || "",
       classIds: [`class-${data.grade}`],
-      schoolName: isRecognizedSchoolDomain(cleanEmail) ? "Cambridge Court Group Of Schools" : "Independent Prep Student",
+      schoolName: data.schoolName || (isRecognizedSchoolDomain(cleanEmail) ? "Cambridge Court Group Of Schools" : "Independent Prep Student"),
+      schoolId: data.schoolId || "",
       createdAt: now,
       updatedAt: now,
       createdBy: "self_student",
@@ -107,6 +110,8 @@ export async function registerStudentEmailPassword(data: {
 // ─── 2. Student Google Sign-In Registration ────────────────────────────
 
 export async function registerStudentGoogle(data: {
+  schoolId?: string;
+  schoolName?: string;
   board: string;
   grade: string;
   section: string;
@@ -147,7 +152,8 @@ export async function registerStudentGoogle(data: {
       stream: data.stream || "",
       phone: data.phone || "",
       classIds: [`class-${data.grade}`],
-      schoolName: isRecognizedSchoolDomain(cleanEmail) ? "Cambridge Court Group Of Schools" : "Independent Prep Student",
+      schoolName: data.schoolName || (isRecognizedSchoolDomain(cleanEmail) ? "Cambridge Court Group Of Schools" : "Independent Prep Student"),
+      schoolId: data.schoolId || "",
       createdAt: now,
       updatedAt: now,
       createdBy: "self_google_student",

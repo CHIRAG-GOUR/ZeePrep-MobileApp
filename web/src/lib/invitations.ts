@@ -1,3 +1,4 @@
+import { inMySchool, mySchoolId } from "@/lib/firestore";
 import { Timestamp, addDoc, collection } from "firebase/firestore";
 import { db } from "./firebase";
 import { getDocument, setDocument, queryDocuments, COLLECTIONS, where } from "./firestore";
@@ -34,6 +35,7 @@ export async function createInvitation(
     email: string;
     phone?: string;
     schoolName: string;
+    schoolId?: string;
     permissions?: string[];
     grade?: string;
     section?: string;
@@ -48,6 +50,7 @@ export async function createInvitation(
   const existingInvs = await queryDocuments<Invitation>(COLLECTIONS.INVITATIONS, [
     where("email", "==", cleanEmail),
     where("status", "==", "pending"),
+    ...inMySchool(),
   ]);
   if (existingInvs.length > 0) {
     throw new Error(`A pending invitation already exists for ${cleanEmail}. Use Resend Invitation instead.`);
@@ -67,6 +70,7 @@ export async function createInvitation(
     name: data.name,
     phone: data.phone || "",
     schoolName: data.schoolName || "Cambridge Court World School",
+    schoolId: data.schoolId || mySchoolId(),
     permissions: data.permissions || [],
     grade: data.grade || "6",
     section: data.section || "A",
@@ -162,6 +166,6 @@ export async function cancelInvitation(token: string, performedByUid: string): P
  * Query invitations.
  */
 export async function getInvitations(statusFilter?: InvitationStatus): Promise<Invitation[]> {
-  const constraints = statusFilter ? [where("status", "==", statusFilter)] : [];
+  const constraints = [...(statusFilter ? [where("status", "==", statusFilter)] : []), ...inMySchool()];
   return queryDocuments<Invitation>(COLLECTIONS.INVITATIONS, constraints);
 }

@@ -24,6 +24,22 @@ import {
 } from "firebase/firestore";
 import { db } from "./firebase";
 import { safeAsync, logError } from "./errors";
+import { useAuthStore } from "@/stores/auth-store";
+
+/**
+ * Schools are separate (firestore.rules): list queries that are not pinned to one student or
+ * teacher must carry this. Superadmins see every school. Rules are not filters, so a query
+ * without it is rejected for everyone else.
+ */
+export function inMySchool(): QueryConstraint[] {
+  const u = useAuthStore.getState().user;
+  return u?.role === "superadmin" ? [] : [where("schoolId", "==", u?.schoolId || "")];
+}
+
+/** The school new exams, material and invitations are filed under. */
+export function mySchoolId(): string {
+  return useAuthStore.getState().user?.schoolId || "";
+}
 
 // ─── Collection Names ────────────────────────────────────────────────
 // Single source of truth for all Firestore collection names.
@@ -56,6 +72,7 @@ export const COLLECTIONS = {
   ACADEMIC_SESSIONS: "academicSessions",
   OVERALL_REPORTS: "overall_reports",
   INVITATIONS: "invitations",
+  SCHOOLS: "schools",
   LOGIN_IDS: "loginIds",
   LOGIN_AUDIT: "loginAudit",
 } as const;

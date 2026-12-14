@@ -17,6 +17,7 @@
 const admin = require("firebase-admin");
 const { Timestamp, FieldValue } = require("firebase-admin/firestore");
 const { HttpsError } = require("firebase-functions/v1").https;
+const { sameSchool } = require("./schools");
 const { calculateExamReport, buildAttemptId, normalizeGrade, stripUndefined } = require("../shared/report-engine");
 
 /** Answers received up to this long after the deadline are still accepted (network latency). */
@@ -220,6 +221,9 @@ async function startExamAttempt(data, caller, nowMs = Date.now()) {
     if (Number.isFinite(endMs) && endMs < nowMs) {
       throw new HttpsError("failed-precondition", "This exam window has closed.");
     }
+    if (!sameSchool(exam, caller.profile)) {
+      throw new HttpsError("permission-denied", "This exam belongs to a different school.");
+    }
     const examGrade = normalizeGrade(exam.grade);
     const studentGrade = normalizeGrade(caller.profile && caller.profile.grade);
     if (examGrade && studentGrade && examGrade !== studentGrade) {
@@ -365,9 +369,11 @@ async function startExamAttempt(data, caller, nowMs = Date.now()) {
 
 /** Teachers may end attempts for exams they own or grades they are assigned; admins always. */
 function staffCanSupervise(caller, attempt) {
-  if (caller.role === "admin" || caller.role === "superadmin") return true;
+  if (caller.role === "superadmin") return true;
+  if (caller.role === "admin") return sameSchool(attempt, caller.profile);
   if (caller.role !== "teacher") return false;
   if (attempt.teacherId && attempt.teacherId === caller.uid) return true;
+  if (!sameSchool(attempt, caller.profile)) return false;
   const p = caller.profile || {};
   const grades = [p.grade, ...(Array.isArray(p.classIds) ? p.classIds : []), ...(Array.isArray(p.assignedGrades) ? p.assignedGrades : [])]
     .filter(Boolean)
@@ -393,6 +399,7 @@ function leaderboardUpdate(prev, report, profile) {
     avatarUrl: profile.avatarUrl || profile.photoURL || "",
     grade: report.grade || "",
     section: report.section || "",
+    schoolId: report.schoolId || profile.schoolId || "",
     schoolName: report.schoolName || "",
     totalAssessments,
     sumPercentage,

@@ -1,5 +1,5 @@
 import type { Question, TeacherExamConstraints } from "@/types";
-import { queryDocuments, COLLECTIONS } from "@/lib/firestore";
+import { queryDocuments, COLLECTIONS, inMySchool } from "@/lib/firestore";
 
 export interface SelectionParams {
   questions: Question[];
@@ -54,7 +54,7 @@ export async function selectQuestionsIntelligently({
       const cutoffTime = Date.now() - daysMs;
       const existingExams = await queryDocuments<{ questionIds?: string[]; createdAt?: { seconds: number } }>(
         COLLECTIONS.EXAMS,
-        []
+        inMySchool()
       );
 
       const recentUsedSet = new Set<string>();
@@ -154,7 +154,7 @@ export async function selectQuestionsIntelligently({
   // Mode: Smart Selection
   if (mode === "smart") {
     try {
-      const existingExams = await queryDocuments<{ questionIds?: string[] }>(COLLECTIONS.EXAMS, []);
+      const existingExams = await queryDocuments<{ questionIds?: string[] }>(COLLECTIONS.EXAMS, inMySchool());
       const usageCounts: Record<string, number> = {};
       eligible.forEach((q) => (usageCounts[q.id] = q.usageCount || 0));
 

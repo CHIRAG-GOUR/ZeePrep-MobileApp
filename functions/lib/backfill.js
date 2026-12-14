@@ -8,6 +8,7 @@
  *                        call again with the returned `nextCursor` until it is null.
  *   mode "leaderboard" — rebuilds leaderboard/{studentId} from all submitted reports.
  *   mode "studyResources" — copies the legacy `resources` collection into study_resources.
+ *   mode "schools" — creates schools/{id} and stamps schoolId on users, content and student records.
  *
  * Both only add or correct scoping/aggregate fields; scores are never changed.
  */
@@ -68,7 +69,7 @@ async function backfillScopes(collection, cursor, pageSize) {
 async function rebuildLeaderboard() {
   const snap = await db()
     .collection("reports")
-    .select("studentId", "studentName", "grade", "section", "schoolName", "percentage", "correctAnswers",
+    .select("studentId", "studentName", "grade", "section", "schoolId", "schoolName", "percentage", "correctAnswers",
       "incorrectAnswers", "obtainedMarks", "totalMarks", "timeSpentSeconds", "examTitle", "subject", "createdAt", "submittedAt")
     .get();
 
@@ -83,6 +84,7 @@ async function rebuildLeaderboard() {
       studentName: r.studentName || "Student",
       grade: normalizeGrade(r.grade) || "",
       section: r.section || "",
+      schoolId: r.schoolId || "",
       schoolName: r.schoolName || "",
       totalAssessments: 0,
       sumPercentage: 0,
@@ -121,6 +123,7 @@ async function rebuildLeaderboard() {
       studentName: a.studentName,
       grade: a.grade,
       section: a.section,
+      schoolId: a.schoolId,
       schoolName: a.schoolName,
       totalAssessments: a.totalAssessments,
       sumPercentage: a.sumPercentage,
@@ -150,12 +153,13 @@ async function runBackfill(data, caller) {
   const mode = data && data.mode;
   if (mode === "leaderboard") return rebuildLeaderboard();
   if (mode === "studyResources") return require("./resources").migrateLegacyResources();
+  if (mode === "schools") return require("./schools").migrateSchools();
   if (mode === "scopes") {
     const collection = data.collection === "examAttempts" ? "examAttempts" : "reports";
     const pageSize = Math.min(Math.max(Number(data.pageSize) || 400, 1), 1000);
     return backfillScopes(collection, data.cursor ? String(data.cursor) : null, pageSize);
   }
-  throw new HttpsError("invalid-argument", 'mode must be "scopes", "leaderboard" or "studyResources"');
+  throw new HttpsError("invalid-argument", 'mode must be "scopes", "leaderboard", "studyResources" or "schools"');
 }
 
 module.exports = { runBackfill, rebuildLeaderboard, backfillScopes };

@@ -7,7 +7,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
-import { queryDocuments, COLLECTIONS, where } from "@/lib/firestore";
+import { queryDocuments, COLLECTIONS, where, inMySchool } from "@/lib/firestore";
 import type { User, ExamAttempt } from "@/types";
 import {
   BarChart3, User as UserIcon, GraduationCap, BookOpen, Layers,
@@ -29,6 +29,7 @@ export default function AdminAnalyticsPage() {
     queryFn: async () => {
       return queryDocuments<User>(COLLECTIONS.USERS, [
         where("role", "==", "student"),
+        ...inMySchool(),
       ]);
     },
   });
@@ -37,7 +38,7 @@ export default function AdminAnalyticsPage() {
   const { data: allAttempts = [] } = useQuery<ExamAttempt[]>({
     queryKey: ["analytics-attempts"],
     queryFn: async () => {
-      return queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS, []);
+      return queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS, inMySchool());
     },
   });
 

@@ -10,7 +10,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import type { Exam, ExamAttempt } from "@/types";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { useQuery } from "@tanstack/react-query";
-import { queryDocuments, COLLECTIONS, where } from "@/lib/firestore";
+import { queryDocuments, COLLECTIONS, where, inMySchool } from "@/lib/firestore";
 import { cn } from "@/lib/utils";
 
 export default function TestListPage() {
@@ -25,6 +25,7 @@ export default function TestListPage() {
       if (!studentGrade) return [];
       const docs = await queryDocuments<Exam>(COLLECTIONS.EXAMS, [
         where("status", "==", "published"),
+        ...inMySchool(),
       ]);
       // Filter client-side for class match (classIds contains the grade)
       return docs.filter(exam =>

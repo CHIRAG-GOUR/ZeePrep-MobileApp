@@ -18,6 +18,7 @@ import {
   average,
   type Query,
   type DocumentData,
+  type QueryConstraint,
 } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import { ref as storageRefFn, uploadBytes, getDownloadURL } from "firebase/storage";
@@ -25,7 +26,7 @@ import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { auth, db, storage, functions } from "../lib/firebase";
 import { evaluateQuestionAnswer } from "../utils/answer-evaluator";
-import { isSuperAdminUser } from "../stores/auth-store";
+import { isSuperAdminUser, useAuthStore } from "../stores/auth-store";
 import { normalizeGrade } from "../utils/grade-normalizer";
 import { resolveActualTopic } from "./weak-topic-resource-engine";
 import { normalizeQuestionOption } from "../utils/question-normalizer";
@@ -47,6 +48,12 @@ import type {
   LeaderboardEntry,
   LoginAuditRecord,
 } from "../types";
+
+/** Schools are separate (firestore.rules): every list query except a superadmin's is limited to the user's school. */
+function inMySchool(): QueryConstraint[] {
+  const u = useAuthStore.getState().user;
+  return isSuperAdminUser(u) ? [] : [where("schoolId", "==", u?.schoolId || "")];
+}
 
 // ==========================================
 // 1. USER & ROLE MANAGEMENT
@@ -198,11 +205,17 @@ export async function resolveLoginIdToEmail(loginId: string): Promise<string | n
   }
 }
 
+/** Schools a user can join or be moved to (public list, managed by superadmins). */
+export async function getSchools(): Promise<{ id: string; name: string }[]> {
+  const snap = await getDocs(collection(db, "schools"));
+  return snap.docs.map((d) => ({ id: d.id, name: String(d.get("name") || d.id) })).sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export async function getAllUsers(roleFilter?: UserRole): Promise<User[]> {
   try {
-    let q = query(collection(db, "users"), orderBy("createdAt", "desc"), limit(100));
+    let q = query(collection(db, "users"), ...inMySchool(), orderBy("createdAt", "desc"), limit(100));
     if (roleFilter) {
-      q = query(collection(db, "users"), where("role", "==", roleFilter), limit(100));
+      q = query(collection(db, "users"), where("role", "==", roleFilter), ...inMySchool(), limit(100));
     }
     const snapshot = await getDocs(q);
     const users: User[] = [];
@@ -220,7 +233,8 @@ export async function getPendingTeacherApprovals(): Promise<User[]> {
     const q = query(
       collection(db, "users"),
       where("role", "==", "teacher"),
-      where("status", "==", "pending")
+      where("status", "==", "pending"),
+      ...inMySchool()
     );
     const snapshot = await getDocs(q);
     const teachers: User[] = [];
@@ -408,12 +422,13 @@ export async function getStudentExams(user: User | null): Promise<Exam[]> {
     try {
       const q = query(
         collection(db, "exams"),
-        where("status", "==", "published")
+        where("status", "==", "published"),
+        ...inMySchool()
       );
       snapshot = await getDocs(q);
     } catch (queryErr) {
       console.warn("Primary student exams query failed, falling back to full collection query:", queryErr);
-      snapshot = await getDocs(collection(db, "exams"));
+      snapshot = await getDocs(query(collection(db, "exams"), ...inMySchool()));
     }
 
     const exams: Exam[] = [];
@@ -456,7 +471,7 @@ export async function getStudentExams(user: User | null): Promise<Exam[]> {
 
 export async function getTeacherExams(teacher: User): Promise<Exam[]> {
   try {
-    const snapshot = await getDocs(collection(db, "exams"));
+    const snapshot = await getDocs(query(collection(db, "exams"), ...inMySchool()));
     const exams: Exam[] = [];
 
     snapshot.forEach((docSnap) => {
@@ -519,6 +534,7 @@ export async function createExam(examData: Partial<Exam>, creator?: User | null)
       questionIds: examData.questionIds || [],
       status: examData.status || "published",
       createdBy: creator?.uid || examData.createdBy || "teacher",
+      schoolId: examData.schoolId || creator?.schoolId || useAuthStore.getState().user?.schoolId || "",
       createdByName: creator?.name || examData.createdByName || "Faculty Member",
       createdAt: new Date().toISOString(),
     };
@@ -989,11 +1005,11 @@ export async function getTeacherReports(teacher: User, options: { pageSize?: num
   const queries: Query<DocumentData>[] = [];
 
   if (isAdminViewer(teacher)) {
-    queries.push(query(reportsRef, orderBy("createdAt", "desc"), limit(pageSize)));
+    queries.push(query(reportsRef, ...inMySchool(), orderBy("createdAt", "desc"), limit(pageSize)));
   } else {
     queries.push(query(reportsRef, where("teacherId", "==", teacher.uid), orderBy("createdAt", "desc"), limit(pageSize)));
     for (const grade of teacherGradeKeys(teacher)) {
-      queries.push(query(reportsRef, where("grade", "==", grade), orderBy("createdAt", "desc"), limit(pageSize)));
+      queries.push(query(reportsRef, where("grade", "==", grade), ...inMySchool(), orderBy("createdAt", "desc"), limit(pageSize)));
     }
   }
 
@@ -1266,7 +1282,7 @@ export async function getAllStudentReports(viewer?: User | null, pageSize: numbe
   }
   try {
     return await collectReports([
-      query(collection(db, "reports"), orderBy("createdAt", "desc"), limit(Math.min(pageSize, 2000))),
+      query(collection(db, "reports"), ...inMySchool(), orderBy("createdAt", "desc"), limit(Math.min(pageSize, 2000))),
     ]);
   } catch (error) {
     console.error("[ZeePrep] Error in getAllStudentReports:", error);
@@ -1293,8 +1309,8 @@ export async function getAggregatedLeaderboard(
     const snap = await getDocs(
       // Ordered on the server so the top of a 10k-student grade is the real top (index: grade + bestPercentage).
       grade
-        ? query(ref, where("grade", "==", grade), orderBy("bestPercentage", "desc"), limit(300))
-        : query(ref, orderBy("bestPercentage", "desc"), limit(300))
+        ? query(ref, where("grade", "==", grade), ...inMySchool(), orderBy("bestPercentage", "desc"), limit(300))
+        : query(ref, ...inMySchool(), orderBy("bestPercentage", "desc"), limit(300))
     );
     let entries: LeaderboardEntry[] = snap.docs.map((d) => {
       const e = d.data() as any;
@@ -1451,10 +1467,10 @@ export async function getPlatformInsights(): Promise<Record<string, number | nul
   const [base, totalQuestions, activeExams, passedReports, avgScore, dailyLogins, weeklyLogins] = await Promise.all([
     getPlatformMetrics(),
     count(collection(db, "questions")),
-    count(query(collection(db, "exams"), where("status", "in", ["published", "active"]))),
-    count(query(reportsRef, where("passed", "==", true))),
+    count(query(collection(db, "exams"), where("status", "in", ["published", "active"]), ...inMySchool())),
+    count(query(reportsRef, where("passed", "==", true), ...inMySchool())),
     safe(async () => {
-      const agg = await getAggregateFromServer(reportsRef, { avg: average("percentage") });
+      const agg = await getAggregateFromServer(query(reportsRef, ...inMySchool()), { avg: average("percentage") });
       const v = agg.data().avg;
       return v === null || v === undefined ? null : Math.round(v);
     }),
@@ -1489,14 +1505,14 @@ export async function getPlatformMetrics(): Promise<PlatformMetrics> {
     const usersRef = collection(db, "users");
     const [totalUsers, studentCount, teacherCount, adminCount, superCount, totalExams, totalReports, totalResources] =
       await Promise.all([
-        count(usersRef),
-        count(query(usersRef, where("role", "==", "student"))),
-        count(query(usersRef, where("role", "==", "teacher"))),
-        count(query(usersRef, where("role", "==", "admin"))),
-        count(query(usersRef, where("role", "==", "superadmin"))),
-        count(collection(db, "exams")),
-        count(collection(db, "reports")),
-        count(collection(db, "study_resources")),
+        count(query(usersRef, ...inMySchool())),
+        count(query(usersRef, where("role", "==", "student"), ...inMySchool())),
+        count(query(usersRef, where("role", "==", "teacher"), ...inMySchool())),
+        count(query(usersRef, where("role", "==", "admin"), ...inMySchool())),
+        count(query(usersRef, where("role", "==", "superadmin"), ...inMySchool())),
+        count(query(collection(db, "exams"), ...inMySchool())),
+        count(query(collection(db, "reports"), ...inMySchool())),
+        count(query(collection(db, "study_resources"), ...inMySchool())),
       ]);
     return {
       available: true,

@@ -1,6 +1,6 @@
 import { collection, query, where, getDocs, writeBatch, Timestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { COLLECTIONS } from "@/lib/firestore";
+import { COLLECTIONS, inMySchool } from "@/lib/firestore";
 
 export interface PromotionResult {
   promotedCount: number;
@@ -29,6 +29,7 @@ export async function promoteClassBatch(
   const constraints = [
     where("role", "==", "student"),
     where("className", "==", currentClass),
+    ...inMySchool(),
   ];
 
   if (section !== "all") {

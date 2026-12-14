@@ -88,6 +88,7 @@ export interface Exam {
   grade: string;
   section?: string;
   stream?: string;
+  schoolId?: string;
   academicSession?: string;
   durationMinutes: number;
   totalMarks: number;

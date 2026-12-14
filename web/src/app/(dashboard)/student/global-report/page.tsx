@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
-import { queryDocuments, COLLECTIONS, where } from "@/lib/firestore";
+import { queryDocuments, COLLECTIONS, where, inMySchool } from "@/lib/firestore";
 import { useAuthStore } from "@/stores/auth-store";
 import { getMyStudyResources } from "@/services/resources.service";
 import {
@@ -35,6 +35,7 @@ export default function StudentGlobalReportPage() {
     queryFn: async () => {
       const docs = await queryDocuments<Exam>(COLLECTIONS.EXAMS, [
         where("status", "==", "published"),
+        ...inMySchool(),
       ]);
       return docs.filter(exam => {
         const matchesClass = !exam.classIds?.length || exam.classIds.some(cid => cid === studentGrade || cid === `class-${studentGrade}`);

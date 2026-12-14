@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { queryDocuments, getDocument, COLLECTIONS } from "@/lib/firestore";
+import { queryDocuments, getDocument, COLLECTIONS, inMySchool } from "@/lib/firestore";
 import { updateTeacherReportEdits, type DiagnosticReportDocument } from "@/services/analytics.service";
 import { ExamReportView, type QuestionBreakdown } from "@/components/shared/exam-report-view";
 import { useAuthStore } from "@/stores/auth-store";
@@ -47,7 +47,7 @@ export function ReportsDashboard() {
     queryKey: ["all-exam-attempts"],
     queryFn: async () => {
       try {
-        return await queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS);
+        return await queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS, inMySchool());
       } catch {
         return [];
       }

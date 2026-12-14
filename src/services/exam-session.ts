@@ -88,7 +88,7 @@ async function withRetry<T>(fn: () => Promise<T>, tries = 4): Promise<T> {
 const AUTO_SUBMIT_SPREAD_MS = 20000;
 
 export async function startExamSession(examId: string): Promise<ExamSessionState> {
-  const call = httpsCallable<{ examId: string }, any>(functions, "startExamAttempt", { timeout: 60000 });
+  const call = httpsCallable<{ examId: string }, any>(functions, "examStart", { timeout: 60000 });
   const clientBefore = Date.now();
   try {
     const { data } = await withRetry(() => call({ examId }));
@@ -131,7 +131,7 @@ export async function submitExamSession(
   options: { disqualified?: boolean; disqualificationReason?: string } = {},
   autoSubmit = false
 ): Promise<SubmitResult> {
-  const call = httpsCallable<any, SubmitResult>(functions, "submitExamAttempt", { timeout: 60000 });
+  const call = httpsCallable<any, SubmitResult>(functions, "examSubmit", { timeout: 60000 });
   // A whole class hits zero at the same second: spread those submissions out.
   if (autoSubmit) await sleep(Math.random() * AUTO_SUBMIT_SPREAD_MS);
   try {

@@ -4,6 +4,7 @@
 // getMyStudyResources, which applies the ONE visibility rule below for app and website alike.
 const admin = require("firebase-admin");
 const { normalizeGrade } = require("../shared/report-engine");
+const { sameSchool, schoolOf } = require("./schools");
 
 const db = () => admin.firestore();
 const STAFF = ["teacher", "admin", "superadmin"];
@@ -23,8 +24,7 @@ function resourceVisibleTo(res, student) {
   if (mismatch(res.section, student.section)) return false;
   if (mismatch(res.board, student.board)) return false;
   if (["11", "12"].includes(normalizeGrade(student.grade)) && mismatch(res.stream, student.stream)) return false;
-  // Only real ids: the website stores the school *name* in institutionId, which would mis-match.
-  if (res.schoolId && student.schoolId && norm(res.schoolId) !== norm(student.schoolId)) return false;
+  if (!sameSchool(res, student)) return false;
   return true;
 }
 
@@ -67,24 +67,26 @@ function toClient(id, r, includeStaffFields) {
   return out;
 }
 
-// Students all read the same catalogue, so each server instance keeps it for a minute: thousands
-// of students opening the library cost one collection read per instance per minute, not one each.
+// Students of a school all read the same catalogue, so each server instance keeps it for a minute:
+// thousands of students opening the library cost one query per school per instance per minute.
 // New material therefore reaches students within about a minute.
 const CATALOGUE_TTL_MS = 60 * 1000;
-let catalogue = null; // { at, docs: [{ id, data }] }
-let catalogueLoading = null;
+const catalogues = new Map(); // schoolId -> { at, docs } | { loading }
 
-async function studentCatalogue() {
-  if (catalogue && Date.now() - catalogue.at < CATALOGUE_TTL_MS) return catalogue.docs;
-  if (!catalogueLoading) {
-    catalogueLoading = db().collection("study_resources").get()
-      .then((snap) => {
-        catalogue = { at: Date.now(), docs: snap.docs.map((d) => ({ id: d.id, data: d.data() })) };
-        return catalogue.docs;
-      })
-      .finally(() => { catalogueLoading = null; });
-  }
-  return catalogueLoading;
+async function studentCatalogue(schoolId) {
+  const hit = catalogues.get(schoolId);
+  if (hit && hit.docs && Date.now() - hit.at < CATALOGUE_TTL_MS) return hit.docs;
+  if (hit && hit.loading) return hit.loading;
+  const loading = db().collection("study_resources").where("schoolId", "==", schoolId).get()
+    .then((snap) => {
+      const docs = snap.docs.map((d) => ({ id: d.id, data: d.data() }));
+      if (catalogues.size >= 200) catalogues.delete(catalogues.keys().next().value);
+      catalogues.set(schoolId, { at: Date.now(), docs });
+      return docs;
+    })
+    .catch((err) => { catalogues.delete(schoolId); throw err; });
+  catalogues.set(schoolId, { loading });
+  return loading;
 }
 
 async function getMyStudyResources(caller) {
@@ -95,10 +97,11 @@ async function getMyStudyResources(caller) {
     // Staff see their edits immediately, so no cache here.
     let q = db().collection("study_resources");
     if (role === "teacher") q = q.where("uploadedBy", "==", caller.uid);
+    else if (role === "admin") q = q.where("schoolId", "==", schoolOf(caller.profile));
     docs = (await q.get()).docs.map((d) => ({ id: d.id, data: d.data() }));
   } else {
-    // shortcut: whole catalogue in memory; switch to per-grade queries past ~20k items.
-    docs = await studentCatalogue();
+    // shortcut: a school's whole catalogue in memory; switch to per-grade queries past ~20k items per school.
+    docs = await studentCatalogue(schoolOf(caller.profile));
   }
   const list = docs
     .filter((d) => staff || resourceVisibleTo(d.data, caller.profile))
@@ -128,7 +131,7 @@ async function notifyNewResource(resourceId, res, sendToUsers) {
     return true;
   });
   if (!allowed) return 0;
-  const students = await studentAudience();
+  const students = await studentAudience(schoolOf(res));
   const uids = students.docs
     .filter((d) => { const s = d.data(); return (!s.status || s.status === "active") && resourceVisibleTo(res, s); })
     .map((d) => d.id);
@@ -137,9 +140,9 @@ async function notifyNewResource(resourceId, res, sendToUsers) {
 }
 
 /** Active students with only the fields targeting needs (keeps memory low at tens of thousands). */
-async function studentAudience() {
-  // shortcut: one scan per notification; move to per-grade queries past ~100k students.
-  return db().collection("users").where("role", "==", "student")
+async function studentAudience(schoolId) {
+  // shortcut: one scan of the school per notification; move to per-grade queries past ~100k students.
+  return db().collection("users").where("role", "==", "student").where("schoolId", "==", schoolId)
     .select("grade", "section", "board", "stream", "schoolId", "status").get();
 }
 

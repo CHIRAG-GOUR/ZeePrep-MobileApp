@@ -1,5 +1,6 @@
 "use client";
 
+import { SchoolSelect } from "@/components/auth/school-select";
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -34,6 +35,7 @@ function TeacherRegisterContent() {
   const [section, setSection] = useState("A");
   const [stream, setStream] = useState("Science");
   const [board, setBoard] = useState("CBSE");
+  const [school, setSchool] = useState({ id: "", name: "" });
 
   const [isLoading, setIsLoading] = useState(false);
   const [formError, setFormError] = useState("");
@@ -70,10 +72,16 @@ function TeacherRegisterContent() {
       return;
     }
 
+    if (!school.id) {
+      setFormError("Please choose your school.");
+      return;
+    }
     setIsLoading(true);
 
     try {
       const res = await registerTeacherEmailPassword({
+        schoolId: school.id,
+        schoolName: school.name,
         name,
         email: cleanEmail,
         password,
@@ -100,6 +108,10 @@ function TeacherRegisterContent() {
   // Handle Google Sign-In Registration
   const handleGoogleSignIn = async () => {
     setFormError("");
+    if (!school.id) {
+      setFormError("Please choose your school.");
+      return;
+    }
     setIsLoading(true);
 
     try {
@@ -113,6 +125,8 @@ function TeacherRegisterContent() {
 
         // Call registerTeacherGoogle with default academic settings
         const res = await registerTeacherGoogle({
+          schoolId: school.id,
+          schoolName: school.name,
           subject,
           grade,
           section,
@@ -327,6 +341,10 @@ function TeacherRegisterContent() {
 
           {/* Academic Permissions Selection */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div className="space-y-1 sm:col-span-2">
+              <label htmlFor="schoolId" className="text-[11px] font-extrabold text-slate-700 uppercase">School</label>
+              <SchoolSelect value={school.id} onChange={setSchool} className="w-full h-11 bg-canvas border border-slate-200 rounded-xl text-xs font-bold px-3 text-slate-800" />
+            </div>
             <div className="space-y-1">
               <label className="text-[11px] font-extrabold text-slate-700 uppercase">Primary Subject</label>
               <select

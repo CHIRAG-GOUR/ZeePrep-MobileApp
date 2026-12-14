@@ -70,7 +70,7 @@ export default function LiveExamMonitorPage() {
     try {
       // The server grades the student's last autosaved answers and records the termination,
       // so a report exists and the teacher can see why the attempt ended.
-      await httpsCallable(functions, "forceSubmitExamAttempt")({
+      await httpsCallable(functions, "examForceSubmit")({
         attemptId,
         reason: "Force terminated by supervising teacher",
       });

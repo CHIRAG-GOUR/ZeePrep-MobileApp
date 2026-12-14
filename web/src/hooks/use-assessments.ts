@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { queryDocuments, setDocument, COLLECTIONS, where } from "@/lib/firestore";
+import { queryDocuments, setDocument, COLLECTIONS, where, inMySchool, mySchoolId } from "@/lib/firestore";
 import type { Exam } from "@/types";
 import { generateId } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
@@ -16,7 +16,7 @@ export function useAssessments() {
     queryKey: ["exams", user?.uid],
     queryFn: async () => {
       try {
-        const constraints: any[] = [];
+        const constraints: any[] = [...inMySchool()];
         if (isTeacher && user?.uid) {
           constraints.push(where("createdBy", "==", user.uid));
         }
@@ -34,7 +34,7 @@ export function useCreateAssessment() {
   return useMutation({
     mutationFn: async (data: Partial<Exam>) => {
       const id = generateId();
-      await setDocument(COLLECTIONS.EXAMS, id, { ...data, id });
+      await setDocument(COLLECTIONS.EXAMS, id, { schoolId: mySchoolId(), ...data, id });
       return id;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["exams"] }),

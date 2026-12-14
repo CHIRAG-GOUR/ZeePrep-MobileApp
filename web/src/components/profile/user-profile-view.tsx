@@ -12,7 +12,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription
 } from "@/components/ui/dialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { queryDocuments, getDocument, setDocument, COLLECTIONS, where } from "@/lib/firestore";
+import { queryDocuments, getDocument, setDocument, COLLECTIONS, where, inMySchool } from "@/lib/firestore";
 import { updateDoc, doc } from "firebase/firestore";
 import { db, storage } from "@/lib/firebase";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
@@ -98,7 +98,7 @@ export function UserProfileView({ user: targetUser, onUpdate, isSuperAdminViewer
   // Query Teacher Uploaded Resources
   const { data: teacherResources = [] } = useQuery<StudyResource[]>({
     queryKey: ["teacher-resources", targetUser.uid],
-    queryFn: async () => queryDocuments<StudyResource>(COLLECTIONS.STUDY_RESOURCES, [where("uploadedBy", "==", targetUser.uid)]),
+    queryFn: async () => queryDocuments<StudyResource>(COLLECTIONS.STUDY_RESOURCES, [where("uploadedBy", "==", targetUser.uid), ...inMySchool()]),
     enabled: targetUser.role === "teacher",
   });
 

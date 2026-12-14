@@ -1,4 +1,4 @@
-import { setDocument, getDocument, queryDocuments, COLLECTIONS, where } from "@/lib/firestore";
+import { setDocument, getDocument, queryDocuments, COLLECTIONS, where, inMySchool } from "@/lib/firestore";
 import { Timestamp } from "firebase/firestore";
 import { safeAsync } from "@/lib/errors";
 import type {
@@ -358,7 +358,7 @@ export async function saveTestResult(
     let personalizedImprovementPlan: PersonalizedImprovementItem[] = [];
 
     try {
-      const allResources = await queryDocuments<StudyResource>(COLLECTIONS.STUDY_RESOURCES, []);
+      const allResources = await queryDocuments<StudyResource>(COLLECTIONS.STUDY_RESOURCES, inMySchool());
       if (allResources.length > 0) {
         rankedResources = allResources
           .map((res) => {
@@ -569,7 +569,7 @@ export async function saveResourceFeedback(
  */
 export async function updateClassAnalyticsSummary(classGrade: string = "6"): Promise<void> {
   try {
-    const allAttempts = await queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS, []);
+    const allAttempts = await queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS, inMySchool());
     if (allAttempts.length === 0) return;
 
     const scores = allAttempts.map((a) => a.accuracy || 0);
@@ -614,6 +614,7 @@ export async function checkAndGenerateOverallReport(studentId: string): Promise<
     // 1. Fetch published active exams
     const activeExams = await queryDocuments<Exam>(COLLECTIONS.EXAMS, [
       where("status", "==", "published"),
+      ...inMySchool(),
     ]);
 
     // 2. Fetch all student's diagnostic reports

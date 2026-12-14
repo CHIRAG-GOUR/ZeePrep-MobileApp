@@ -9,7 +9,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
-import { queryDocuments, COLLECTIONS, where } from "@/lib/firestore";
+import { queryDocuments, COLLECTIONS, where, inMySchool } from "@/lib/firestore";
 import { fetchScopedAttempts } from "@/lib/scoped-data";
 import { useAuthStore } from "@/stores/auth-store";
 import type { User, ExamAttempt } from "@/types";
@@ -26,6 +26,7 @@ export function StudentRosterTable() {
     queryFn: async () => {
       const docs = await queryDocuments<User>(COLLECTIONS.USERS, [
         where("role", "==", "student"),
+        ...inMySchool(),
       ]);
       return docs;
     },
