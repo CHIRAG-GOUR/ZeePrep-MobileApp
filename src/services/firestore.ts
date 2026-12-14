@@ -1063,46 +1063,14 @@ export async function getStudentReportsList(studentId: string): Promise<Report[]
 // 5. STUDY RESOURCES
 // ==========================================
 
+/** Study material visible to this user (server applies the visibility rule), optionally one subject. */
 export async function getStudyResources(user: User | null, subject?: string): Promise<StudyResource[]> {
-  try {
-    const q = query(collection(db, "study_resources"), orderBy("createdAt", "desc"), limit(100));
-    const snapshot = await getDocs(q);
-    const resources: StudyResource[] = [];
-
-    const studentGrade = user?.grade ? normalizeGrade(user.grade) : "";
-
-    snapshot.forEach((docSnap) => {
-      const data = docSnap.data() as StudyResource;
-
-      if (user?.role === "student") {
-        // Strict Class Filter:
-        if (studentGrade) {
-          const resGrade = normalizeGrade(data.grade || "");
-          if (!resGrade || resGrade !== studentGrade) return;
-        }
-
-        // Section & Stream Filters:
-        if (user.section && data.section && data.section.toLowerCase() !== "all" && data.section !== user.section) return;
-        if (user.stream && data.stream && data.stream.toLowerCase() !== "all" && data.stream.toLowerCase() !== user.stream.toLowerCase()) return;
-
-        // Subject Filter:
-        if (Array.isArray(user.subjects) && user.subjects.length > 0 && data.subject) {
-          const enrolled = user.subjects.map((s) => normalizeSubject(s));
-          const resSub = normalizeSubject(data.subject);
-          if (resSub && resSub !== "General" && !enrolled.includes(resSub)) return;
-        }
-      }
-
-      if (subject && subject !== "All" && normalizeSubject(data.subject) !== normalizeSubject(subject)) return;
-
-      resources.push({ ...data, id: docSnap.id });
-    });
-
-    return resources;
-  } catch (error) {
-    console.error("[ZeePrep] Error fetching study resources:", error);
-    return [];
-  }
+  const { getResourcesForUser } = await import("./resource.service");
+  const list = await getResourcesForUser(user);
+  return list
+    .filter((r) => r.status !== "archived")
+    .filter((r) => !subject || subject === "All" || normalizeSubject(r.subject) === normalizeSubject(subject))
+    .map((r) => ({ ...r, type: r.format } as unknown as StudyResource));
 }
 
 export async function addStudyResource(resourceData: Partial<StudyResource>, uploader?: User | null): Promise<StudyResource | null> {
@@ -1118,8 +1086,12 @@ export async function addStudyResource(resourceData: Partial<StudyResource>, upl
       subject: resourceData.subject || uploader?.subject || "General",
       board: resourceData.board || uploader?.board || "CBSE",
       grade: resourceData.grade || uploader?.grade || "10",
-      section: resourceData.section || "",
+      section: resourceData.section || "All",
       stream: resourceData.stream || "",
+      status: "active",
+      fileName: resourceData.fileName || "",
+      fileSize: resourceData.fileSize || 0,
+      mimeType: resourceData.mimeType || "",
       uploadedBy: uploader?.uid || resourceData.uploadedBy || "teacher",
       uploadedByName: uploader?.name || "Faculty Member",
       schoolId: resourceData.schoolId || (uploader as any)?.schoolId || "",

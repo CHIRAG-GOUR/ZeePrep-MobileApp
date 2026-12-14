@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { useAuthStore } from "@/stores/auth-store";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { getStudentStudyResources, logStudentStudyTime } from "@/services/resources.service";
+import { getMyStudyResources, logStudentStudyTime } from "@/services/resources.service";
 import { UniversalDocumentViewer } from "@/components/shared/universal-document-viewer";
 import type { StudyResource, StudyResourceType } from "@/types";
 import {
@@ -63,26 +63,16 @@ export function ResourceBrowser() {
   const [activeSessionSeconds, setActiveSessionSeconds] = useState<number>(0);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  const studentBoard = (user as unknown as Record<string, string>)?.board || "CBSE";
-  const studentSection = (user as unknown as Record<string, string>)?.section || "All";
-  const studentStream = user?.stream || (user as unknown as Record<string, string>)?.stream || "All";
-
-  // Fetch Resources with Super Admin Exception Access & Strict Assignment Filtering
-  const { data: resources = [], isLoading } = useQuery<StudyResource[]>({
-    queryKey: ["student-study-resources", studentGrade, selectedGradeFilter, studentBoard, studentSection, studentStream, isSuperAdmin],
-    queryFn: async () => {
-      const targetGrade = isSuperAdmin ? selectedGradeFilter : studentGrade;
-      return await getStudentStudyResources(
-        {
-          grade: targetGrade,
-          board: studentBoard,
-          section: studentSection,
-          stream: studentStream,
-        },
-        isSuperAdmin
-      );
-    },
+  // The server decides what this user may see (class, section, board, stream, school).
+  const { data: allResources = [], isLoading, isError } = useQuery<StudyResource[]>({
+    queryKey: ["my-study-resources", studentUid],
+    queryFn: getMyStudyResources,
+    enabled: !!studentUid,
   });
+  // Admins previewing the library can narrow it to one class.
+  const resources = isSuperAdmin && selectedGradeFilter !== "all"
+    ? allResources.filter((r) => String(r.grade) === selectedGradeFilter)
+    : allResources;
 
   // Active Study Timer logic - fixed to avoid synchronous setState re-render loop
   useEffect(() => {
@@ -289,6 +279,10 @@ export function ResourceBrowser() {
           {isLoading ? (
             <div className="p-12 text-center text-slate-500 font-mono font-bold text-sm">
               Loading Grade {studentGrade} study resources...
+            </div>
+          ) : isError ? (
+            <div role="alert" className="p-12 text-center text-rose-600 font-bold text-sm">
+              Couldn&apos;t load study material. Check your connection and refresh the page.
             </div>
           ) : filteredResources.length === 0 ? (
             <div className="bg-white p-12 rounded-3xl border border-slate-200 text-center space-y-3 shadow-xs">

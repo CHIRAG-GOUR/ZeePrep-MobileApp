@@ -1,13 +1,7 @@
-import { ContentManager } from "@/components/teacher/content-manager";
+import { TeacherResourceManager } from "@/components/teacher/teacher-resource-manager";
 
+// One upload screen for study material (same as /teacher/resources); the old topic-based
+// content manager wrote to a separate collection students never saw.
 export default function ContentManagerPage() {
-  return (
-    <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-extrabold text-slate-800">Content Management</h1>
-        <p className="text-sm text-slate-500 mt-1">Organize subjects, topics, and study resources</p>
-      </div>
-      <ContentManager />
-    </div>
-  );
+  return <TeacherResourceManager />;
 }

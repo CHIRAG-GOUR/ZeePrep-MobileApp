@@ -259,6 +259,10 @@ export interface StudyResource {
   uploadedBy: string;
   uploadedByName?: string;
   downloadCount?: number;
+  status?: "active" | "archived";
+  fileName?: string;
+  fileSize?: number;
+  mimeType?: string;
   createdAt?: any;
 }
 

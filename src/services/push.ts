@@ -37,3 +37,12 @@ export async function unregisterPush(uid: string | undefined) {
   if (!uid || Platform.OS !== "android") return;
   await deleteDoc(doc(db, "pushTokens", uid)).catch(() => {});
 }
+
+/** Where a tapped notification should take the user (data set by functions/lib/push.js and lib/resources.js). */
+export function routeForNotification(data: Record<string, unknown> | undefined): string | null {
+  if (!data) return null;
+  if (data.type === "resource" && data.resourceId) return `/resource/${encodeURIComponent(String(data.resourceId))}`;
+  if (data.type === "report" && data.reportId) return `/results/${encodeURIComponent(String(data.reportId))}`;
+  if (data.type === "exam") return "/(tabs)";
+  return null;
+}

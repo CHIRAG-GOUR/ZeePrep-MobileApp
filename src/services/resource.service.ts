@@ -1,24 +1,37 @@
 import * as SecureStore from "expo-secure-store";
-import { collection, getDocs } from "firebase/firestore";
-import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import { Directory, File, Paths } from "expo-file-system";
+import { collection, deleteDoc, doc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
+import { httpsCallable } from "firebase/functions";
+import { getDownloadURL, ref, uploadBytesResumable } from "firebase/storage";
 import { Platform } from "react-native";
-import { db, storage } from "../lib/firebase";
+import { db, functions, storage } from "../lib/firebase";
 import type { User } from "../types";
-import { normalizeGrade, normalizeSubject } from "../utils/grade-normalizer";
 
-async function setStorageItem(key: string, value: string): Promise<void> {
-  if (Platform.OS === "web") {
-    try { localStorage.setItem(key, value); } catch (e) { }
-  } else {
-    await SecureStore.setItemAsync(key, value);
+// Small JSON files in the app's document folder (SecureStore caps values at ~2 KB).
+function readJson<T>(name: string, fallback: T): T {
+  try {
+    if (Platform.OS === "web") {
+      const v = localStorage.getItem(name);
+      return v ? JSON.parse(v) : fallback;
+    }
+    const f = new File(Paths.document, name);
+    return f.exists ? JSON.parse(f.textSync()) : fallback;
+  } catch {
+    return fallback;
   }
 }
 
-async function getStorageItem(key: string): Promise<string | null> {
-  if (Platform.OS === "web") {
-    try { return localStorage.getItem(key); } catch (e) { return null; }
-  } else {
-    return await SecureStore.getItemAsync(key);
+function writeJson(name: string, value: unknown): void {
+  try {
+    if (Platform.OS === "web") {
+      localStorage.setItem(name, JSON.stringify(value));
+      return;
+    }
+    const f = new File(Paths.document, name);
+    if (!f.exists) f.create();
+    f.write(JSON.stringify(value));
+  } catch (e) {
+    console.warn("[resources] could not save", name, e);
   }
 }
 
@@ -51,6 +64,10 @@ export interface NormalizedResource {
   board: string;
   academicSession: string;
   uploadedBy: string;
+  uploadedByName: string;
+  fileName: string;
+  fileSize: number;
+  status: string;
   createdAt: string;
   isValidUrl: boolean;
   errorMessage?: string;
@@ -149,7 +166,7 @@ export function normalizeResource(rawRes: any): NormalizedResource {
   const board = rawRes.board || "";
   const academicSession = rawRes.academicSession || "";
   const uploadedBy = rawRes.uploadedBy || "";
-  const createdAt = rawRes.createdAt || new Date().toISOString();
+  const createdAt = rawRes.createdAt || "";
 
   // Extract storage path if available
   const storagePath = rawRes.storagePath || rawRes.filePath || rawRes.path || "";
@@ -171,7 +188,7 @@ export function normalizeResource(rawRes: any): NormalizedResource {
   // Detect file format and MIME type
   const rawType = (rawRes.type || rawRes.format || rawRes.resourceType || rawRes.fileType || rawRes.mimeType || "").toLowerCase();
   const mimeType = rawRes.mimeType || "";
-  const detected = autoDetectFileFormat(url || title || storagePath, mimeType || rawType);
+  const detected = autoDetectFileFormat(rawRes.fileName || url || title || storagePath, mimeType || rawType);
   const thumbnailUrl = rawRes.thumbnailUrl || getThumbnailForResource({ url, format: detected.format, rawType });
 
   return {
@@ -193,6 +210,10 @@ export function normalizeResource(rawRes: any): NormalizedResource {
     board,
     academicSession,
     uploadedBy,
+    uploadedByName: rawRes.uploadedByName || rawRes.uploaderName || "",
+    fileName: rawRes.fileName || "",
+    fileSize: Number(rawRes.fileSize) || 0,
+    status: rawRes.status || "active",
     createdAt,
     isValidUrl,
     errorMessage,
@@ -201,205 +222,190 @@ export function normalizeResource(rawRes: any): NormalizedResource {
 }
 
 /**
- * Resolves a canonical, working Firebase Storage download URL.
- * Encodes object paths containing slashes (%2F) to prevent HTTP 400 Bad Request errors.
+ * Fixes Firebase Storage download URLs whose object path has unencoded slashes (HTTP 400).
+ * Students have no Storage SDK access, so the download link is the only way to the file.
  */
-export async function resolveResourceUrl(resource: NormalizedResource): Promise<string> {
-  // 1. If a storagePath is available, use Firebase Storage SDK getDownloadURL
-  if (resource.storagePath && storage) {
-    try {
-      const storageRef = ref(storage, resource.storagePath);
-      const sdkUrl = await getDownloadURL(storageRef);
-      if (sdkUrl) return sdkUrl;
-    } catch (sdkErr) {
-      console.warn(`[Firebase Storage SDK] Error resolving storagePath ${resource.storagePath}:`, sdkErr);
-    }
-  }
-
-  let rawUrl = resource.url;
+export function resolveResourceUrl(resource: NormalizedResource): string {
+  const rawUrl = resource.url;
   if (!rawUrl) return "";
-
-  // 2. Fix HTTP 400 Bad Request on Firebase Storage URLs with unencoded slashes in path
   if (rawUrl.includes("firebasestorage.googleapis.com/v0/b/") && rawUrl.includes("/o/")) {
-    try {
-      const parts = rawUrl.split("/o/");
-      const baseUrl = parts[0]; // https://firebasestorage.googleapis.com/v0/b/bucket
-      const objectAndQuery = parts[1]; // path/to/file.txt?alt=media&token=...
-
-      if (objectAndQuery) {
-        const queryIndex = objectAndQuery.indexOf("?");
-        let objectPath = queryIndex !== -1 ? objectAndQuery.substring(0, queryIndex) : objectAndQuery;
-        const queryString = queryIndex !== -1 ? objectAndQuery.substring(queryIndex) : "?alt=media";
-
-        // If path contains unencoded slashes (e.g. study_resources/Grade_6/Science/file.txt)
-        if (objectPath.includes("/") && !objectPath.includes("%2F")) {
-          const encodedObjectPath = objectPath.split("/").map(encodeURIComponent).join("%2F");
-          const fixedUrl = `${baseUrl}/o/${encodedObjectPath}${queryString}`;
-          return fixedUrl;
-        }
-      }
-    } catch (fixErr) {
-      console.warn("Error normalizing Firebase Storage URL path encoding:", fixErr);
+    const [baseUrl, objectAndQuery = ""] = rawUrl.split("/o/");
+    const q = objectAndQuery.indexOf("?");
+    const objectPath = q !== -1 ? objectAndQuery.substring(0, q) : objectAndQuery;
+    const queryString = q !== -1 ? objectAndQuery.substring(q) : "?alt=media";
+    if (objectPath.includes("/") && !objectPath.includes("%2F")) {
+      return `${baseUrl}/o/${objectPath.split("/").map(encodeURIComponent).join("%2F")}${queryString}`;
     }
   }
-
   return rawUrl;
 }
 
 /**
- * Verifies user access permissions against the resource.
- */
-export function canUserAccessResource(resource: NormalizedResource, user: User | null): { allowed: boolean; reason?: string } {
-  if (!user) {
-    return { allowed: false, reason: "Authentication required. Please sign in to view this resource." };
-  }
-
-  // Super Admin & Admin have unrestricted platform access to all resources
-  if (user.role === "superadmin" || user.role === "admin") {
-    return { allowed: true };
-  }
-
-  // Teacher permissions: ONLY the author faculty who uploaded can see their own resources
-  if (user.role === "teacher") {
-    if (resource.uploadedBy === user.uid) {
-      return { allowed: true };
-    }
-    return { allowed: false, reason: "Resources are restricted to the author faculty and enrolled class students." };
-  }
-
-  // Student permissions: STRICT match for specific class (grade)
-  if (user.role === "student") {
-    const studentGrade = normalizeGrade(user.grade || "");
-    const resGrade = normalizeGrade(resource.grade || "");
-
-    // Class (Grade) Filter:
-    if (studentGrade) {
-      if (!resGrade || resGrade !== studentGrade) {
-        return { allowed: false, reason: `This resource is for Class ${resource.grade || "other"}, not Class ${user.grade}.` };
-      }
-    }
-
-    return { allowed: true };
-  }
-
-  return { allowed: true };
-}
-
-/**
- * Fetches and normalizes study resources for the authenticated user from Firestore.
- * Queries both 'study_resources' and 'resources' collections, deduplicates by ID,
- * and caches locally via AsyncStorage for robust cold-start persistence.
+ * Study material this user may see. The server applies the one visibility rule (class, section,
+ * board, stream, school, archived) for students; teachers get their own uploads, admins everything.
+ * Falls back to this user's last good list when offline.
  */
 export async function getResourcesForUser(user: User | null): Promise<NormalizedResource[]> {
-  const CACHE_KEY = "zeeprep_cached_resources";
-
-  // 1. Try to load cached resources for instant cold-start display
-  let cachedList: NormalizedResource[] = [];
+  if (!user) return [];
+  const cacheName = `resources_${user.uid}.json`;
+  if (Platform.OS !== "web") SecureStore.deleteItemAsync("zeeprep_cached_resources").catch(() => {}); // old shared cache
   try {
-    const rawCache = await getStorageItem(CACHE_KEY);
-    if (rawCache) {
-      cachedList = JSON.parse(rawCache);
-    }
-  } catch (e) {
-    // Ignore cache parse error
-  }
-
-  try {
-    const resourcesMap = new Map<string, NormalizedResource>();
-
-    // Query 'study_resources' collection
-    try {
-      const snap1 = await getDocs(collection(db, "study_resources"));
-      snap1.forEach((docSnap) => {
-        const raw = { ...docSnap.data(), id: docSnap.id };
-        const normalized = normalizeResource(raw);
-        const perm = canUserAccessResource(normalized, user);
-        if (perm.allowed) {
-          resourcesMap.set(normalized.id, normalized);
-        }
-      });
-    } catch (e1) {
-      console.warn("Notice querying study_resources:", e1);
-    }
-
-    // Query 'resources' collection
-    try {
-      const snap2 = await getDocs(collection(db, "resources"));
-      snap2.forEach((docSnap) => {
-        const raw = { ...docSnap.data(), id: docSnap.id };
-        const normalized = normalizeResource(raw);
-        const perm = canUserAccessResource(normalized, user);
-        if (perm.allowed && !resourcesMap.has(normalized.id)) {
-          resourcesMap.set(normalized.id, normalized);
-        }
-      });
-    } catch (e2) {
-      console.warn("Notice querying resources:", e2);
-    }
-
-    const list = Array.from(resourcesMap.values());
-
-    // Sort by createdAt descending
-    list.sort((a, b) => {
-      const dateA = new Date(a.createdAt || 0).getTime();
-      const dateB = new Date(b.createdAt || 0).getTime();
-      return dateB - dateA;
-    });
-
-    if (list.length > 0) {
-      // Save to persistent storage
-      setStorageItem(CACHE_KEY, JSON.stringify(list)).catch(() => { });
-      return list;
-    }
-
-    return cachedList.length > 0 ? cachedList : list;
+    const call = httpsCallable<unknown, { resources: any[] }>(functions, "getMyStudyResources", { timeout: 30000 });
+    const { data } = await call({});
+    const list = (data.resources || []).map(normalizeResource);
+    writeJson(cacheName, list);
+    return list;
   } catch (error) {
-    console.error("Error fetching study resources:", error);
-    return cachedList;
+    console.warn("[resources] using saved list:", error);
+    return readJson<NormalizedResource[]>(cacheName, []);
   }
+}
+
+export const MAX_UPLOAD_BYTES = 500 * 1024 * 1024;
+
+export interface PickedFile {
+  uri: string;
+  name: string;
+  mimeType: string;
+  size: number;
 }
 
 /**
- * Uploads a local file blob to Firebase Storage and returns its canonical storagePath & downloadUrl.
- * Ensures zero local-only (idb://, blob:, file://) URLs are saved as permanent resource sources in Firestore.
+ * Uploads one file to the uploader's own folder (storage rules require it), reporting 0..1 progress.
+ * Throws on failure so nothing gets published without its file.
  */
-export async function uploadResourceFileToStorage(
-  fileUri: string,
-  fileName: string,
-  grade: string = "General",
-  subject: string = "General"
-): Promise<{ storagePath: string; downloadUrl: string } | null> {
-  if (!storage) {
-    console.error("Firebase Storage instance not initialized.");
-    return null;
-  }
+export async function uploadResourceFile(
+  uid: string,
+  file: PickedFile,
+  onProgress?: (fraction: number) => void
+): Promise<{ storagePath: string; downloadUrl: string }> {
+  if (file.size > MAX_UPLOAD_BYTES) throw new Error(`"${file.name}" is larger than 500 MB.`);
+  const clean = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const storagePath = `study_resources/${uid}/${Date.now()}_${clean}`;
+  const blob = await (await fetch(file.uri)).blob();
+  // Chunked upload: the SDK retries dropped chunks instead of restarting the whole file.
+  const task = uploadBytesResumable(ref(storage, storagePath), blob, file.mimeType ? { contentType: file.mimeType } : undefined);
+  await new Promise<void>((resolve, reject) => {
+    task.on(
+      "state_changed",
+      (snap) => onProgress?.(snap.totalBytes ? snap.bytesTransferred / snap.totalBytes : 0),
+      reject,
+      () => resolve()
+    );
+  });
+  return { storagePath, downloadUrl: await getDownloadURL(task.snapshot.ref) };
+}
 
-  // If already a remote web/http URL, return as-is
-  if (fileUri.startsWith("http://") || fileUri.startsWith("https://")) {
-    return { storagePath: "", downloadUrl: fileUri };
-  }
+export async function updateStudyResource(id: string, patch: Record<string, unknown>): Promise<void> {
+  await updateDoc(doc(db, "study_resources", id), { ...patch, updatedAt: new Date().toISOString() });
+}
 
+/** The server deletes the stored file once no other item uses it. */
+export async function deleteStudyResource(id: string): Promise<void> {
+  await deleteDoc(doc(db, "study_resources", id));
+}
+
+// ─── Student progress: viewed / done / video position (kept on this phone) ───
+export type ResourceProgress = Record<string, { viewedAt?: string; done?: boolean; position?: number }>;
+
+export function getResourceProgress(uid: string): ResourceProgress {
+  return readJson<ResourceProgress>(`resource_progress_${uid}.json`, {});
+}
+
+export function saveResourceProgress(uid: string, id: string, patch: ResourceProgress[string]): void {
+  const all = getResourceProgress(uid);
+  all[id] = { ...all[id], ...patch };
+  writeJson(`resource_progress_${uid}.json`, all);
+}
+
+/** "New" = shared in the last 7 days and not opened yet. */
+export function isNewResource(res: NormalizedResource, progress: ResourceProgress): boolean {
+  const t = new Date(res.createdAt).getTime();
+  return !progress[res.id]?.viewedAt && Number.isFinite(t) && Date.now() - t < 7 * 24 * 60 * 60 * 1000;
+}
+
+/** Same study_time_logs record the website writes (web/src/services/resources.service.ts). */
+export async function logStudyTime(user: User | null, res: NormalizedResource, seconds: number): Promise<void> {
+  if (!user || user.role !== "student" || seconds < 5) return;
   try {
-    const cleanFileName = fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const sanitizedGrade = (grade || "General").replace(/[^a-zA-Z0-9_-]/g, "_");
-    const sanitizedSubject = (subject || "General").replace(/[^a-zA-Z0-9_-]/g, "_");
-    const storagePath = `study_resources/${sanitizedGrade}/${sanitizedSubject}/${Date.now()}_${cleanFileName}`;
-
-    const storageRef = ref(storage, storagePath);
-
-    // Fetch local file URI into a blob
-    const response = await fetch(fileUri);
-    const blob = await response.blob();
-
-    // Upload blob to Firebase Storage
-    await uploadBytes(storageRef, blob);
-
-    // Retrieve canonical download URL
-    const downloadUrl = await getDownloadURL(storageRef);
-
-    return { storagePath, downloadUrl };
-  } catch (error) {
-    console.error("Error uploading file to Firebase Storage:", error);
-    return null;
+    const logRef = doc(collection(db, "study_time_logs"));
+    await setDoc(logRef, {
+      id: logRef.id,
+      studentId: user.uid,
+      resourceId: res.id,
+      resourceTitle: res.title,
+      grade: String(user.grade || res.grade || ""),
+      timeSpentSeconds: Math.round(seconds),
+      lastViewedAt: serverTimestamp(),
+    });
+  } catch (e) {
+    console.warn("[resources] study time not saved:", e);
   }
 }
+
+// ─── Offline copies ───
+export interface OfflineEntry {
+  fileUri: string;
+  contentUri: string;
+  size: number;
+  savedAt: string;
+  resource: NormalizedResource;
+}
+
+const offlineIndexName = (uid: string) => `offline_${uid}.json`;
+
+export function getOfflineIndex(uid: string): Record<string, OfflineEntry> {
+  if (Platform.OS === "web") return {};
+  const index = readJson<Record<string, OfflineEntry>>(offlineIndexName(uid), {});
+  // Drop entries whose file was cleared by the system.
+  for (const [id, e] of Object.entries(index)) if (!new File(e.fileUri).exists) delete index[id];
+  return index;
+}
+
+export function canSaveOffline(res: NormalizedResource): boolean {
+  return Platform.OS !== "web" && !!res.url && res.format !== "link" && !/youtube\.com|youtu\.be/i.test(res.url);
+}
+
+export async function saveForOffline(
+  uid: string,
+  res: NormalizedResource,
+  onProgress?: (fraction: number) => void
+): Promise<OfflineEntry> {
+  if (!canSaveOffline(res)) throw new Error("Only uploaded files can be saved for offline use.");
+  const dir = new Directory(Paths.document, "offline");
+  if (!dir.exists) dir.create({ intermediates: true });
+  const ext = (res.fileName.match(/\.[a-z0-9]{1,5}$/i) || decodeURIComponent(res.url.split("?")[0]).match(/\.[a-z0-9]{1,5}$/i) || [""])[0];
+  const dest = new File(dir, `${uid}_${res.id.replace(/[^a-zA-Z0-9_-]/g, "_")}${ext}`);
+  if (dest.exists) dest.delete();
+  const task = File.createDownloadTask(resolveResourceUrl(res), dest, {
+    onProgress: ({ bytesWritten, totalBytes }) => onProgress?.(totalBytes > 0 ? bytesWritten / totalBytes : 0),
+  });
+  const file = await task.downloadAsync();
+  if (!file) throw new Error("Download was interrupted.");
+  const entry: OfflineEntry = {
+    fileUri: file.uri,
+    contentUri: file.contentUri,
+    size: file.size || 0,
+    savedAt: new Date().toISOString(),
+    resource: res,
+  };
+  const index = getOfflineIndex(uid);
+  index[res.id] = entry;
+  writeJson(offlineIndexName(uid), index);
+  return entry;
+}
+
+export function removeOffline(uid: string, id: string): void {
+  const index = getOfflineIndex(uid);
+  const e = index[id];
+  if (e) {
+    try { new File(e.fileUri).delete(); } catch { /* already gone */ }
+    delete index[id];
+    writeJson(offlineIndexName(uid), index);
+  }
+}
+
+// The list screen hands the tapped item to the viewer, saving a second server round trip.
+const opened = new Map<string, NormalizedResource>();
+export const setOpenedResource = (res: NormalizedResource) => opened.set(res.id, res);
+export const getOpenedResource = (id: string) => opened.get(id);

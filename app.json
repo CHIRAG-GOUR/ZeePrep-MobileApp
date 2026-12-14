@@ -2,7 +2,7 @@
   "expo": {
     "name": "ZeePrep",
     "slug": "zeeprep-mobile",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "zeeprep",
@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "com.skillizee.zeeprep",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#F8FAFC",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -60,7 +60,7 @@
         "projectId": "0f30cbf3-f1f2-4e8f-8322-3ee8c5355231"
       }
     },
-    "runtimeVersion": "1.1.0",
+    "runtimeVersion": "1.2.0",
     "updates": {
       "url": "https://u.expo.dev/0f30cbf3-f1f2-4e8f-8322-3ee8c5355231",
       "requestHeaders": {

@@ -1,7 +1,7 @@
 <resources>
   <string name="app_name">ZeePrep</string>
   <!-- OTA updates only reach builds with the same runtime version: bump this (and app.json runtimeVersion) on any native change. -->
-  <string name="expo_runtime_version" translatable="false">1.1.0</string>
+  <string name="expo_runtime_version" translatable="false">1.2.0</string>
   <string name="expo_system_ui_user_interface_style" translatable="false">light</string>
   <string name="expo_splash_screen_resize_mode" translatable="false">contain</string>
 </resources>

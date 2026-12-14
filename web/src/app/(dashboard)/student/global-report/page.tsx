@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { queryDocuments, COLLECTIONS, where } from "@/lib/firestore";
 import { useAuthStore } from "@/stores/auth-store";
+import { getMyStudyResources } from "@/services/resources.service";
 import {
   Lock, Sparkles, Trophy, TrendingUp, BarChart2, CheckCircle2, ArrowRight,
   BookOpen, Layers, Award, Target, Zap, Clock, AlertTriangle, ShieldCheck, FileText
@@ -56,11 +57,9 @@ export default function StudentGlobalReportPage() {
 
   // 3. Fetch Teacher Uploaded Study Resources for recommendations
   const { data: studyResources = [] } = useQuery<StudyResource[]>({
-    queryKey: ["global-report-resources", studentGrade],
-    queryFn: async () => {
-      const docs = await queryDocuments<StudyResource>(COLLECTIONS.STUDY_RESOURCES, []);
-      return docs.filter(r => !r.grade || r.grade === studentGrade || r.grade === `Grade ${studentGrade}`);
-    },
+    queryKey: ["my-study-resources", studentUid],
+    queryFn: getMyStudyResources, // server applies the class/section visibility rule
+    enabled: !!studentUid,
   });
 
   // 4. Dynamic 70% Completion Threshold Gate Math

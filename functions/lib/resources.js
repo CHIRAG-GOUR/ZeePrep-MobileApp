@@ -1,0 +1,158 @@
+"use strict";
+
+// Study material (study_resources). Students never read the collection directly: they call
+// getMyStudyResources, which applies the ONE visibility rule below for app and website alike.
+const admin = require("firebase-admin");
+const { normalizeGrade } = require("../shared/report-engine");
+
+const db = () => admin.firestore();
+const STAFF = ["teacher", "admin", "superadmin"];
+const norm = (v) => String(v == null ? "" : v).trim().toLowerCase();
+const isAll = (v) => !norm(v) || norm(v) === "all";
+/** A resource field that targets one value only excludes a student who has a different value set. */
+const mismatch = (resValue, studentValue) => !isAll(resValue) && !!norm(studentValue) && norm(resValue) !== norm(studentValue);
+
+function resourceVisibleTo(res, student) {
+  if (!res || !student) return false;
+  if (norm(res.status) === "archived") return false;
+  const grade = res.grade != null && res.grade !== "" ? res.grade : res.classId;
+  if (norm(grade) !== "all") {
+    const sg = normalizeGrade(student.grade);
+    if (!sg || !grade || normalizeGrade(grade) !== sg) return false;
+  }
+  if (mismatch(res.section, student.section)) return false;
+  if (mismatch(res.board, student.board)) return false;
+  if (["11", "12"].includes(normalizeGrade(student.grade)) && mismatch(res.stream, student.stream)) return false;
+  // Only real ids: the website stores the school *name* in institutionId, which would mis-match.
+  if (res.schoolId && student.schoolId && norm(res.schoolId) !== norm(student.schoolId)) return false;
+  return true;
+}
+
+const iso = (v) => {
+  if (!v) return "";
+  if (typeof v.toDate === "function") return v.toDate().toISOString();
+  if (typeof v === "string") return v;
+  if (v._seconds != null) return new Date(v._seconds * 1000).toISOString();
+  return "";
+};
+
+/** One shape for both clients, whichever client wrote the document. */
+function toClient(id, r, includeStaffFields) {
+  const out = {
+    id,
+    title: r.title || r.name || "Untitled material",
+    description: r.description || "",
+    url: r.url || r.fileUrl || r.downloadURL || r.downloadUrl || r.videoUrl || r.externalUrl || "",
+    type: r.type || r.resourceType || r.format || "",
+    mimeType: r.mimeType || "",
+    fileName: r.fileName || "",
+    fileSize: Number(r.fileSize) || 0,
+    subject: r.subject || r.subjectName || "General",
+    topic: r.topic || r.chapter || "",
+    chapter: r.chapter || "",
+    grade: String(r.grade || r.classId || ""),
+    section: r.section || "",
+    board: r.board || "",
+    stream: r.stream || "",
+    status: r.status || "active",
+    uploadedByName: r.uploadedByName || r.uploaderName || "",
+    createdAt: iso(r.createdAt),
+    updatedAt: iso(r.updatedAt),
+  };
+  if (includeStaffFields) {
+    out.storagePath = r.storagePath || "";
+    out.uploadedBy = r.uploadedBy || "";
+    out.schoolId = r.schoolId || r.institutionId || "";
+  }
+  return out;
+}
+
+async function getMyStudyResources(caller) {
+  const role = caller.role;
+  // shortcut: reads the whole collection per call; add indexed grade queries past a few thousand items.
+  let q = db().collection("study_resources");
+  if (role === "teacher") q = q.where("uploadedBy", "==", caller.uid);
+  const snap = await q.get();
+  const staff = STAFF.includes(role);
+  const list = snap.docs
+    .filter((d) => staff || resourceVisibleTo(d.data(), caller.profile))
+    .map((d) => toClient(d.id, d.data(), staff));
+  list.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  return { resources: list };
+}
+
+/** Deletes a stored file once no study_resources document points at it any more. */
+async function cleanupStoragePath(storagePath) {
+  if (!storagePath || !String(storagePath).startsWith("study_resources/")) return false;
+  const users = await db().collection("study_resources").where("storagePath", "==", storagePath).limit(1).get();
+  if (!users.empty) return false;
+  await admin.storage().bucket().file(storagePath).delete({ ignoreNotFound: true });
+  return true;
+}
+
+/** New-material push, at most one per teacher every 10 minutes so a batch upload sends one message. */
+async function notifyNewResource(resourceId, res, sendToUsers) {
+  if (!res || norm(res.status) === "archived") return 0;
+  const gateRef = db().collection("pushThrottle").doc(`resources_${res.uploadedBy || "unknown"}`);
+  const now = Date.now();
+  const allowed = await db().runTransaction(async (tx) => {
+    const gate = await tx.get(gateRef);
+    if (gate.exists && now - Number(gate.get("lastSentMs") || 0) < 10 * 60 * 1000) return false;
+    tx.set(gateRef, { lastSentMs: now });
+    return true;
+  });
+  if (!allowed) return 0;
+  // shortcut: scans all students; switch to indexed grade queries past a few thousand students.
+  const students = await db().collection("users").where("role", "==", "student").get();
+  const uids = students.docs
+    .filter((d) => { const s = d.data(); return (!s.status || s.status === "active") && resourceVisibleTo(res, s); })
+    .map((d) => d.id);
+  const who = res.uploadedByName || res.uploaderName || "Your teacher";
+  return sendToUsers(uids, "New study material", `${who} shared "${res.title || "new material"}".`, { type: "resource", resourceId });
+}
+
+/** One-off superadmin migration: copies the legacy `resources` collection into study_resources. */
+async function migrateLegacyResources() {
+  const legacy = await db().collection("resources").get();
+  let copied = 0;
+  let skipped = 0;
+  for (const d of legacy.docs) {
+    const target = db().collection("study_resources").doc(d.id);
+    if ((await target.get()).exists) { skipped++; continue; }
+    const r = d.data();
+    const topic = r.topicId ? await db().collection("topics").doc(String(r.topicId)).get() : null;
+    const t = topic && topic.exists ? topic.data() : {};
+    await target.set({
+      ...r,
+      title: r.title || "Untitled material",
+      url: r.url || "",
+      type: r.type || "",
+      topic: r.topic || t.name || "",
+      grade: String(r.grade || t.grade || ""),
+      section: r.section || "All",
+      status: r.status || "active",
+      migratedFrom: "resources",
+    });
+    copied++;
+  }
+  // Before 2026-12-15 the mobile app hard-coded section "A"; those uploads were meant for the whole class.
+  const fixed = await db().collection("study_resources").where("section", "==", "A").get();
+  let sectionFixed = 0;
+  for (const d of fixed.docs) {
+    const appUpload = d.get("uploadedByName") !== undefined && typeof d.get("createdAt") === "string";
+    if (appUpload && d.get("createdAt") < "2026-12-15") {
+      await d.ref.update({ section: "All" });
+      sectionFixed++;
+    }
+  }
+  return { legacy: legacy.size, copied, skipped, sectionFixed };
+}
+
+module.exports = {
+  resourceVisibleTo,
+  toClient,
+  getMyStudyResources,
+  cleanupStoragePath,
+  notifyNewResource,
+  migrateLegacyResources,
+};

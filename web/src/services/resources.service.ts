@@ -9,18 +9,12 @@ import {
   Timestamp,
   getDocument,
 } from "@/lib/firestore";
+import { httpsCallable } from "firebase/functions";
+import { functions } from "@/lib/firebase";
 import type { StudyResource, StudentResourceViewLog, StudyResourceType } from "@/types";
 
 // No seed resources — all resources come from Firebase Storage + Firestore
 export const SEED_RESOURCES: StudyResource[] = [];
-
-export interface StudentResourceFilterOptions {
-  grade: string;
-  board?: string;
-  section?: string;
-  stream?: string; // Science | Commerce | Arts
-  subjectName?: string;
-}
 
 /**
  * Upload a new study resource (Teacher action)
@@ -137,65 +131,64 @@ export async function getAdminStudyResources(institutionId?: string): Promise<St
   }
 }
 
+interface ServerResource {
+  id: string; title: string; description: string; url: string; type: string; mimeType: string;
+  fileName: string; fileSize: number; subject: string; grade: string; section: string; board: string;
+  stream: string; status: string; uploadedByName: string; createdAt: string; updatedAt: string;
+  storagePath?: string; uploadedBy?: string;
+}
+
+const RESOURCE_TYPES: StudyResourceType[] = ["pdf", "excel", "word", "image", "video", "audio", "text"];
+
+function resourceTypeOf(r: ServerResource): StudyResourceType {
+  const t = String(r.type || "").toLowerCase();
+  if ((RESOURCE_TYPES as string[]).includes(t)) return t as StudyResourceType;
+  const hint = `${r.mimeType} ${r.fileName} ${r.url}`.toLowerCase();
+  if (/pdf/.test(hint)) return "pdf";
+  if (/video|\.mp4|\.mov|\.webm|youtube\.com|youtu\.be/.test(hint)) return "video";
+  if (/audio|\.mp3|\.m4a|\.wav/.test(hint)) return "audio";
+  if (/image|\.png|\.jpe?g|\.webp|\.gif/.test(hint)) return "image";
+  if (/sheet|excel|\.xlsx?|\.csv/.test(hint)) return "excel";
+  if (/word|\.docx?/.test(hint)) return "word";
+  return "other";
+}
+
+const toTimestamp = (iso: string) => Timestamp.fromDate(iso ? new Date(iso) : new Date(0));
+
 /**
- * Fetch resources for a Student with strict filtering:
- * Board, Class/Grade, Section, Stream (11-12), Subject, and Active status.
- * Super Admins bypass filtering to access all resources.
+ * Study material for the signed-in user. The server (getMyStudyResources) applies the one
+ * visibility rule shared with the mobile app: class, section, board, stream, school, archived.
+ * Students cannot read study_resources directly.
  */
-export async function getStudentStudyResources(
-  filterOpts: string | StudentResourceFilterOptions,
-  isSuperAdmin: boolean = false
-): Promise<StudyResource[]> {
-  try {
-    const targetGrade = typeof filterOpts === "string" ? filterOpts : filterOpts.grade;
-    const isAllOrSuper = isSuperAdmin || targetGrade === "all";
-
-    let docs: StudyResource[] = [];
-    if (isAllOrSuper) {
-      docs = await queryDocuments<StudyResource>(COLLECTIONS.STUDY_RESOURCES, []);
-    } else {
-      docs = await queryDocuments<StudyResource>(COLLECTIONS.STUDY_RESOURCES, [
-        where("grade", "==", String(targetGrade)),
-      ]);
-    }
-
-    if (isSuperAdmin) {
-      return docs; // Super admin sees all including archived
-    }
-
-    // Apply strict Student Visibility rules:
-    return docs.filter((res) => {
-      // 1. Must be active
-      if (res.status === "archived") return false;
-
-      if (typeof filterOpts === "object") {
-        // 2. Board matching (if specified on resource and student)
-        if (filterOpts.board && res.board && res.board !== "All" && res.board !== filterOpts.board) {
-          return false;
-        }
-
-        // 3. Section matching (if specified on resource and student)
-        if (filterOpts.section && res.section && res.section !== "All" && res.section !== filterOpts.section) {
-          return false;
-        }
-
-        // 4. Stream matching for Grade 11-12 (if specified on resource and student)
-        if (["11", "12"].includes(String(targetGrade)) && filterOpts.stream && res.stream && res.stream !== "All" && res.stream !== filterOpts.stream) {
-          return false;
-        }
-
-        // 5. Subject matching (if specified)
-        if (filterOpts.subjectName && filterOpts.subjectName !== "all" && res.subjectName && res.subjectName !== "General" && res.subjectName !== filterOpts.subjectName) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-  } catch (err) {
-    console.error("getStudentStudyResources error", err);
-    return [];
-  }
+export async function getMyStudyResources(): Promise<StudyResource[]> {
+  const call = httpsCallable<unknown, { resources: ServerResource[] }>(functions, "getMyStudyResources", { timeout: 30000 });
+  const { data } = await call({});
+  return (data.resources || []).map((r) => {
+    const resourceType = resourceTypeOf(r);
+    return {
+      id: r.id,
+      title: r.title,
+      description: r.description,
+      subjectName: r.subject,
+      grade: r.grade,
+      board: r.board,
+      section: r.section,
+      stream: r.stream,
+      status: r.status === "archived" ? "archived" : "active",
+      resourceType,
+      type: r.type,
+      fileUrl: r.url,
+      storagePath: r.storagePath,
+      fileName: r.fileName,
+      fileSize: r.fileSize,
+      mimeType: r.mimeType,
+      videoUrl: resourceType === "video" ? r.url : "",
+      uploadedBy: r.uploadedBy || "",
+      uploaderName: r.uploadedByName,
+      createdAt: toTimestamp(r.createdAt),
+      updatedAt: toTimestamp(r.updatedAt || r.createdAt),
+    };
+  });
 }
 
 /**

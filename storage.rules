@@ -11,12 +11,18 @@ service firebase.storage {
         && profile().get('status', 'active') == 'active'
         && profile().get('role', 'student') in ['teacher', 'admin', 'superadmin'];
     }
+    function isAdmin() { return isStaff() && profile().get('role', 'student') in ['admin', 'superadmin']; }
     function underMb(mb) { return request.resource.size < mb * 1024 * 1024; }
 
-    // Study resources (videos, PDFs, images, audio, documents): staff upload, signed-in read.
+    // Study material. Students open files through the download link the getMyStudyResources
+    // function gives them, so SDK reads (and folder listing) are staff-only.
     match /study_resources/{allPaths=**} {
-      allow read: if signedIn();
-      allow write: if isStaff() && (request.resource == null || underMb(500));
+      allow read: if isStaff();
+    }
+    // New uploads live under the uploader's uid; older Grade_x/... paths can only be removed by an admin.
+    match /study_resources/{owner}/{rest=**} {
+      allow create, update: if isStaff() && request.auth.uid == owner && underMb(500);
+      allow delete: if isStaff() && (request.auth.uid == owner || isAdmin());
     }
 
     // Question sheets uploaded by teachers for import.

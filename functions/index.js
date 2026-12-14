@@ -465,3 +465,29 @@ exports.pushTokenWritten = functions
   .region(REGION)
   .firestore.document("pushTokens/{uid}")
   .onWrite((change, ctx) => (change.after.exists ? push.dedupeToken(ctx.params.uid, change.after.get("token")) : null));
+
+// ═══════════════════════════════════════════════════════════════════════
+// Study material. Students list it only through getMyStudyResources (rules deny direct reads).
+// ═══════════════════════════════════════════════════════════════════════
+const studyResources = require("./lib/resources");
+
+exports.getMyStudyResources = functions.region(REGION).https.onCall(async (data, context) => {
+  const caller = await requireCallableAuth(context, null);
+  if (!(await consumeRateLimit(`resources_${caller.uid}`, 60, 60))) {
+    throw new functions.https.HttpsError("resource-exhausted", "Too many requests. Try again in a minute.");
+  }
+  return studyResources.getMyStudyResources(caller);
+});
+
+exports.studyResourceWritten = functions
+  .region(REGION)
+  .firestore.document("study_resources/{id}")
+  .onWrite(async (change, ctx) => {
+    const before = change.before.exists ? change.before.data() : null;
+    const after = change.after.exists ? change.after.data() : null;
+    // File removed or replaced: delete the old object once nothing else points at it.
+    if (before && before.storagePath && before.storagePath !== (after && after.storagePath)) {
+      await studyResources.cleanupStoragePath(before.storagePath).catch((e) => console.error("[resources] cleanup", e));
+    }
+    if (!before && after) await studyResources.notifyNewResource(ctx.params.id, after, push.sendToUsers);
+  });

@@ -69,6 +69,8 @@ const RESOURCE_TYPES: { type: StudyResourceType; label: string; accept: string }
   { type: "text", label: "Text", accept: ".txt,.md" },
 ];
 
+const MAX_UPLOAD_BYTES = 500 * 1024 * 1024; // matches storage.rules
+
 export function TeacherResourceManager() {
   const { user } = useAuthStore();
   const queryClient = useQueryClient();
@@ -104,8 +106,10 @@ export function TeacherResourceManager() {
   };
 
   const handleBatchFileSelection = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
+    const picked = Array.from(e.target.files || []);
+    if (picked.length === 0) return;
+    const tooBig = picked.filter((f) => f.size > MAX_UPLOAD_BYTES).map((f) => f.name);
+    const files = picked.filter((f) => f.size <= MAX_UPLOAD_BYTES);
 
     const parsed = files.map((file) => {
       const autoType = autoDetectType(file);
@@ -114,7 +118,7 @@ export function TeacherResourceManager() {
     });
 
     setBatchFiles(parsed);
-    setUploadError(null);
+    setUploadError(tooBig.length ? `Skipped (over 500 MB): ${tooBig.join(", ")}` : null);
   };
 
   const removeBatchFile = (indexToRemove: number) => {
@@ -127,10 +131,13 @@ export function TeacherResourceManager() {
     setUploadError(null);
 
     try {
+      if (!user?.uid) throw new Error("Sign in again to upload.");
       for (let i = 0; i < batchFiles.length; i++) {
         const item = batchFiles[i];
+        if (item.done) continue; // already published on an earlier try
         const safeName = item.file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-        const storagePath = `study_resources/Grade_${formData.grade}/${formData.subjectName}/${Date.now()}_${safeName}`;
+        // Storage rules only allow uploads into the uploader's own folder.
+        const storagePath = `study_resources/${user.uid}/${Date.now()}_${safeName}`;
 
         const { promise } = uploadFile(storagePath, item.file, (pct) => {
           setBatchFiles((prev) =>
@@ -165,7 +172,7 @@ export function TeacherResourceManager() {
       }
 
       queryClient.invalidateQueries({ queryKey: ["teacher-study-resources"] });
-      queryClient.invalidateQueries({ queryKey: ["student-study-resources"] });
+      queryClient.invalidateQueries({ queryKey: ["my-study-resources"] });
       setIsUploadOpen(false);
       resetForm();
     } catch (err: any) {
@@ -226,11 +233,12 @@ export function TeacherResourceManager() {
 
       // If teacher selected a file, upload to Firebase Storage (mandatory)
       if (selectedFile) {
+        if (selectedFile.size > MAX_UPLOAD_BYTES) throw new Error(`"${selectedFile.name}" is larger than 500 MB.`);
         setIsProcessingFile(true);
         setUploadProgressPct(0);
 
         const safeName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-        storagePath = `study_resources/Grade_${formData.grade}/${formData.subjectName}/${Date.now()}_${safeName}`;
+        storagePath = `study_resources/${user?.uid}/${Date.now()}_${safeName}`;
 
         try {
           const { promise } = uploadFile(storagePath, selectedFile, (pct) => {
@@ -296,7 +304,7 @@ export function TeacherResourceManager() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["teacher-study-resources"] });
-      queryClient.invalidateQueries({ queryKey: ["student-study-resources"] });
+      queryClient.invalidateQueries({ queryKey: ["my-study-resources"] });
       setIsUploadOpen(false);
       resetForm();
     },
@@ -312,7 +320,7 @@ export function TeacherResourceManager() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["teacher-study-resources"] });
-      queryClient.invalidateQueries({ queryKey: ["student-study-resources"] });
+      queryClient.invalidateQueries({ queryKey: ["my-study-resources"] });
       setDeletingId(null);
     },
   });

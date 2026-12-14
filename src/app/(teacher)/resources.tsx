@@ -45,7 +45,11 @@ import {
   getResourcesForUser,
   normalizeResource,
   autoDetectFileFormat,
-  uploadResourceFileToStorage,
+  uploadResourceFile,
+  updateStudyResource,
+  deleteStudyResource,
+  setOpenedResource,
+  MAX_UPLOAD_BYTES,
   NormalizedResource,
   ResourceTypeFormat,
 } from "../../services/resource.service";
@@ -53,6 +57,8 @@ import { C } from "../../constants/tokens";
 
 interface BatchFileItem {
   id: string;
+  /** Title students will see; starts as the file name without its extension. */
+  title: string;
   name: string;
   size: number;
   uri: string;
@@ -62,6 +68,7 @@ interface BatchFileItem {
 }
 
 const AVAILABLE_CLASSES = ["8", "9", "10", "11", "12"];
+const SECTIONS = ["All", "A", "B", "C", "D", "E"];
 const { width: screenWidth } = Dimensions.get("window");
 
 export default function TeacherResourcesScreen() {
@@ -84,12 +91,20 @@ export default function TeacherResourcesScreen() {
   const [topic, setTopic] = useState("");
   const [subject, setSubject] = useState(user?.subject || "Mathematics");
   const [selectedGrades, setSelectedGrades] = useState<string[]>([user?.grade || "11"]);
-  const [singleType, setSingleType] = useState<"pdf" | "video" | "link">("video");
+  const [section, setSection] = useState("All");
   const [url, setUrl] = useState("");
 
   // Batch Upload Fields
   const [batchFiles, setBatchFiles] = useState<BatchFileItem[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState("");
+
+  // Edit modal
+  const [editing, setEditing] = useState<NormalizedResource | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editTopic, setEditTopic] = useState("");
+  const [editSection, setEditSection] = useState("All");
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const fetchResources = async () => {
     setLoading(true);
@@ -106,7 +121,7 @@ export default function TeacherResourcesScreen() {
 
   useEffect(() => {
     fetchResources();
-  }, [user]);
+  }, [user?.uid]);
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -123,18 +138,66 @@ export default function TeacherResourcesScreen() {
     }
   };
 
-  const handleResourcePress = (rawRes: any) => {
-    const res = normalizeResource(rawRes);
-    router.push({
-      pathname: "/resource/[id]",
-      params: {
-        id: res.id || `res-${Date.now()}`,
-        rawUrl: res.url,
-        title: res.title,
-        type: res.format || res.rawType,
-        subject: res.subject,
-      },
-    } as any);
+  const handleResourcePress = (res: NormalizedResource) => {
+    setOpenedResource(res);
+    router.push({ pathname: "/resource/[id]", params: { id: res.id } } as any);
+  };
+
+  const openEdit = (res: NormalizedResource) => {
+    setEditing(res);
+    setEditTitle(res.title);
+    setEditTopic(res.topic);
+    setEditSection(res.section && SECTIONS.includes(res.section) ? res.section : "All");
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editing || !editTitle.trim()) return;
+    setSavingEdit(true);
+    try {
+      const patch = { title: editTitle.trim(), topic: editTopic.trim(), section: editSection };
+      await updateStudyResource(editing.id, patch);
+      setResources((prev) => prev.map((r) => (r.id === editing.id ? { ...r, ...patch } : r)));
+      setEditing(null);
+    } catch (e: any) {
+      showZeeAlert("Couldn't save", e?.message || "Please try again.", [{ text: "OK" }], "error");
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const toggleArchive = async (res: NormalizedResource) => {
+    const status = res.status === "archived" ? "active" : "archived";
+    try {
+      await updateStudyResource(res.id, { status });
+      setResources((prev) => prev.map((r) => (r.id === res.id ? { ...r, status } : r)));
+      setEditing(null);
+    } catch (e: any) {
+      showZeeAlert("Couldn't update", e?.message || "Please try again.", [{ text: "OK" }], "error");
+    }
+  };
+
+  const confirmDelete = (res: NormalizedResource) => {
+    showZeeAlert(
+      "Delete this material?",
+      `"${res.title}" will be removed for all students. This can't be undone.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await deleteStudyResource(res.id);
+              setResources((prev) => prev.filter((r) => r.id !== res.id));
+              setEditing(null);
+            } catch (e: any) {
+              showZeeAlert("Couldn't delete", e?.message || "Please try again.", [{ text: "OK" }], "error");
+            }
+          },
+        },
+      ],
+      "warning"
+    );
   };
 
   // Pick Multiple Files
@@ -146,10 +209,15 @@ export default function TeacherResourcesScreen() {
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
-        const newItems: BatchFileItem[] = result.assets.map((asset, idx) => {
+        const tooBig = result.assets.filter((a) => (a.size || 0) > MAX_UPLOAD_BYTES).map((a) => a.name);
+        if (tooBig.length > 0) {
+          showZeeAlert("File too large", `These are over 500 MB and were skipped:\n${tooBig.join("\n")}`, [{ text: "OK" }], "warning");
+        }
+        const newItems: BatchFileItem[] = result.assets.filter((a) => (a.size || 0) <= MAX_UPLOAD_BYTES).map((asset, idx) => {
           const detected = autoDetectFileFormat(asset.name, asset.mimeType || "");
           return {
             id: `batch-${Date.now()}-${idx}`,
+            title: asset.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || asset.name,
             name: asset.name,
             size: asset.size || 0,
             uri: asset.uri,
@@ -171,123 +239,105 @@ export default function TeacherResourcesScreen() {
     setBatchFiles((prev) => prev.filter((item) => item.id !== id));
   };
 
-  // Publish Resource(s) across all selected classes
+  const resetForm = () => {
+    setTitle("");
+    setTopic("");
+    setUrl("");
+    setBatchFiles([]);
+    setUploadStatus("");
+  };
+
+  const publishDoc = async (fields: Record<string, unknown>) => {
+    const created: NormalizedResource[] = [];
+    for (const gr of selectedGrades) {
+      const newRes = await addStudyResource(
+        { ...fields, topic: topic.trim(), subject: subject.trim(), grade: gr.trim(), section, uploadedBy: user?.uid || "" } as any,
+        user
+      );
+      if (!newRes) throw new Error("Saving to the server failed. Check your connection and try again.");
+      created.push(normalizeResource(newRes));
+    }
+    setResources((prev) => [...created, ...prev]);
+    return created.length;
+  };
+
+  // Publish link or files to every selected class. A file that fails to upload is never published.
   const handleCreateResource = async () => {
+    if (!user) return;
     if (selectedGrades.length === 0) {
       showZeeAlert("Class Required", "Please select at least one class.", [{ text: "OK" }], "warning");
       return;
     }
 
     if (uploadMode === "single") {
-      if (!title.trim() || !url.trim()) {
-        showZeeAlert("Required Fields", "Please enter title, topic, and resource URL.", [{ text: "OK" }], "warning");
+      const link = url.trim();
+      if (!title.trim() || !/^https?:\/\//i.test(link)) {
+        showZeeAlert("Required Fields", "Enter a title and a link starting with https://", [{ text: "OK" }], "warning");
         return;
       }
-
       setUploading(true);
       try {
-        let finalUrl = url.trim();
-        let storagePath = "";
-
-        if (finalUrl.startsWith("file://") || finalUrl.startsWith("blob:") || (!finalUrl.startsWith("http://") && !finalUrl.startsWith("https://"))) {
-          const uploadRes = await uploadResourceFileToStorage(
-            finalUrl,
-            `${title.trim().replace(/[^a-zA-Z0-9]/g, "_")}.${singleType === "video" ? "mp4" : "pdf"}`,
-            selectedGrades.join("_"),
-            subject.trim()
-          );
-          if (uploadRes) {
-            finalUrl = uploadRes.downloadUrl;
-            storagePath = uploadRes.storagePath;
-          }
-        }
-
-        for (const gr of selectedGrades) {
-          const newRes = await addStudyResource(
-            {
-              title: title.trim(),
-              topic: topic.trim() || "General Revision",
-              subject: subject.trim(),
-              grade: gr.trim(),
-              section: "A",
-              type: singleType,
-              url: finalUrl,
-              storagePath,
-              uploadedBy: user?.uid || "",
-            },
-            user
-          );
-          if (newRes) {
-            setResources((prev) => [normalizeResource(newRes), ...prev]);
-          }
-        }
-
+        const type = autoDetectFileFormat(link).format;
+        await publishDoc({ title: title.trim(), type, url: link, storagePath: "" });
         setModalVisible(false);
-        setTitle("");
-        setTopic("");
-        setUrl("");
-        showZeeAlert(
-          "Published Successfully",
-          `Resource published to ${selectedGrades.map((g) => `Class ${g}`).join(", ")}.`,
-          [{ text: "OK" }],
-          "success"
-        );
-      } catch (err) {
-        console.error("Error uploading single resource:", err);
+        resetForm();
+        showZeeAlert("Published", `Shared with ${selectedGrades.map((g) => `Class ${g}`).join(", ")}.`, [{ text: "OK" }], "success");
+      } catch (err: any) {
+        showZeeAlert("Couldn't publish", err?.message || "Please try again.", [{ text: "OK" }], "error");
       } finally {
         setUploading(false);
       }
+      return;
+    }
+
+    if (batchFiles.length === 0) {
+      showZeeAlert("No Files Selected", "Please select one or more files to publish.", [{ text: "OK" }], "warning");
+      return;
+    }
+    if (batchFiles.some((f) => !f.title.trim())) {
+      showZeeAlert("Title Required", "Every file needs a title.", [{ text: "OK" }], "warning");
+      return;
+    }
+
+    setUploading(true);
+    const failed: BatchFileItem[] = [];
+    const errors: string[] = [];
+    let published = 0;
+    for (const [i, item] of batchFiles.entries()) {
+      const label = `File ${i + 1} of ${batchFiles.length}`;
+      try {
+        setUploadStatus(`${label}: uploading 0%`);
+        const up = await uploadResourceFile(user.uid, item, (f) => setUploadStatus(`${label}: uploading ${Math.round(f * 100)}%`));
+        setUploadStatus(`${label}: publishing`);
+        published += await publishDoc({
+          title: item.title.trim(),
+          type: item.format,
+          url: up.downloadUrl,
+          storagePath: up.storagePath,
+          fileName: item.name,
+          fileSize: item.size,
+          mimeType: item.mimeType,
+        });
+      } catch (err: any) {
+        failed.push(item);
+        errors.push(`${item.name}: ${err?.message || "upload failed"}`);
+      }
+    }
+    setUploading(false);
+    setUploadStatus("");
+    setBatchFiles(failed); // keep only what failed, so "Publish" retries those
+
+    if (failed.length === 0) {
+      setModalVisible(false);
+      resetForm();
+      showZeeAlert("Published", `${published} item(s) shared with ${selectedGrades.map((g) => `Class ${g}`).join(", ")}.`, [{ text: "OK" }], "success");
     } else {
-      if (batchFiles.length === 0) {
-        showZeeAlert("No Files Selected", "Please select one or more files to publish.", [{ text: "OK" }], "warning");
-        return;
-      }
-
-      setUploading(true);
-      try {
-        let publishedCount = 0;
-        for (const item of batchFiles) {
-          let itemUrl = item.uri;
-          let itemStoragePath = "";
-
-          if (!itemUrl.startsWith("http://") && !itemUrl.startsWith("https://")) {
-            const uploadRes = await uploadResourceFileToStorage(itemUrl, item.name, selectedGrades.join("_"), subject.trim());
-            if (uploadRes) {
-              itemUrl = uploadRes.downloadUrl;
-              itemStoragePath = uploadRes.storagePath;
-            }
-          }
-
-          for (const gr of selectedGrades) {
-            const newRes = await addStudyResource(
-              {
-                title: item.name,
-                topic: topic.trim() || "Course Notes",
-                subject: subject.trim(),
-                grade: gr.trim(),
-                section: "A",
-                type: item.format,
-                url: itemUrl,
-                storagePath: itemStoragePath,
-                uploadedBy: user?.uid || "",
-              },
-              user
-            );
-            if (newRes) {
-              publishedCount++;
-              setResources((prev) => [normalizeResource(newRes), ...prev]);
-            }
-          }
-        }
-
-        setBatchFiles([]);
-        setModalVisible(false);
-        showZeeAlert("Batch Upload Complete", `Successfully published ${publishedCount} resources across selected classes.`, [{ text: "OK" }], "success");
-      } catch (err) {
-        console.error("Error publishing batch resources:", err);
-      } finally {
-        setUploading(false);
-      }
+      showZeeAlert(
+        "Some files didn't upload",
+        `${failed.length} file(s) were not published. They are still in the list; tap Publish to retry.\n\n${errors.join("\n")}`,
+        [{ text: "OK" }],
+        "error"
+      );
     }
   };
 
@@ -454,10 +504,20 @@ export default function TeacherResourcesScreen() {
                             </Text>
 
                             <View style={styles.cardFooter}>
-                              <Text style={styles.resClassTag}>Class {res.grade || "11"}</Text>
-                              <View style={styles.openPill}>
-                                <Text style={styles.openPillText}>Open</Text>
-                              </View>
+                              <Text style={styles.resClassTag}>
+                                Class {res.grade || "?"}
+                                {res.section && res.section !== "All" ? ` · Sec ${res.section}` : ""}
+                                {res.status === "archived" ? " · Hidden" : ""}
+                              </Text>
+                              <TouchableOpacity
+                                style={styles.openPill}
+                                onPress={() => openEdit(res)}
+                                accessibilityRole="button"
+                                accessibilityLabel={`Edit ${res.title}`}
+                                hitSlop={8}
+                              >
+                                <Text style={styles.openPillText}>Edit</Text>
+                              </TouchableOpacity>
                             </View>
                           </View>
                         </TouchableOpacity>
@@ -519,6 +579,26 @@ export default function TeacherResourcesScreen() {
                 </View>
               </View>
 
+              {/* Section */}
+              <View style={styles.formGroup}>
+                <Text style={styles.label}>Section</Text>
+                <View style={styles.multiClassRow}>
+                  {SECTIONS.map((sec) => (
+                    <TouchableOpacity
+                      key={`sec-${sec}`}
+                      style={[styles.multiClassChip, section === sec && styles.multiClassChipActive]}
+                      onPress={() => setSection(sec)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: section === sec }}
+                    >
+                      <Text style={[styles.multiClassChipText, section === sec && styles.multiClassChipTextActive]}>
+                        {sec === "All" ? "All sections" : `Section ${sec}`}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+
               {/* Subject & Topic */}
               <View style={styles.formRow}>
                 <View style={[styles.formGroup, { flex: 1 }]}>
@@ -551,7 +631,7 @@ export default function TeacherResourcesScreen() {
                   onPress={() => setUploadMode("single")}
                 >
                   <Text style={[styles.modeToggleText, uploadMode === "single" && styles.modeToggleTextActive]}>
-                    Video / Web Link / Single File
+                    Web / YouTube link
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -559,7 +639,7 @@ export default function TeacherResourcesScreen() {
                   onPress={() => setUploadMode("batch")}
                 >
                   <Text style={[styles.modeToggleText, uploadMode === "batch" && styles.modeToggleTextActive]}>
-                    Batch Documents (Multi-PDF)
+                    Upload files
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -578,28 +658,7 @@ export default function TeacherResourcesScreen() {
                   </View>
 
                   <View style={styles.formGroup}>
-                    <Text style={styles.label}>Resource Format</Text>
-                    <View style={styles.formatSelectRow}>
-                      {[
-                        { id: "video", label: "Video Lecture (YouTube/MP4)" },
-                        { id: "pdf", label: "PDF Document" },
-                        { id: "link", label: "Web Link / Notes" },
-                      ].map((fmt) => (
-                        <TouchableOpacity
-                          key={fmt.id}
-                          style={[styles.formatOptionBtn, singleType === fmt.id && styles.formatOptionBtnActive]}
-                          onPress={() => setSingleType(fmt.id as any)}
-                        >
-                          <Text style={[styles.formatOptionText, singleType === fmt.id && styles.formatOptionTextActive]}>
-                            {fmt.label}
-                          </Text>
-                        </TouchableOpacity>
-                      ))}
-                    </View>
-                  </View>
-
-                  <View style={styles.formGroup}>
-                    <Text style={styles.label}>URL or Storage Link</Text>
+                    <Text style={styles.label}>Link</Text>
                     <TextInput
                       style={styles.input}
                       value={url}
@@ -613,8 +672,8 @@ export default function TeacherResourcesScreen() {
                 <View style={styles.batchSection}>
                   <TouchableOpacity style={styles.pickFilesBtn} onPress={handlePickBatchFiles} activeOpacity={0.8}>
                     <FolderUp size={24} color={C.primary} />
-                    <Text style={styles.pickFilesText}>Select PDF / Word / Excel Files</Text>
-                    <Text style={styles.pickFilesSubText}>Multi-select supported for fast batch publishing</Text>
+                    <Text style={styles.pickFilesText}>Select files</Text>
+                    <Text style={styles.pickFilesSubText}>PDF, Word, Excel, video, audio or images · up to 500 MB each · pick several at once</Text>
                   </TouchableOpacity>
 
                   {batchFiles.length > 0 && (
@@ -623,12 +682,26 @@ export default function TeacherResourcesScreen() {
                         <View key={file.id} style={styles.batchItem}>
                           <FileText size={18} color={C.primary} />
                           <View style={{ flex: 1, marginHorizontal: 8 }}>
-                            <Text style={styles.batchItemName} numberOfLines={1}>
-                              {file.name}
+                            <TextInput
+                              style={styles.batchTitleInput}
+                              value={file.title}
+                              onChangeText={(t) => setBatchFiles((prev) => prev.map((f) => (f.id === file.id ? { ...f, title: t } : f)))}
+                              accessibilityLabel={`Title for ${file.name}`}
+                              placeholder="Title students will see"
+                              placeholderTextColor={C.inkMuted}
+                              editable={!uploading}
+                            />
+                            <Text style={styles.batchItemSize} numberOfLines={1}>
+                              {file.name} · {formatFileSize(file.size)}
                             </Text>
-                            <Text style={styles.batchItemSize}>{formatFileSize(file.size)}</Text>
                           </View>
-                          <TouchableOpacity onPress={() => handleRemoveBatchItem(file.id)}>
+                          <TouchableOpacity
+                            onPress={() => handleRemoveBatchItem(file.id)}
+                            disabled={uploading}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Remove ${file.name}`}
+                            hitSlop={8}
+                          >
                             <Trash2 size={16} color={C.red500} />
                           </TouchableOpacity>
                         </View>
@@ -637,6 +710,10 @@ export default function TeacherResourcesScreen() {
                   )}
                 </View>
               )}
+
+              {uploadStatus ? (
+                <Text style={styles.uploadStatusText} accessibilityLiveRegion="polite">{uploadStatus}</Text>
+              ) : null}
 
               <TouchableOpacity
                 style={[styles.publishSubmitBtn, uploading && { opacity: 0.6 }]}
@@ -655,6 +732,67 @@ export default function TeacherResourcesScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* Edit Modal */}
+      <Modal visible={!!editing} animationType="slide" transparent onRequestClose={() => setEditing(null)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContainer}>
+            <View style={styles.modalHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.modalTitle}>Edit material</Text>
+                <Text style={styles.modalSubtitle} numberOfLines={1}>Class {editing?.grade} · {editing?.subject}</Text>
+              </View>
+              <TouchableOpacity onPress={() => setEditing(null)} style={styles.closeBtn} accessibilityLabel="Close">
+                <X color={C.slate500} size={20} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView contentContainerStyle={styles.modalFormContent}>
+              <View style={styles.formGroup}>
+                <Text style={styles.label}>Title</Text>
+                <TextInput style={styles.input} value={editTitle} onChangeText={setEditTitle} accessibilityLabel="Title" />
+              </View>
+              <View style={styles.formGroup}>
+                <Text style={styles.label}>Topic / Chapter</Text>
+                <TextInput style={styles.input} value={editTopic} onChangeText={setEditTopic} accessibilityLabel="Topic or chapter" />
+              </View>
+              <View style={styles.formGroup}>
+                <Text style={styles.label}>Section</Text>
+                <View style={styles.multiClassRow}>
+                  {SECTIONS.map((sec) => (
+                    <TouchableOpacity
+                      key={`edit-sec-${sec}`}
+                      style={[styles.multiClassChip, editSection === sec && styles.multiClassChipActive]}
+                      onPress={() => setEditSection(sec)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: editSection === sec }}
+                    >
+                      <Text style={[styles.multiClassChipText, editSection === sec && styles.multiClassChipTextActive]}>
+                        {sec === "All" ? "All sections" : `Section ${sec}`}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+              <TouchableOpacity
+                style={[styles.publishSubmitBtn, savingEdit && { opacity: 0.6 }]}
+                onPress={handleSaveEdit}
+                disabled={savingEdit}
+              >
+                {savingEdit ? <ActivityIndicator color={C.white} /> : <Text style={styles.publishSubmitText}>Save changes</Text>}
+              </TouchableOpacity>
+              <View style={styles.editActionsRow}>
+                <TouchableOpacity style={styles.editSecondaryBtn} onPress={() => editing && toggleArchive(editing)}>
+                  <Text style={styles.editSecondaryText}>{editing?.status === "archived" ? "Show to students" : "Hide from students"}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.editSecondaryBtn, styles.editDeleteBtn]} onPress={() => editing && confirmDelete(editing)}>
+                  <Trash2 size={14} color={C.red600} />
+                  <Text style={[styles.editSecondaryText, { color: C.red600 }]}>Delete</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -663,6 +801,45 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: C.canvas,
+  },
+  batchTitleInput: {
+    fontSize: 13.5,
+    fontWeight: "700",
+    color: C.ink,
+    paddingVertical: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: C.slate300,
+  },
+  uploadStatusText: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: C.primary,
+    textAlign: "center",
+    marginBottom: 8,
+  },
+  editActionsRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 12,
+  },
+  editSecondaryBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    minHeight: 44,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: C.slate300,
+  },
+  editDeleteBtn: {
+    borderColor: C.red500,
+  },
+  editSecondaryText: {
+    fontSize: 13.5,
+    fontWeight: "700",
+    color: C.slate600,
   },
   filterBar: {
     paddingVertical: 10,

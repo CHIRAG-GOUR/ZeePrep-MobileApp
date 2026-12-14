@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   StyleSheet,
   View,
@@ -12,7 +12,7 @@ import {
   Platform,
   useWindowDimensions,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useAuthStore } from "../../stores/auth-store";
 import { ZEEPREP_THEME } from "../../constants/theme";
 import {
@@ -31,8 +31,12 @@ import {
 } from "lucide-react-native";
 import {
   getResourcesForUser,
-  normalizeResource,
   NormalizedResource,
+  getResourceProgress,
+  getOfflineIndex,
+  isNewResource,
+  setOpenedResource,
+  ResourceProgress,
 } from "../../services/resource.service";
 import { C } from "../../constants/tokens";
 
@@ -48,6 +52,17 @@ export default function StudentResourcesScreen() {
   const [selectedMediaType, setSelectedMediaType] = useState<"all" | "video" | "doc">("all");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [progress, setProgress] = useState<ResourceProgress>({});
+  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
+
+  // Ticks and "Saved" markers change in the viewer, so re-read them whenever this tab shows.
+  useFocusEffect(
+    useCallback(() => {
+      if (!user) return;
+      setProgress(getResourceProgress(user.uid));
+      setSavedIds(new Set(Object.keys(getOfflineIndex(user.uid))));
+    }, [user?.uid])
+  );
 
   const fetchResources = async () => {
     setLoading(true);
@@ -64,25 +79,35 @@ export default function StudentResourcesScreen() {
 
   useEffect(() => {
     fetchResources();
-  }, [user]);
+  }, [user?.uid]);
 
   const onRefresh = () => {
     setRefreshing(true);
     fetchResources();
   };
 
-  const handleResourcePress = (rawRes: any) => {
-    const res = normalizeResource(rawRes);
-    router.push({
-      pathname: "/resource/[id]",
-      params: {
-        id: res.id || `res-${Date.now()}`,
-        rawUrl: res.url,
-        title: res.title,
-        type: res.format || res.rawType,
-        subject: res.subject,
-      },
-    } as any);
+  const handleResourcePress = (res: NormalizedResource) => {
+    setOpenedResource(res);
+    router.push({ pathname: "/resource/[id]", params: { id: res.id } } as any);
+  };
+
+  const StatusTags = ({ res }: { res: NormalizedResource }) => {
+    const p = progress[res.id];
+    const tags: { label: string; style: object }[] = [];
+    if (isNewResource(res, progress)) tags.push({ label: "New", style: styles.tagNew });
+    else if (p?.done) tags.push({ label: "Done ✓", style: styles.tagDone });
+    else if (p?.viewedAt) tags.push({ label: "Viewed", style: styles.tagViewed });
+    if (savedIds.has(res.id)) tags.push({ label: "Saved", style: styles.tagViewed });
+    if (tags.length === 0) return null;
+    return (
+      <View style={styles.tagRow}>
+        {tags.map((t) => (
+          <View key={t.label} style={[styles.tag, t.style]}>
+            <Text style={styles.tagText}>{t.label}</Text>
+          </View>
+        ))}
+      </View>
+    );
   };
 
   // Extract distinct topics
@@ -242,10 +267,13 @@ export default function StudentResourcesScreen() {
                         <Text style={styles.videoTitle} numberOfLines={2}>
                           {res.title}
                         </Text>
+                        <StatusTags res={res} />
                         <View style={styles.videoBottomRow}>
                           <Text style={styles.videoClassText}>Class {res.grade || "11"}</Text>
                           <View style={styles.watchBadge}>
-                            <Text style={styles.watchBadgeText}>Watch Now</Text>
+                            <Text style={styles.watchBadgeText}>
+                              {(progress[res.id]?.position || 0) > 5 && !progress[res.id]?.done ? "Continue" : "Watch Now"}
+                            </Text>
                           </View>
                         </View>
                       </View>
@@ -288,6 +316,7 @@ export default function StudentResourcesScreen() {
                         <Text style={styles.docMeta}>
                           {res.subject} • {res.displayType}
                         </Text>
+                        <StatusTags res={res} />
                       </View>
 
                       <View style={styles.openDocBadge}>
@@ -318,6 +347,24 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: C.canvas,
+  },
+  tagRow: {
+    flexDirection: "row",
+    gap: 6,
+    marginTop: 4,
+  },
+  tag: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  tagNew: { backgroundColor: C.primary },
+  tagDone: { backgroundColor: C.emerald600 },
+  tagViewed: { backgroundColor: C.slate500 },
+  tagText: {
+    fontSize: 10.5,
+    fontWeight: "800",
+    color: C.white,
   },
   header: {
     backgroundColor: C.white,

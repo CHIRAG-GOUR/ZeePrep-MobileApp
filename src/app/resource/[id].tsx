@@ -38,12 +38,21 @@ import {
   X,
 } from "lucide-react-native";
 import {
-  normalizeResource,
   resolveResourceUrl,
-  canUserAccessResource,
   getResourcesForUser,
+  getOpenedResource,
   NormalizedResource,
+  getOfflineIndex,
+  canSaveOffline,
+  saveForOffline,
+  removeOffline,
+  OfflineEntry,
+  getResourceProgress,
+  saveResourceProgress,
+  logStudyTime,
 } from "../../services/resource.service";
+import * as IntentLauncher from "expo-intent-launcher";
+import { showZeeAlert } from "../../stores/alert-store";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useAudioPlayer } from "expo-audio";
 import { WebView } from "react-native-webview";
@@ -78,15 +87,17 @@ function formatMediaTime(seconds: number): string {
 /**
  * SAFE NATIVE VIDEO PLAYER INNER COMPONENT
  */
-function ZeePrepVideoPlayerInner({
-  videoUrl,
-  title,
-  subject,
-}: {
+type VideoProps = {
   videoUrl: string;
   title: string;
   subject: string;
-}) {
+  /** Resume from this many seconds. */
+  startAt?: number;
+  /** Called about every 0.5 s while the video is loaded. */
+  onTime?: (seconds: number, duration: number) => void;
+};
+
+function ZeePrepVideoPlayerInner({ videoUrl, title, subject, startAt = 0, onTime }: VideoProps) {
   const [speed, setSpeed] = useState<number>(1);
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [showMenu, setShowMenu] = useState<boolean>(false);
@@ -109,20 +120,30 @@ function ZeePrepVideoPlayerInner({
   // Reactive native play/pause state from expo-video
   const { isPlaying } = useEvent(player, "playingChange", { isPlaying: Boolean(player?.playing) });
 
-  // Update current time and duration
+  const resumed = useRef(false);
+  const onTimeRef = useRef(onTime);
+  onTimeRef.current = onTime;
+
+  // Update current time and duration; resume once the length is known.
   useEffect(() => {
     const interval = setInterval(() => {
       if (player) {
         try {
+          const dur = player.duration || 0;
+          if (!resumed.current && dur > 0) {
+            resumed.current = true;
+            if (startAt > 5 && startAt < dur - 5) player.currentTime = startAt;
+          }
           setCurrentTime(player.currentTime || 0);
-          setDuration(player.duration || 0);
+          setDuration(dur);
+          if (dur > 0) onTimeRef.current?.(player.currentTime || 0, dur);
         } catch (e) {
           // Ignored
         }
       }
     }, 500);
     return () => clearInterval(interval);
-  }, [player]);
+  }, [player, startAt]);
 
   const togglePlay = () => {
     try {
@@ -355,15 +376,8 @@ function ZeePrepVideoPlayerInner({
   return renderPlayerContent(false);
 }
 
-function ZeePrepCustomVideoPlayer({
-  videoUrl,
-  title,
-  subject,
-}: {
-  videoUrl: string;
-  title: string;
-  subject: string;
-}) {
+function ZeePrepCustomVideoPlayer(props: VideoProps) {
+  const { videoUrl } = props;
   const check = validateResourceForPlayback(videoUrl);
   if (!check.valid) {
     return (
@@ -374,7 +388,7 @@ function ZeePrepCustomVideoPlayer({
       </View>
     );
   }
-  return <ZeePrepVideoPlayerInner videoUrl={videoUrl} title={title} subject={subject} />;
+  return <ZeePrepVideoPlayerInner {...props} />;
 }
 
 /**
@@ -603,13 +617,7 @@ function ZeePrepCustomAudioPlayer({
 
 export default function ResourceViewerScreen() {
   const router = useRouter();
-  const { id, rawUrl, title: paramTitle, type: paramType, subject: paramSubject } = useLocalSearchParams<{
-    id: string;
-    rawUrl?: string;
-    title?: string;
-    type?: string;
-    subject?: string;
-  }>();
+  const { id } = useLocalSearchParams<{ id: string }>();
 
   const user = useAuthStore((state) => state.user);
 
@@ -617,6 +625,11 @@ export default function ResourceViewerScreen() {
   const [resource, setResource] = useState<NormalizedResource | null>(null);
   const [resolvedUrl, setResolvedUrl] = useState<string>("");
   const [permissionDenied, setPermissionDenied] = useState<string | null>(null);
+  const [offline, setOffline] = useState<OfflineEntry | null>(null);
+  const [saving, setSaving] = useState<number | null>(null); // download progress 0..1
+  const [done, setDone] = useState(false);
+  const isStudent = user?.role === "student";
+  const lastSavedPos = useRef(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [modalFullScreen, setModalFullScreen] = useState(false);
 
@@ -633,53 +646,40 @@ export default function ResourceViewerScreen() {
     setImageError(false);
 
     try {
-      let normalized: NormalizedResource | null = null;
+      const uid = user?.uid || "";
+      const saved = uid ? getOfflineIndex(uid)[id] || null : null;
+      setOffline(saved);
+      // Lists hand over the item they opened; otherwise ask the server (it checks visibility).
+      let normalized: NormalizedResource | null = getOpenedResource(id) || null;
+      if (!normalized) normalized = (await getResourcesForUser(user)).find((r) => r.id === id) || null;
+      if (!normalized && saved) normalized = saved.resource;
 
-      if (rawUrl) {
-        normalized = normalizeResource({
-          id,
-          title: paramTitle || "Study Material",
-          type: (paramType as any) || "pdf",
-          subject: paramSubject || "General",
-          url: rawUrl,
-        });
-      } else {
-        const allResources = await getResourcesForUser(user);
-        const found = allResources.find((r) => r.id === id);
-
-        if (!found) {
-          setErrorMsg("This resource document could not be found in Firebase.");
-          setLoading(false);
-          return;
-        }
-        normalized = found;
-      }
-
-      const perm = canUserAccessResource(normalized, user);
-      if (!perm.allowed) {
-        setPermissionDenied(perm.reason || "Access restricted.");
-        setLoading(false);
+      if (!normalized) {
+        setPermissionDenied("This material is not available to you, or it has been removed.");
         return;
       }
 
-      if (!normalized.isValidUrl) {
+      if (!normalized.isValidUrl && !saved) {
         setErrorMsg(normalized.errorMessage || "Invalid resource URL format.");
-        setLoading(false);
         return;
       }
 
-      // Resolve canonical Firebase Storage download URL
-      const finalUrl = await resolveResourceUrl(normalized);
+      // A saved copy plays without internet (video, audio, image, text).
+      const finalUrl = saved && ["video", "audio", "image", "text"].includes(normalized.format)
+        ? saved.fileUri
+        : resolveResourceUrl(normalized);
       if (!finalUrl) {
-        setErrorMsg("Unable to resolve canonical Firebase Storage URL.");
-        setLoading(false);
+        setErrorMsg("This material has no file or link.");
         return;
       }
 
       setResource(normalized);
       setResolvedUrl(finalUrl);
+      if (uid) {
+        saveResourceProgress(uid, id, { viewedAt: new Date().toISOString() });
+        setDone(!!getResourceProgress(uid)[id]?.done);
+      }
 
-      // If text file, fetch content directly
       if (normalized.format === "text") {
         fetchTextFile(finalUrl);
       }
@@ -711,7 +711,65 @@ export default function ResourceViewerScreen() {
 
   useEffect(() => {
     loadResource();
-  }, [id, user]);
+  }, [id, user?.uid]);
+
+  // Study time, same record as the website (study_time_logs). Capped at 2 h per visit.
+  useEffect(() => {
+    if (!resource || !isStudent) return;
+    const started = Date.now();
+    return () => {
+      logStudyTime(user, resource, Math.min((Date.now() - started) / 1000, 2 * 60 * 60));
+    };
+  }, [resource?.id]);
+
+  const toggleDone = () => {
+    if (!user) return;
+    saveResourceProgress(user.uid, id, { done: !done });
+    setDone(!done);
+  };
+
+  const onVideoTime = (t: number, dur: number) => {
+    if (!user) return;
+    if (Math.abs(t - lastSavedPos.current) >= 5) {
+      lastSavedPos.current = t;
+      saveResourceProgress(user.uid, id, { position: t });
+    }
+    if (!done && t / dur >= 0.9) {
+      saveResourceProgress(user.uid, id, { done: true });
+      setDone(true);
+    }
+  };
+
+  const handleSaveOffline = async () => {
+    if (!user || !resource) return;
+    if (offline) {
+      removeOffline(user.uid, resource.id);
+      setOffline(null);
+      return;
+    }
+    setSaving(0);
+    try {
+      setOffline(await saveForOffline(user.uid, resource, setSaving));
+    } catch (e: any) {
+      showZeeAlert("Couldn't save", e?.message || "Check your internet connection and try again.", [{ text: "OK" }], "error");
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  // PDFs and Office files saved on the phone open in the phone's own viewer app.
+  const openSavedFile = async () => {
+    if (!offline || !resource) return;
+    try {
+      await IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
+        data: offline.contentUri,
+        flags: 1, // FLAG_GRANT_READ_URI_PERMISSION
+        type: resource.mimeType || (resource.format === "pdf" ? "application/pdf" : undefined),
+      });
+    } catch {
+      showZeeAlert("No app to open this file", "Install a PDF or document viewer, then try again.", [{ text: "OK" }], "warning");
+    }
+  };
 
   const renderContent = () => {
     if (!resource || !resolvedUrl) return null;
@@ -734,6 +792,20 @@ export default function ResourceViewerScreen() {
               <Text style={styles.textContent}>{textContent || "Empty text file."}</Text>
             </ScrollView>
           )}
+        </View>
+      );
+    }
+
+    // Saved documents: open in the phone's viewer (works without internet).
+    if (offline && Platform.OS === "android" && ["pdf", "word", "excel"].includes(resource.format)) {
+      return (
+        <View style={styles.errorCard}>
+          <FileText size={44} color={ZEEPREP_THEME.colors.primary} />
+          <Text style={styles.errorTitle}>Saved on this phone</Text>
+          <Text style={styles.errorSub}>Opens in your phone's document viewer, no internet needed.</Text>
+          <TouchableOpacity style={styles.retryBtn} onPress={openSavedFile} accessibilityRole="button">
+            <Text style={styles.retryBtnText}>Open file</Text>
+          </TouchableOpacity>
         </View>
       );
     }
@@ -933,6 +1005,8 @@ export default function ResourceViewerScreen() {
           videoUrl={resolvedUrl}
           title={resource.title}
           subject={resource.subject}
+          startAt={user ? getResourceProgress(user.uid)[resource.id]?.position || 0 : 0}
+          onTime={onVideoTime}
         />
       );
     }
@@ -1048,6 +1122,34 @@ export default function ResourceViewerScreen() {
               </View>
               <Text style={styles.headerSub}>{resource.subject}</Text>
             </View>
+            {isStudent || canSaveOffline(resource) ? (
+              <View style={styles.actionRow}>
+                {isStudent ? (
+                  <TouchableOpacity
+                    style={[styles.actionBtn, done && styles.actionBtnOn]}
+                    onPress={toggleDone}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: done }}
+                  >
+                    <Check size={14} color={done ? C.white : ZEEPREP_THEME.colors.textPrimary} />
+                    <Text style={[styles.actionBtnText, done && styles.actionBtnTextOn]}>{done ? "Done" : "Mark as done"}</Text>
+                  </TouchableOpacity>
+                ) : null}
+                {canSaveOffline(resource) ? (
+                  <TouchableOpacity
+                    style={[styles.actionBtn, !!offline && styles.actionBtnOn]}
+                    onPress={handleSaveOffline}
+                    disabled={saving !== null}
+                    accessibilityRole="button"
+                    accessibilityLabel={offline ? "Remove saved copy" : "Save for offline use"}
+                  >
+                    <Text style={[styles.actionBtnText, !!offline && styles.actionBtnTextOn]}>
+                      {saving !== null ? `Saving ${Math.round(saving * 100)}%` : offline ? "Saved offline ✓" : "Save offline"}
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            ) : null}
           </View>
         ) : null}
       </View>
@@ -1111,6 +1213,34 @@ const styles = StyleSheet.create({
   },
   headerInfo: {
     marginTop: 2,
+  },
+  actionRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 10,
+  },
+  actionBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 36,
+    paddingHorizontal: 12,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: ZEEPREP_THEME.colors.border,
+    backgroundColor: ZEEPREP_THEME.colors.surface,
+  },
+  actionBtnOn: {
+    backgroundColor: C.emerald600,
+    borderColor: C.emerald600,
+  },
+  actionBtnText: {
+    fontSize: 12.5,
+    fontWeight: "700",
+    color: ZEEPREP_THEME.colors.textPrimary,
+  },
+  actionBtnTextOn: {
+    color: C.white,
   },
   headerTitle: {
     fontSize: 18,

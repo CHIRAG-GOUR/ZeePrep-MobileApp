@@ -158,8 +158,17 @@ service cloud.firestore {
     match /academicSessions/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
     match /examAssignments/{id} { allow read: if signedIn(); allow write: if isStaff(); }
     match /learningPaths/{id} { allow read: if signedIn(); allow write: if isStaff(); }
-    match /study_resources/{id} { allow read: if signedIn(); allow write: if isStaff(); }
-    match /resources/{id} { allow read: if signedIn(); allow write: if isStaff(); }
+    // Study material: students list it through the getMyStudyResources function (class/section/board
+    // visibility is applied there); only the uploader or an admin may change or delete an item.
+    function ownsResource() { return isAdmin() || (isTeacher() && resource.data.get('uploadedBy', '') == myUid()); }
+    match /study_resources/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff() && request.resource.data.get('uploadedBy', '') == myUid();
+      allow update: if ownsResource() && request.resource.data.get('uploadedBy', '') == resource.data.get('uploadedBy', '');
+      allow delete: if ownsResource();
+    }
+    // Legacy collection, copied into study_resources (adminBackfill mode "studyResources").
+    match /resources/{id} { allow read: if isStaff(); allow write: if false; }
     match /settings/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
 
     // ─── Exam attempts (server-authored) ─────────────────────────────

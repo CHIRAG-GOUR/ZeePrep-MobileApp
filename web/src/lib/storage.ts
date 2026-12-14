@@ -49,20 +49,16 @@ export async function deleteFile(path: string): Promise<void> {
  * Bypasses browser CORS policy restrictions on direct HTTP fetches.
  */
 export async function downloadStorageBlob(pathOrUrl: string): Promise<Blob> {
-  try {
-    let storagePath = pathOrUrl;
-    if (pathOrUrl.includes("/o/")) {
-      const parts = pathOrUrl.split("/o/")[1]?.split("?")[0];
-      if (parts) {
-        storagePath = decodeURIComponent(parts);
-      }
-    }
-    const storageRef = ref(storage, storagePath);
-    return await getBlob(storageRef);
-  } catch (sdkErr) {
-    console.warn("[Storage] Firebase SDK getBlob notice, trying direct fetch:", sdkErr);
+  // Download links carry their own access token; students have no Storage SDK read access.
+  if (/^https?:\/\//i.test(pathOrUrl)) {
     const res = await fetch(pathOrUrl);
-    if (!res.ok) throw new Error(`HTTP fetch failed with status ${res.status}`);
-    return await res.blob();
+    if (res.ok) return await res.blob();
+    console.warn(`[Storage] direct fetch failed (${res.status}), trying SDK`);
   }
+  let storagePath = pathOrUrl;
+  if (pathOrUrl.includes("/o/")) {
+    const parts = pathOrUrl.split("/o/")[1]?.split("?")[0];
+    if (parts) storagePath = decodeURIComponent(parts);
+  }
+  return await getBlob(ref(storage, storagePath));
 }

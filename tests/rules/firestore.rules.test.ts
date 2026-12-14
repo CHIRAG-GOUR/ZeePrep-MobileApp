@@ -291,3 +291,31 @@ describe("push tokens", () => {
     await assertSucceeds(deleteDoc(doc(as(STUDENT), "pushTokens", STUDENT)));
   });
 });
+
+describe("study material", () => {
+  const item = (uploadedBy: string) => ({ title: "Notes", grade: "10", section: "All", uploadedBy, url: "https://x/f.pdf" });
+
+  it("is listed for staff only; students go through getMyStudyResources", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "study_resources", "r1"), item(TEACHER));
+      await setDoc(doc(ctx.firestore(), "resources", "old1"), { title: "Old", uploadedBy: TEACHER });
+    });
+    await assertFails(getDocs(collection(as(STUDENT), "study_resources")));
+    await assertFails(getDoc(doc(as(STUDENT), "study_resources", "r1")));
+    await assertFails(getDoc(doc(as(STUDENT), "resources", "old1")));
+    await assertSucceeds(getDocs(collection(as(OTHER_TEACHER), "study_resources")));
+    await assertFails(setDoc(doc(as(TEACHER), "resources", "old2"), { title: "x" }));
+  });
+
+  it("lets only the uploader or an admin edit or delete", async () => {
+    await assertFails(setDoc(doc(as(STUDENT), "study_resources", "s1"), item(STUDENT)));
+    await assertFails(setDoc(doc(as(TEACHER), "study_resources", "r2"), item(OTHER_TEACHER)));
+    await assertSucceeds(setDoc(doc(as(TEACHER), "study_resources", "r2"), item(TEACHER)));
+    await assertFails(updateDoc(doc(as(OTHER_TEACHER), "study_resources", "r2"), { title: "hijack" }));
+    await assertFails(deleteDoc(doc(as(OTHER_TEACHER), "study_resources", "r2")));
+    await assertFails(updateDoc(doc(as(TEACHER), "study_resources", "r2"), { uploadedBy: OTHER_TEACHER }));
+    await assertSucceeds(updateDoc(doc(as(TEACHER), "study_resources", "r2"), { title: "Renamed" }));
+    await assertSucceeds(updateDoc(doc(as(ADMIN), "study_resources", "r2"), { status: "archived" }));
+    await assertSucceeds(deleteDoc(doc(as(ADMIN), "study_resources", "r2")));
+  });
+});

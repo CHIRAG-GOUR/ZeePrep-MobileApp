@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useAuthStore } from "../stores/auth-store";
@@ -14,6 +14,8 @@ import { ZeePrepAlertModal } from "../components/ZeePrepAlertModal";
 
 import { configureScreenSecurity } from "../utils/security-helper";
 import { installCrashHandler, reportCrash, setCrashRoute } from "../services/crash-report";
+import * as Notifications from "expo-notifications";
+import { routeForNotification } from "../services/push";
 import type { ErrorBoundaryProps } from "expo-router";
 import { C } from "../constants/tokens";
 
@@ -87,6 +89,18 @@ export default function RootLayout() {
   }, [isLoading]);
 
   useEffect(() => setCrashRoute(segments.join("/")), [segments]);
+
+  // Tapping a push opens what it was about, once the user is signed in and the intro is done.
+  const lastTap = Notifications.useLastNotificationResponse();
+  const handledTap = useRef<string | null>(null);
+  useEffect(() => {
+    if (!lastTap || !isAuthenticated || isLoading || showLaunchAnim) return;
+    const tapId = lastTap.notification.request.identifier;
+    if (handledTap.current === tapId) return;
+    handledTap.current = tapId;
+    const route = routeForNotification(lastTap.notification.request.content.data as Record<string, unknown>);
+    if (route) router.push(route as any);
+  }, [lastTap, isAuthenticated, isLoading, showLaunchAnim]);
 
   // Route protection based on auth state
   useEffect(() => {
