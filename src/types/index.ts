@@ -7,6 +7,8 @@ export interface User {
   name: string;
   email: string;
   role: UserRole;
+  /** Teachers choose it on their profile; the dashboard says "Sir" or "Ma'am". */
+  gender?: "male" | "female";
   status: AccountStatus;
   approvalStatus?: "pending" | "approved" | "rejected";
   emailVerified?: boolean;

@@ -16,7 +16,8 @@ import * as DocumentPicker from "expo-document-picker";
 import { useAuthStore } from "../../stores/auth-store";
 import { showZeeAlert } from "../../stores/alert-store";
 import { signOut } from "firebase/auth";
-import { auth } from "../../lib/firebase";
+import { auth, db } from "../../lib/firebase";
+import { doc, updateDoc } from "firebase/firestore";
 import { updateUserProfilePhoto, removeUserProfilePhoto } from "../../services/firestore";
 import { ZEEPREP_THEME } from "../../constants/theme";
 import {
@@ -50,6 +51,18 @@ const FACULTY_AVATAR_PRESETS = [
 export default function TeacherProfileScreen() {
   const router = useRouter();
   const { user, setUser, logout } = useAuthStore();
+
+  const setGender = async (gender: "male" | "female") => {
+    if (!user || user.gender === gender) return;
+    const previous = user.gender;
+    setUser({ ...user, gender });
+    try {
+      await updateDoc(doc(db, "users", user.uid), { gender });
+    } catch {
+      setUser({ ...user, gender: previous });
+      showZeeAlert("Not saved", "Could not save your choice. Please check your connection and try again.");
+    }
+  };
 
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoPickerVisible, setPhotoPickerVisible] = useState(false);
@@ -220,6 +233,26 @@ export default function TeacherProfileScreen() {
           <View style={styles.metaRow}>
             <Text style={styles.metaLabel}>Institution:</Text>
             <Text style={styles.metaValue}>{user?.schoolName || "ZeePrep Institutional Academy"}</Text>
+          </View>
+          <View style={styles.divider} />
+          <View style={styles.metaRow}>
+            <Text style={styles.metaLabel}>Address me as:</Text>
+            <View style={{ flexDirection: "row", gap: 8 }} accessibilityRole="radiogroup">
+              {([["male", "Sir"], ["female", "Ma'am"]] as const).map(([g, label]) => {
+                const on = user?.gender === g;
+                return (
+                  <TouchableOpacity
+                    key={g}
+                    onPress={() => setGender(g)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: on }}
+                    style={{ paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, borderWidth: 1, borderColor: C.primary, backgroundColor: on ? C.primary : "transparent" }}
+                  >
+                    <Text style={{ fontSize: 13, fontWeight: "700", color: on ? C.white : C.primary }}>{label}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           </View>
         </View>
       </View>

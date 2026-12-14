@@ -43,6 +43,7 @@ import SuperAdminRoleSwitcher from "../../components/SuperAdminRoleSwitcher";
 import { AdminStatTile } from "../../components/AdminStatTile";
 import { C } from "../../constants/tokens";
 import { Reveal } from "../../components/Reveal";
+import { DashboardGreeting } from "../../components/DashboardGreeting";
 
 export default function SuperAdminDashboardScreen() {
   const router = useRouter();
@@ -126,6 +127,7 @@ export default function SuperAdminDashboardScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.primary} />}
       >
         <Reveal>
+        <DashboardGreeting meta={user?.schoolName || undefined} />
         {/* 1. Super Admin Command Center Hero Banner */}
         <View style={styles.heroBanner}>
           <Text style={styles.heroBannerBadgeText}>SUPER ADMIN PLATFORM COMMAND CENTER</Text>
@@ -287,6 +289,7 @@ export default function SuperAdminDashboardScreen() {
     >
       <Reveal>
       <SuperAdminRoleSwitcher />
+      <DashboardGreeting meta={user?.schoolName || undefined} />
 
       {/* Hero Banner Mobile */}
       <View style={styles.commandBannerBlueGradient}>

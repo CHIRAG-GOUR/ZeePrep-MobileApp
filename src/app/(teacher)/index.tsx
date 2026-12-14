@@ -12,6 +12,7 @@ import {
   Image,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { DashboardGreeting } from "../../components/DashboardGreeting";
 import { useAuthStore } from "../../stores/auth-store";
 import {
   getTeacherHomeDashboardData,
@@ -93,21 +94,8 @@ export default function TeacherHomeScreen() {
     fetchDashboard();
   };
 
-  const getGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour < 12) return "Good morning";
-    if (hour < 17) return "Good afternoon";
-    return "Welcome back";
-  };
 
-  const currentAvatar = user?.avatarUrl || user?.photoURL || (user as any)?.avatar;
-  const hasCustomPhoto = Boolean(
-    currentAvatar &&
-      typeof currentAvatar === "string" &&
-      currentAvatar.trim().length > 5 &&
-      currentAvatar !== "null" &&
-      currentAvatar !== "undefined"
-  );
+
 
   return (
     <ScrollView
@@ -135,36 +123,7 @@ export default function TeacherHomeScreen() {
       <SuperAdminRoleSwitcher />
 
       {/* 1. TEACHER IDENTITY AT THE TOP */}
-      <View style={styles.identityCard}>
-        <View style={styles.identityRow}>
-          <TouchableOpacity
-            style={styles.avatarHolder}
-            onPress={() => router.push("/(teacher)/profile")}
-            activeOpacity={0.8}
-          >
-            {hasCustomPhoto ? (
-              <Image source={{ uri: currentAvatar }} style={styles.avatarImage} />
-            ) : (
-              <View style={styles.avatarFallback}>
-                <Text style={styles.avatarInitial}>
-                  {(user?.name || "T").charAt(0).toUpperCase()}
-                </Text>
-              </View>
-            )}
-          </TouchableOpacity>
-
-          <View style={styles.identityTextCol}>
-            <Text style={styles.greetingSub}>
-              {getGreeting()},{" "}
-              <Text style={styles.greetingName}>{user?.name || "Faculty Member"}</Text>
-            </Text>
-            <Text style={styles.academicMeta}>
-              {user?.subject || "General"} Faculty •{" "}
-              {user?.schoolName || "ZeePrep Institutional Academy"}
-            </Text>
-          </View>
-        </View>
-      </View>
+      <DashboardGreeting meta={[user?.subject && `${user.subject} Faculty`, user?.schoolName].filter(Boolean).join(" • ")} />
 
       {loading ? (
         <View style={styles.loadingContainer}>
@@ -534,60 +493,6 @@ const styles = StyleSheet.create({
   },
 
   /* 1. Identity Card */
-  identityCard: {
-    backgroundColor: C.white,
-    borderRadius: 12,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: C.slate200,
-    marginBottom: 16,
-  },
-  identityRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-  },
-  avatarHolder: {
-    position: "relative",
-  },
-  avatarImage: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    borderWidth: 1.5,
-    borderColor: C.primary,
-  },
-  avatarFallback: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: C.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarInitial: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: C.white,
-  },
-  identityTextCol: {
-    flex: 1,
-  },
-  greetingSub: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: C.slate900,
-    letterSpacing: -0.2,
-  },
-  greetingName: {
-    color: C.primary,
-  },
-  academicMeta: {
-    fontSize: 12,
-    color: C.slate500,
-    marginTop: 3,
-    fontWeight: "500",
-  },
 
   /* 2. Overview Metrics */
   overviewSection: {
