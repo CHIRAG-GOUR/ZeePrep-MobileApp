@@ -9,7 +9,7 @@
  * Rotate the secret after use: firebase functions:secrets:set PROVISION_TOKEN
  */
 
-const { ensureSchool } = require("./schools");
+const { getSchool, schoolIdFromName } = require("./schools");
 const admin = require("firebase-admin");
 const { FieldValue } = require("firebase-admin/firestore");
 
@@ -28,6 +28,11 @@ function validate(a) {
 
 async function provisionAccount(a) {
   const db = admin.firestore();
+  // Only existing schools: a typo must not create a new, empty school.
+  const wanted = a.schoolId || (a.schoolName ? schoolIdFromName(a.schoolName) : "");
+  const school = wanted ? await getSchool(wanted) : null;
+  if (wanted && !school) throw new Error(`unknown school "${a.schoolId || a.schoolName}"`);
+  const schoolId = school ? school.id : "";
   const email = a.email.toLowerCase().trim();
   let user;
   let action;
@@ -55,8 +60,8 @@ async function provisionAccount(a) {
     board: a.board || "",
     stream: a.stream || "",
     subject: a.subject || "",
-    schoolName: a.schoolName || "",
-    schoolId: a.schoolId || (a.schoolName ? await ensureSchool(a.schoolName) : ""),
+    schoolName: school ? school.name : "",
+    schoolId,
     classIds: a.grade && a.role === "teacher" ? [String(a.grade)] : undefined,
     updatedAt: FieldValue.serverTimestamp(),
     provisionedAt: FieldValue.serverTimestamp(),

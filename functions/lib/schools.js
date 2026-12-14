@@ -5,7 +5,13 @@
 const admin = require("firebase-admin");
 
 const db = () => admin.firestore();
-const DEFAULT_SCHOOL = { id: "zeeprep", name: "ZeePrep" };
+// ZeePrep is the board-exam prep portal these schools share; it is not a school itself.
+const SCHOOLS = [
+  { id: "cambridge-court-world-school", name: "Cambridge Court World School" },
+  { id: "cambridge-court-international-school", name: "Cambridge Court International School" },
+  { id: "cambridge-court-high-school", name: "Cambridge Court High School" },
+];
+const DEFAULT_SCHOOL = SCHOOLS[0];
 
 const schoolOf = (x) => String((x && x.schoolId) || "").trim();
 /** Strict: a record with no school only matches a user with no school. */
@@ -24,27 +30,30 @@ async function getSchool(schoolId) {
   return snap.exists ? { id, name: snap.get("name") || id } : null;
 }
 
-async function ensureSchool(name) {
-  const id = schoolIdFromName(name);
-  const ref = db().collection("schools").doc(id);
-  const snap = await ref.get();
-  if (!snap.exists) {
-    await ref.set({ name: String(name || DEFAULT_SCHOOL.name).trim() || DEFAULT_SCHOOL.name, status: "active", createdAt: new Date().toISOString() });
+/** Creates the fixed school list if missing; returns the ids of every school that exists. */
+async function ensureSchools() {
+  const col = db().collection("schools");
+  for (const sc of SCHOOLS) {
+    const ref = col.doc(sc.id);
+    if (!(await ref.get()).exists) await ref.set({ name: sc.name, status: "active", createdAt: new Date().toISOString() });
   }
-  return id;
+  return new Set((await col.select().get()).docs.map((d) => d.id));
 }
 
 /**
  * One-off superadmin migration (adminBackfill mode "schools"). Idempotent: records that already
  * have a schoolId keep it. Order matters: users first, then content, then student records.
- *  - users: schoolId from their schoolName (no name -> the default "ZeePrep" school).
+ *  - users: schoolId from their schoolName when that school exists, otherwise the default school
+ *    (schools are never created from free-text names).
  *  - exams / study_resources: the creator's school when the creator is a teacher or admin;
  *    otherwise (superadmin or unknown creator) the school most students of that grade belong to,
  *    so students keep seeing what they see today; otherwise the creator's school or the default.
  *  - examAttempts / reports / leaderboard: the student's school.
  */
 async function migrateSchools() {
-  const names = { [DEFAULT_SCHOOL.name]: await ensureSchool(DEFAULT_SCHOOL.name) };
+  const known = await ensureSchools();
+  const idForName = (name) => (known.has(schoolIdFromName(name)) ? schoolIdFromName(name) : DEFAULT_SCHOOL.id);
+  const names = {};
   const userSchool = {};
   const userRole = {};
   const users = await db().collection("users").get();
@@ -55,7 +64,7 @@ async function migrateSchools() {
     let id = schoolOf(u);
     if (!id) {
       if (u.role === "superadmin" && !u.schoolName) { userSchool[d.id] = ""; continue; }
-      id = await ensureSchool(u.schoolName || DEFAULT_SCHOOL.name);
+      id = idForName(u.schoolName);
       await d.ref.update({ schoolId: id });
       usersSet++;
     }
@@ -121,4 +130,28 @@ async function migrateSchools() {
   return { schools: names, ...counts };
 }
 
-module.exports = { DEFAULT_SCHOOL, schoolOf, sameSchool, schoolIdFromName, getSchool, ensureSchool, migrateSchools };
+/**
+ * adminBackfill mode "mergeSchool" { from, to }: moves every record of one school into another
+ * (users, content, student records, invitations), then deletes the emptied school.
+ */
+async function mergeSchool(data) {
+  const from = String((data && data.from) || "").trim();
+  const target = await getSchool(data && data.to);
+  if (!from || from.includes("/") || !target || target.id === from) {
+    const { HttpsError } = require("firebase-functions/v1").https;
+    throw new HttpsError("invalid-argument", "from must be a school id and to an existing, different school.");
+  }
+  const counts = {};
+  for (const coll of ["users", "exams", "study_resources", "examAttempts", "reports", "leaderboard", "invitations"]) {
+    const snap = await db().collection(coll).where("schoolId", "==", from).get();
+    const writer = db().bulkWriter();
+    const withName = !["exams", "study_resources"].includes(coll);
+    snap.docs.forEach((d) => writer.update(d.ref, withName ? { schoolId: target.id, schoolName: target.name } : { schoolId: target.id }));
+    await writer.close();
+    counts[coll] = snap.size;
+  }
+  await db().collection("schools").doc(from).delete();
+  return { from, to: target.id, ...counts };
+}
+
+module.exports = { SCHOOLS, DEFAULT_SCHOOL, schoolOf, sameSchool, schoolIdFromName, getSchool, ensureSchools, migrateSchools, mergeSchool };

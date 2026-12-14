@@ -8,7 +8,8 @@
  *                        call again with the returned `nextCursor` until it is null.
  *   mode "leaderboard" — rebuilds leaderboard/{studentId} from all submitted reports.
  *   mode "studyResources" — copies the legacy `resources` collection into study_resources.
- *   mode "schools" — creates schools/{id} and stamps schoolId on users, content and student records.
+ *   mode "schools" — creates the fixed schools and stamps schoolId on users, content and student records.
+ *   mode "mergeSchool" { from, to } — moves one school's records into another and deletes it.
  *
  * Both only add or correct scoping/aggregate fields; scores are never changed.
  */
@@ -154,12 +155,13 @@ async function runBackfill(data, caller) {
   if (mode === "leaderboard") return rebuildLeaderboard();
   if (mode === "studyResources") return require("./resources").migrateLegacyResources();
   if (mode === "schools") return require("./schools").migrateSchools();
+  if (mode === "mergeSchool") return require("./schools").mergeSchool(data);
   if (mode === "scopes") {
     const collection = data.collection === "examAttempts" ? "examAttempts" : "reports";
     const pageSize = Math.min(Math.max(Number(data.pageSize) || 400, 1), 1000);
     return backfillScopes(collection, data.cursor ? String(data.cursor) : null, pageSize);
   }
-  throw new HttpsError("invalid-argument", 'mode must be "scopes", "leaderboard", "studyResources" or "schools"');
+  throw new HttpsError("invalid-argument", 'mode must be "scopes", "leaderboard", "studyResources", "schools" or "mergeSchool"');
 }
 
 module.exports = { runBackfill, rebuildLeaderboard, backfillScopes };

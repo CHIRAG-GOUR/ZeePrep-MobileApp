@@ -299,32 +299,43 @@ describe("adminBackfill", () => {
     expect(lb.accuracy).toBe(67);
   });
 
-  it("moves existing data into schools without hiding anything students see today", async () => {
-    await db.collection("users").doc("tA").set({ role: "teacher", grade: "10", schoolName: "Alpha School" });
-    await db.collection("users").doc("s1").set({ role: "student", grade: "10", schoolName: "Alpha School" });
-    await db.collection("users").doc("s2").set({ role: "student", grade: "11", schoolName: "Beta School" });
+  it("moves existing data into the three schools without hiding anything students see today", async () => {
+    const HIGH = "cambridge-court-high-school";
+    const INTL = "cambridge-court-international-school";
+    const WORLD = "cambridge-court-world-school";
+    await db.collection("users").doc("tA").set({ role: "teacher", grade: "10", schoolName: "Cambridge Court High School" });
+    await db.collection("users").doc("s1").set({ role: "student", grade: "10", schoolName: "Cambridge Court High School" });
+    await db.collection("users").doc("s2").set({ role: "student", grade: "11", schoolName: "Cambridge Court International School" });
     await db.collection("users").doc("adm").set({ role: "admin" });
+    await db.collection("users").doc("odd").set({ role: "student", grade: "9", schoolName: "Some Typo School" });
     await db.collection("users").doc("sa").set({ role: "superadmin" });
-    await db.collection("users").doc("kept").set({ role: "student", grade: "11", schoolId: "beta-school", schoolName: "Beta School" });
+    await db.collection("users").doc("kept").set({ role: "student", grade: "11", schoolId: INTL });
     await db.collection("exams").doc("byTeacher").set({ createdBy: "tA", grade: "11" });
     await db.collection("exams").doc("bySuper").set({ createdBy: "sa", grade: "11" });
     await db.collection("study_resources").doc("r1").set({ uploadedBy: "sa", grade: "6" });
     await db.collection("reports").doc("s1_byTeacher").set({ studentId: "s1", examId: "byTeacher" });
     await db.collection("leaderboard").doc("s2").set({ studentId: "s2" });
 
-    const res = await backfill.runBackfill({ mode: "schools" }, superadmin);
-    expect(res.schools).toMatchObject({ "Alpha School": "alpha-school", "Beta School": "beta-school", ZeePrep: "zeeprep" });
+    await backfill.runBackfill({ mode: "schools" }, superadmin);
     const school = async (c: string, id: string) => (await db.collection(c).doc(id).get()).get("schoolId");
-    expect(await school("users", "s1")).toBe("alpha-school");
-    expect(await school("users", "adm")).toBe("zeeprep");
+    expect(await school("users", "s1")).toBe(HIGH);
+    expect(await school("users", "adm")).toBe(WORLD); // no school name: default school
+    expect(await school("users", "odd")).toBe(WORLD); // unknown names never create schools
     expect(await school("users", "sa")).toBeUndefined(); // superadmins see every school
-    expect(await school("exams", "byTeacher")).toBe("alpha-school"); // teacher's school
-    expect(await school("exams", "bySuper")).toBe("beta-school"); // where grade 11 students are
-    expect(await school("study_resources", "r1")).toBe("zeeprep");
-    expect(await school("reports", "s1_byTeacher")).toBe("alpha-school");
-    expect(await school("leaderboard", "s2")).toBe("beta-school");
-    expect((await db.collection("schools").doc("alpha-school").get()).get("name")).toBe("Alpha School");
+    expect(await school("exams", "byTeacher")).toBe(HIGH); // teacher's school
+    expect(await school("exams", "bySuper")).toBe(INTL); // where grade 11 students are
+    expect(await school("study_resources", "r1")).toBe(WORLD);
+    expect(await school("reports", "s1_byTeacher")).toBe(HIGH);
+    expect(await school("leaderboard", "s2")).toBe(INTL);
+    expect((await db.collection("schools").get()).docs.map((d) => d.id).sort()).toEqual([HIGH, INTL, WORLD]);
     expect((await backfill.runBackfill({ mode: "schools" }, superadmin)).usersSet).toBe(0); // idempotent
+
+    const merged = await backfill.runBackfill({ mode: "mergeSchool", from: HIGH, to: WORLD }, superadmin);
+    expect(merged).toMatchObject({ users: 2, exams: 1, reports: 1 });
+    expect(await school("users", "s1")).toBe(WORLD);
+    expect((await db.collection("users").doc("s1").get()).get("schoolName")).toBe("Cambridge Court World School");
+    expect((await db.collection("schools").doc(HIGH).get()).exists).toBe(false);
+    await expect(backfill.runBackfill({ mode: "mergeSchool", from: INTL, to: "nowhere" }, superadmin)).rejects.toMatchObject({ code: "invalid-argument" });
   });
 
   it("is superadmin-only", async () => {
