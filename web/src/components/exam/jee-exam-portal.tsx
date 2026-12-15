@@ -541,6 +541,9 @@ export function JEEExamPortalPage() {
           ? prev[nextQ.id]
           : "not_answered",
       }));
+    } else {
+      // Last question: the natural next step is to review and submit.
+      setShowSubmitModal(true);
     }
   };
 
@@ -767,7 +770,7 @@ export function JEEExamPortalPage() {
                 onClick={handleSaveAndNext}
                 className="h-10 px-5 sm:px-6 bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs rounded-xl shadow-md gap-1"
               >
-                Save & Next <ChevronRight className="h-4 w-4" />
+                {currentIndex === questions.length - 1 ? "Save & Finish" : "Save & Next"} <ChevronRight className="h-4 w-4" />
               </Button>
             </div>
           </div>

@@ -18,6 +18,7 @@ import {
   TextInput,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useKeepAwake } from "expo-keep-awake";
 import { useAuthStore } from "../../stores/auth-store";
 import { useExamStore } from "../../stores/exam-store";
 import { showZeeAlert } from "../../stores/alert-store";
@@ -59,7 +60,6 @@ import {
   Check,
   Maximize,
   Minimize,
-  ChevronDown,
   Grid,
   X,
 } from "lucide-react-native";
@@ -80,6 +80,8 @@ export default function ExamEngineScreen() {
   const user = useAuthStore((state) => state.user);
   const { width } = useWindowDimensions();
   const isDesktopWeb = Platform.OS === "web" && width >= 860;
+  // A sleeping screen counts as leaving the app, which would trip the anti-cheat strike.
+  useKeepAwake();
 
   const {
     currentExam,
@@ -271,6 +273,14 @@ export default function ExamEngineScreen() {
     scheduleSave();
   };
 
+  // Answers are saved the moment they are picked, so moving with Next, Back or the palette never loses them.
+  const pickAnswer = (value: string) => {
+    if (!currentQ) return;
+    setSelectedTempAnswer(value);
+    if (value === "") clearAnswer(currentQ.id);
+    else selectAnswer(currentQ.id, value);
+  };
+
   const handleSaveAndNext = () => {
     if (!currentQ) return;
     const qId = currentQ.id;
@@ -282,6 +292,9 @@ export default function ExamEngineScreen() {
     persistCurrentDraft();
     if (currentQuestionIndex < questions.length - 1) {
       goToQuestion(currentQuestionIndex + 1);
+    } else {
+      // Last question: the natural next step is to review and submit.
+      setShowSubmitConfirmModal(true);
     }
   };
 
@@ -583,25 +596,31 @@ export default function ExamEngineScreen() {
   return (
     <View style={styles.ntaContainer}>
       {/* 1. TOP HEADER (NTA JEE / NEET CBT STYLE) */}
-      <View style={styles.ntaHeader}>
+      <View style={[styles.ntaHeader, !isDesktopWeb && styles.ntaHeaderMobile]}>
         <View style={styles.headerLeft}>
-          <TouchableOpacity style={styles.exitBtn} onPress={handleLeaveExam} activeOpacity={0.8}>
+          <TouchableOpacity style={styles.exitBtn} onPress={handleLeaveExam} activeOpacity={0.8} accessibilityRole="button">
             <ChevronLeft size={16} color={C.white} />
             <Text style={styles.exitBtnText}>Exit Exam</Text>
           </TouchableOpacity>
-          <Text style={styles.examTitleText} numberOfLines={1}>
-            {currentExam.title}
-          </Text>
+          {isDesktopWeb && (
+            <Text style={styles.examTitleText} numberOfLines={1}>
+              {currentExam.title}
+            </Text>
+          )}
           <Text
-            style={[styles.saveStatusText, saveStatus === "offline" && styles.saveStatusOffline]}
+            style={[
+              styles.saveStatusText,
+              saveStatus === "saved" && styles.saveStatusSaved,
+              saveStatus === "offline" && styles.saveStatusOffline,
+            ]}
             accessibilityLiveRegion="polite"
           >
-            {saveStatus === "saving" ? "Saving…" : saveStatus === "saved" ? "All answers saved" : saveStatus === "offline" ? "Offline · saved on device" : ""}
+            {saveStatus === "saving" ? "Saving…" : saveStatus === "saved" ? "✓ All answers saved" : saveStatus === "offline" ? "Offline · saved on device" : "Auto-save on"}
           </Text>
         </View>
 
-        <View style={styles.headerRight}>
-          {isDesktopWeb && (
+        {isDesktopWeb && (
+          <View style={styles.headerRight}>
             <View style={[styles.timerPill, remainingSeconds < 300 && styles.timerPillWarning]}>
               <Clock size={15} color={remainingSeconds < 300 ? C.red500 : C.green500} />
               <Text style={styles.timerLabel}>Time Left:</Text>
@@ -609,22 +628,6 @@ export default function ExamEngineScreen() {
                 {formatTimer(remainingSeconds)}
               </Text>
             </View>
-          )}
-
-          {!isDesktopWeb && (
-            <TouchableOpacity
-              style={styles.mobilePaletteBtn}
-              onPress={() => setMobilePaletteVisible(true)}
-              activeOpacity={0.8}
-            >
-              <Grid size={15} color={C.primary} />
-              <Text style={styles.mobilePaletteBtnText}>
-                Palette ({currentQuestionIndex + 1}/{questions.length})
-              </Text>
-            </TouchableOpacity>
-          )}
-
-          {isDesktopWeb && (
             <TouchableOpacity
               style={styles.fullscreenBtn}
               onPress={toggleFullscreen}
@@ -634,8 +637,14 @@ export default function ExamEngineScreen() {
             >
               {isFullscreen ? <Minimize size={15} color={C.slate600} /> : <Maximize size={15} color={C.slate600} />}
             </TouchableOpacity>
-          )}
-        </View>
+          </View>
+        )}
+
+        {!isDesktopWeb && (
+          <Text style={styles.examTitleMobile} numberOfLines={2} accessibilityRole="header">
+            {currentExam.title}
+          </Text>
+        )}
       </View>
 
       {/* 2. MAIN 2-PANE EXAM BODY */}
@@ -647,10 +656,7 @@ export default function ExamEngineScreen() {
               {/* Question Subheader: Number, Expand Arrow, Marks */}
               <View style={styles.qSubHeader}>
                 <View style={styles.qNumberRow}>
-                  <Text style={styles.qNumberLabel}>Question {currentQuestionIndex + 1}:</Text>
-                  <View style={styles.downArrowCircle}>
-                    <ChevronDown size={14} color={C.white} />
-                  </View>
+                  <Text style={styles.qNumberLabel}>Question {currentQuestionIndex + 1} of {questions.length}</Text>
                 </View>
 
                 <View style={styles.marksBadgeRow}>
@@ -686,7 +692,7 @@ export default function ExamEngineScreen() {
                       <AnimatedPressable
                         key={optIdx}
                         style={[styles.optionRow, isSelected && styles.optionRowSelected]}
-                        onPress={() => setSelectedTempAnswer(optObj.text)}
+                        onPress={() => pickAnswer(optObj.text)}
                         scaleTo={0.98}
                         accessibilityRole="radio"
                         accessibilityState={{ checked: isSelected }}
@@ -707,7 +713,7 @@ export default function ExamEngineScreen() {
                     <TextInput
                       style={styles.numericalInput}
                       value={selectedTempAnswer === undefined ? "" : String(selectedTempAnswer)}
-                      onChangeText={(t) => setSelectedTempAnswer(t.replace(/[^0-9.\-eE]/g, ""))}
+                      onChangeText={(t) => pickAnswer(t.replace(/[^0-9.\-eE]/g, ""))}
                       keyboardType="decimal-pad"
                       placeholder="Your answer"
                       placeholderTextColor={C.inkMuted}
@@ -737,7 +743,7 @@ export default function ExamEngineScreen() {
                 </Text>
               </View>
               <Text style={styles.qProgressBadge}>
-                Question {currentQuestionIndex + 1} of {questions.length}
+                {answeredCount + answeredMarkedCount} of {questions.length} answered
               </Text>
             </View>
 
@@ -749,7 +755,7 @@ export default function ExamEngineScreen() {
                   onPress={handleSaveAndNext}
                   scaleTo={0.96}
                 >
-                  <Text style={styles.cbtBtnTextWhite}>SAVE & NEXT</Text>
+                  <Text style={styles.cbtBtnTextWhite}>{currentQuestionIndex === questions.length - 1 ? "SAVE & FINISH" : "SAVE & NEXT"}</Text>
                 </AnimatedPressable>
 
                 <AnimatedPressable
@@ -782,14 +788,16 @@ export default function ExamEngineScreen() {
                 <View style={styles.gridRow2x2}>
                   <AnimatedPressable
                     style={[styles.cbtBtn, styles.cbtBtnSaveNext, styles.gridBtn2x2]}
+                    containerStyle={styles.gridCell2x2}
                     onPress={handleSaveAndNext}
                     scaleTo={0.96}
                   >
-                    <Text style={styles.cbtBtnTextWhite}>SAVE & NEXT</Text>
+                    <Text style={styles.cbtBtnTextWhite}>{currentQuestionIndex === questions.length - 1 ? "SAVE & FINISH" : "SAVE & NEXT"}</Text>
                   </AnimatedPressable>
 
                   <AnimatedPressable
                     style={[styles.cbtBtn, styles.cbtBtnClear, styles.gridBtn2x2]}
+                    containerStyle={styles.gridCell2x2}
                     onPress={handleClearResponse}
                     scaleTo={0.96}
                   >
@@ -801,6 +809,7 @@ export default function ExamEngineScreen() {
                 <View style={styles.gridRow2x2}>
                   <AnimatedPressable
                     style={[styles.cbtBtn, styles.cbtBtnSaveMarkReview, styles.gridBtn2x2]}
+                    containerStyle={styles.gridCell2x2}
                     onPress={handleSaveAndMarkForReview}
                     scaleTo={0.96}
                   >
@@ -809,6 +818,7 @@ export default function ExamEngineScreen() {
 
                   <AnimatedPressable
                     style={[styles.cbtBtn, styles.cbtBtnMarkReviewNext, styles.gridBtn2x2]}
+                    containerStyle={styles.gridCell2x2}
                     onPress={handleMarkForReviewAndNext}
                     scaleTo={0.96}
                   >
@@ -818,31 +828,48 @@ export default function ExamEngineScreen() {
               </View>
             )}
 
-            {/* Bottom Nav Row: Back, Next & Submit (SUBMIT in Green on Right-Most Side) */}
+            {/* Bottom Nav Row: Back, Palette (phones), Next, Submit — equal widths */}
             <View style={styles.ntaButtonRowBottom}>
-              <View style={{ flexDirection: "row", gap: 10 }}>
-                <AnimatedPressable
-                  style={[styles.cbtNavBtn, currentQuestionIndex === 0 && { opacity: 0.5 }]}
-                  onPress={handlePrev}
-                  disabled={currentQuestionIndex === 0}
-                  scaleTo={0.95}
-                >
-                  <Text style={styles.cbtNavBtnText}>&lt;&lt; BACK</Text>
-                </AnimatedPressable>
-
-                <AnimatedPressable
-                  style={[styles.cbtNavBtn, currentQuestionIndex === questions.length - 1 && { opacity: 0.5 }]}
-                  onPress={handleNext}
-                  disabled={currentQuestionIndex === questions.length - 1}
-                  scaleTo={0.95}
-                >
-                  <Text style={styles.cbtNavBtnText}>NEXT &gt;&gt;</Text>
-                </AnimatedPressable>
-              </View>
-
-              {/* Requirement: Submit Button in Green Color on Right-Most Side */}
               <AnimatedPressable
-                style={[styles.cbtBtn, styles.cbtSubmitBtn]}
+                style={[styles.cbtNavBtn, currentQuestionIndex === 0 && { opacity: 0.5 }]}
+                containerStyle={styles.navCell}
+                onPress={handlePrev}
+                disabled={currentQuestionIndex === 0}
+                scaleTo={0.95}
+                accessibilityLabel="Previous question"
+              >
+                <ChevronLeft size={14} color={C.slate600} />
+                <Text style={styles.cbtNavBtnText}>BACK</Text>
+              </AnimatedPressable>
+
+              {!isDesktopWeb && (
+                <AnimatedPressable
+                  style={[styles.cbtNavBtn, styles.cbtPaletteBtn]}
+                  containerStyle={styles.navCell}
+                  onPress={() => setMobilePaletteVisible(true)}
+                  scaleTo={0.95}
+                  accessibilityLabel="Open question palette"
+                >
+                  <Grid size={14} color={C.primary} />
+                  <Text style={[styles.cbtNavBtnText, { color: C.primary }]}>PALETTE</Text>
+                </AnimatedPressable>
+              )}
+
+              <AnimatedPressable
+                style={[styles.cbtNavBtn, currentQuestionIndex === questions.length - 1 && { opacity: 0.5 }]}
+                containerStyle={styles.navCell}
+                onPress={handleNext}
+                disabled={currentQuestionIndex === questions.length - 1}
+                scaleTo={0.95}
+                accessibilityLabel="Next question"
+              >
+                <Text style={styles.cbtNavBtnText}>NEXT</Text>
+                <ChevronRight size={14} color={C.slate600} />
+              </AnimatedPressable>
+
+              <AnimatedPressable
+                style={[styles.cbtNavBtn, styles.cbtSubmitBtn]}
+                containerStyle={styles.navCell}
                 onPress={() => setShowSubmitConfirmModal(true)}
                 scaleTo={0.95}
               >
@@ -1136,10 +1163,15 @@ const styles = StyleSheet.create({
     backgroundColor: C.white,
   },
   saveStatusText: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: C.indigo300,
-    marginLeft: 8,
+    fontSize: 12,
+    fontWeight: "700",
+    color: C.slate300,
+    marginLeft: "auto",
+    flexShrink: 1,
+    textAlign: "right",
+  },
+  saveStatusSaved: {
+    color: C.green400,
   },
   saveStatusOffline: {
     color: C.amber400,
@@ -1183,6 +1215,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     flex: 1,
+  },
+  ntaHeaderMobile: {
+    flexDirection: "column",
+    alignItems: "stretch",
+    gap: 8,
+  },
+  examTitleMobile: {
+    fontSize: 15,
+    fontWeight: "800",
+    color: C.white,
+    lineHeight: 20,
   },
   exitBtn: {
     flexDirection: "row",
@@ -1342,14 +1385,6 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     color: C.slate900,
   },
-  downArrowCircle: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: C.sky600,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   marksBadgeRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -1462,9 +1497,11 @@ const styles = StyleSheet.create({
     gap: 8,
     width: "100%",
   },
-  gridBtn2x2: {
+  gridCell2x2: {
     flex: 1,
-    minHeight: 40,
+  },
+  gridBtn2x2: {
+    minHeight: 44,
   },
   cbtBtn: {
     paddingHorizontal: 14,
@@ -1510,18 +1547,29 @@ const styles = StyleSheet.create({
   ntaButtonRowBottom: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: 8,
     paddingTop: 10,
     borderTopWidth: 1,
     borderTopColor: C.slate200,
   },
+  navCell: {
+    flex: 1,
+  },
   cbtNavBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    minHeight: 44,
     backgroundColor: C.white,
     borderWidth: 1,
     borderColor: C.slate300,
-    paddingHorizontal: 16,
-    paddingVertical: 9,
+    paddingHorizontal: 6,
     borderRadius: 6,
+  },
+  cbtPaletteBtn: {
+    borderColor: C.primary,
+    borderWidth: 1.5,
   },
   cbtNavBtnText: {
     fontSize: 11.5,
@@ -1532,8 +1580,6 @@ const styles = StyleSheet.create({
     backgroundColor: C.green600,
     borderWidth: 1.5,
     borderColor: "#15803D",
-    paddingHorizontal: 22,
-    paddingVertical: 9,
     borderRadius: 6,
     shadowColor: C.green600,
     shadowOffset: { width: 0, height: 2 },

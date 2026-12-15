@@ -21,9 +21,22 @@ import { TrendingUp, PieChartIcon, Printer, Eye, FileText, Sparkles, Search, Use
 import type { ExamAttempt, Question } from "@/types";
 import Link from "next/link";
 import { C } from "@/lib/design-tokens";
+import { fetchScopedAttempts } from "@/lib/scoped-data";
 
 
 const RECENT_ATTEMPTS = 500;
+
+// Server-written attempts use these names; older documents use the ExamAttempt ones.
+type AttemptExtras = { studentName?: string; examTitle?: string; obtainedMarks?: number; correctAnswers?: number; incorrectAnswers?: number; percentage?: number };
+const f = (att: ExamAttempt) => att as ExamAttempt & AttemptExtras;
+const show = (v: unknown) => (v === undefined || v === null || v === "" ? "—" : String(v));
+
+// startedAt is an ISO string on server-created attempts and a Timestamp on older ones.
+function attemptMs(att: ExamAttempt): number {
+  const started = att.startedAt as unknown as { seconds?: number } | string;
+  const ms = typeof started === "string" ? Date.parse(started) : (started?.seconds ?? 0) * 1000;
+  return Number.isFinite(ms) ? ms : 0;
+}
 
 export function ReportsDashboard() {
   const [searchStudentQuery, setSearchStudentQuery] = useState<string>("");
@@ -47,9 +60,15 @@ export function ReportsDashboard() {
   const qc = useQueryClient();
 
   const { data: realAttempts = [], isLoading } = useQuery<ExamAttempt[]>({
-    queryKey: ["all-exam-attempts"],
+    queryKey: ["all-exam-attempts", user?.uid, user?.role],
+    enabled: !!user,
     queryFn: async () => {
       try {
+        // Teachers may only list attempts for their own exams and grades (Firestore rules).
+        if (user?.role === "teacher") {
+          const rows = await fetchScopedAttempts<ExamAttempt>(user);
+          return rows.sort((a, b) => attemptMs(b) - attemptMs(a)).slice(0, RECENT_ATTEMPTS);
+        }
         // The latest attempts only: a school's full history is far too large to download.
         return await queryDocuments<ExamAttempt>(COLLECTIONS.EXAM_ATTEMPTS, [...inMySchool(), orderBy("startedAt", "desc"), limit(RECENT_ATTEMPTS)]);
       } catch {
@@ -84,9 +103,7 @@ export function ReportsDashboard() {
     }
     const days: Record<string, { count: number; totalAcc: number }> = {};
     realAttempts.forEach(att => {
-      // startedAt is an ISO string on server-created attempts and a Timestamp on older ones.
-      const started = att.startedAt as unknown as { seconds?: number } | string;
-      const ms = typeof started === "string" ? Date.parse(started) : (started?.seconds ?? 0) * 1000;
+      const ms = attemptMs(att);
       if (!Number.isFinite(ms) || ms <= 0) return;
       const day = new Date(ms).toLocaleDateString("en-US", { weekday: "short" });
       if (!days[day]) days[day] = { count: 0, totalAcc: 0 };
@@ -119,10 +136,12 @@ export function ReportsDashboard() {
   }, [subjectCounts]);
 
   const filteredAttempts = realAttempts.filter((att: ExamAttempt) => {
+    // An exam still being written has no score or report yet.
+    if (att.status === "in_progress") return false;
     if (searchStudentQuery) {
       const q = searchStudentQuery.toLowerCase();
-      const matchName = (att.studentId || "").toLowerCase().includes(q);
-      const matchExam = (att.examId || "").toLowerCase().includes(q);
+      const matchName = [att.studentId, f(att).studentName].some((v) => String(v || "").toLowerCase().includes(q));
+      const matchExam = [att.examId, f(att).examTitle].some((v) => String(v || "").toLowerCase().includes(q));
       if (!matchName && !matchExam) return false;
     }
     return true;
@@ -334,8 +353,8 @@ export function ReportsDashboard() {
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-slate-100 font-bold text-slate-700 border-b border-slate-200">
-                    <th className="p-3">Candidate ID</th>
-                    <th className="p-3">Exam ID</th>
+                    <th className="p-3">Student</th>
+                    <th className="p-3">Exam</th>
                     <th className="p-3">Score</th>
                     <th className="p-3">Correct</th>
                     <th className="p-3">Incorrect</th>
@@ -350,13 +369,13 @@ export function ReportsDashboard() {
                         <div className="h-7 w-7 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
                           <User className="h-4 w-4" />
                         </div>
-                        <span>{attempt.studentId}</span>
+                        <span>{f(attempt).studentName || attempt.studentId}</span>
                       </td>
-                      <td className="p-3 font-mono text-slate-600">{attempt.examId}</td>
-                      <td className="p-3 font-black text-indigo-600 text-sm font-display">{attempt.score} / {attempt.totalMarks}</td>
-                      <td className="p-3 font-bold text-emerald-600">{attempt.correctCount} Qs</td>
-                      <td className="p-3 font-bold text-rose-600">{attempt.incorrectCount} Qs</td>
-                      <td className="p-3 font-extrabold text-indigo-700">{attempt.accuracy}%</td>
+                      <td className="p-3 text-slate-600">{f(attempt).examTitle || attempt.examId}</td>
+                      <td className="p-3 font-black text-indigo-600 text-sm font-display whitespace-nowrap">{show(attempt.score ?? f(attempt).obtainedMarks)} / {show(attempt.totalMarks)}</td>
+                      <td className="p-3 font-bold text-emerald-600">{show(attempt.correctCount ?? f(attempt).correctAnswers)}</td>
+                      <td className="p-3 font-bold text-rose-600">{show(attempt.incorrectCount ?? f(attempt).incorrectAnswers)}</td>
+                      <td className="p-3 font-extrabold text-indigo-700">{show(attempt.accuracy ?? f(attempt).percentage)}%</td>
                       <td className="p-3 flex items-center gap-2">
                         <Button onClick={() => handleOpenAuditModal(attempt, "teacher")} size="sm" variant="outline" className="h-8 rounded-xl text-xs gap-1 font-bold">
                           <Sparkles className="h-3.5 w-3.5 text-amber-500" /> Teacher View
@@ -411,7 +430,7 @@ export function ReportsDashboard() {
               {/* Render ExamReportView according to active view mode */}
               <ExamReportView
                 assessmentId={selectedAttempt.id}
-                studentName={selectedAttempt.studentId.includes("pa1") ? "PA1 Student" : selectedAttempt.studentId}
+                studentName={f(selectedAttempt).studentName || selectedAttempt.studentId}
                 studentRole={modalViewMode === "teacher" ? "teacher" : "student"}
                 examTitle="Grade 6 Science Terminal Examination"
                 totalQuestions={selectedAttempt.answers?.length || 25}

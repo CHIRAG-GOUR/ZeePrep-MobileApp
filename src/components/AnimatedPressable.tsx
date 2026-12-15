@@ -13,6 +13,8 @@ import { motion } from "../constants/tokens";
 interface AnimatedPressableProps extends PressableProps {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
+  /** Layout style for the outer touch target (e.g. flex: 1 inside a row); `style` styles the visible box. */
+  containerStyle?: StyleProp<ViewStyle>;
   scaleTo?: number;
   haptic?: boolean;
   disabled?: boolean;
@@ -25,6 +27,7 @@ interface AnimatedPressableProps extends PressableProps {
 export const AnimatedPressable: React.FC<AnimatedPressableProps> = ({
   children,
   style,
+  containerStyle,
   scaleTo = motion.distance.press,
   disabled = false,
   onPress,
@@ -76,6 +79,7 @@ export const AnimatedPressable: React.FC<AnimatedPressableProps> = ({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
+      style={containerStyle}
       {...rest}
     >
       <Animated.View

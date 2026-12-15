@@ -38,7 +38,9 @@ export function RoleGuard({ children }: RoleGuardProps) {
   // ─── STRICT REAL ROLE-BASED AUTHORIZATION ────────────────────────────
   // 1. Admin & Super Admin routes (/admin/*)
   if (pathname.startsWith("/admin")) {
-    if (!isSuperAdmin && actualRole !== "admin") {
+    // Teachers use the shared Reports page (linked from their sidebar).
+    const teacherAllowed = actualRole === "teacher" && pathname.startsWith("/admin/reports");
+    if (!isSuperAdmin && actualRole !== "admin" && !teacherAllowed) {
       // Teachers and Students are strictly blocked from /admin routes
       return <UnauthorizedState role={actualRole} path={pathname} message="Administrative control panels are restricted to authorized Administrators." />;
     }
