@@ -380,8 +380,7 @@ function calculateExamReport(exam, questionsSnapshot, user, answers, timeSpentPe
   const startedAt = options.timing?.startedAt || (/* @__PURE__ */ new Date()).toISOString();
   const submittedAt = options.timing?.submittedAt || (/* @__PURE__ */ new Date()).toISOString();
   const elapsed = Math.round((Date.parse(submittedAt) - Date.parse(startedAt)) / 1e3);
-  const hasWindow = !!(options.timing?.startedAt && options.timing?.submittedAt) && Number.isFinite(elapsed) && elapsed >= 0;
-  const timeSpentSeconds = !hasWindow ? totalTimeSpentSeconds : totalTimeSpentSeconds > 0 ? Math.min(totalTimeSpentSeconds, elapsed) : elapsed;
+  const timeSpentSeconds = options.timing?.startedAt && options.timing?.submittedAt && Number.isFinite(elapsed) && elapsed >= 0 ? elapsed : totalTimeSpentSeconds;
   const docId = options.attemptId || buildAttemptId(user.uid, exam.id, attemptNum);
   const mostTimeSpentQuestion = maxTimeQuestionObj && maxTimeSecs > 0 ? maxTimeQuestionObj : void 0;
   const mostTimeSpentTopic = mostTimeSpentQuestion?.topic || exam.subject || "General";

@@ -511,10 +511,7 @@ export default function ResultsScreen() {
       ? (report as any).unansweredCount
       : Math.max(0, totalQuestions - (correctCount + wrongCount));
 
-  // Time on the questions themselves; older reports stored start-to-submit, gaps included.
-  const activeSecs = (report.detailedAnalysis || []).reduce((sum, q) => sum + (Number(q.timeSpentSeconds) || 0), 0);
-  const storedSecs = Math.max(0, report.timeSpentSeconds || 0);
-  const totalSecs = activeSecs > 0 && storedSecs > 0 ? Math.min(storedSecs, activeSecs) : storedSecs || activeSecs;
+  const totalSecs = Math.max(0, report.timeSpentSeconds || 0);
   const mins = Math.floor(totalSecs / 60);
   const secs = totalSecs % 60;
   const totalTimeDisplay = mins > 0 ? `${mins} min${secs > 0 ? ` ${secs}s` : ""}` : `${secs}s`;

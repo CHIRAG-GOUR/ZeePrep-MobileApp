@@ -189,10 +189,7 @@ export function StudentResultDetailPage() {
   const correctCount = unified?.correctAnswers ?? questionsBreakdown.filter((q) => q.isCorrect).length;
   const incorrectCount = unified?.incorrectAnswers ?? questionsBreakdown.filter((q) => !q.isCorrect && q.userAnswer !== "Unanswered").length;
   const skippedCount = unified?.unattempted ?? questionsBreakdown.filter((q) => q.userAnswer === "Unanswered").length;
-  // Time on the questions themselves; older reports stored start-to-submit, gaps included.
-  const storedSecs = Math.max(0, Math.round(Number(unified?.timeSpentSeconds) || 0));
-  const activeSecs = questionsBreakdown.reduce((sum, q) => sum + (Number(q.timeSpentSeconds) || 0), 0);
-  const totalTimeSpent = activeSecs > 0 && storedSecs > 0 ? Math.min(storedSecs, activeSecs) : storedSecs || activeSecs;
+  const totalTimeSpent = Math.max(0, Math.round(Number(unified?.timeSpentSeconds) || 0));
   const topicSplit = splitTopics(questionsBreakdown);
   const weakTopics = unified?.weakTopics?.length ? unified.weakTopics : topicSplit.weak;
   const strongTopics = unified?.strongTopics?.length ? unified.strongTopics : topicSplit.strong;

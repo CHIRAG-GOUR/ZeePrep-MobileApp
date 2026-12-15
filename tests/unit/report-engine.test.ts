@@ -85,20 +85,15 @@ describe("calculateExamReport", () => {
     expect(report.timeSpentSeconds).toBe(10);
   });
 
-  it("counts time spent on questions, not the gap while the student was away", () => {
+  it("measures time taken from exam start to submission", () => {
     const { report, attempt } = calculateExamReport(baseExam, questions, user, {}, { a: 5 }, 1, {
       timing: { startedAt: "2026-01-01T10:00:00.000Z", submittedAt: "2026-01-01T10:12:30.000Z" },
     });
-    expect(report.timeSpentSeconds).toBe(5);
+    expect(report.timeSpentSeconds).toBe(750);
     expect(attempt.startedAt).toBe("2026-01-01T10:00:00.000Z");
     expect(report.unattempted).toBe(4);
   });
 
-  it("caps client time at the server window and falls back to it without a tally", () => {
-    const timing = { startedAt: "2026-01-01T10:00:00.000Z", submittedAt: "2026-01-01T10:12:30.000Z" };
-    expect(calculateExamReport(baseExam, questions, user, {}, { a: 9999 }, 1, { timing }).report.timeSpentSeconds).toBe(750);
-    expect(calculateExamReport(baseExam, questions, user, {}, {}, 1, { timing }).report.timeSpentSeconds).toBe(750);
-  });
 
   it("applies passingPercentage when set", () => {
     const exam = { ...baseExam, passingPercentage: 60 } as Exam;

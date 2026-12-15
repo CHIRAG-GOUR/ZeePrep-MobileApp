@@ -189,16 +189,15 @@ export function calculateExamReport(
 
   const accuracy = Math.round((correctCount / Math.max(1, correctCount + wrongCount)) * 100);
 
-  // Time taken = time actually spent on the questions (client tally), so a student who
-  // leaves and resumes is not charged for the gap. The server's start-to-submit window
-  // caps it (a client cannot claim more) and is the fallback when no tally was sent.
+  // Time taken = from exam start to submission (server clock), matching the countdown the
+  // student sees; a resumed attempt keeps its original start. The per-question tally
+  // (client-measured) is the fallback and is kept for question-level analysis.
   const startedAt = options.timing?.startedAt || new Date().toISOString();
   const submittedAt = options.timing?.submittedAt || new Date().toISOString();
   const elapsed = Math.round((Date.parse(submittedAt) - Date.parse(startedAt)) / 1000);
-  const hasWindow = !!(options.timing?.startedAt && options.timing?.submittedAt) && Number.isFinite(elapsed) && elapsed >= 0;
-  const timeSpentSeconds = !hasWindow
-    ? totalTimeSpentSeconds
-    : totalTimeSpentSeconds > 0 ? Math.min(totalTimeSpentSeconds, elapsed) : elapsed;
+  const timeSpentSeconds = options.timing?.startedAt && options.timing?.submittedAt && Number.isFinite(elapsed) && elapsed >= 0
+    ? elapsed
+    : totalTimeSpentSeconds;
 
   const docId = options.attemptId || buildAttemptId(user.uid, exam.id, attemptNum);
 
