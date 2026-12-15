@@ -803,6 +803,19 @@ export default function ExamEngineScreen() {
                   >
                     <Text style={styles.cbtBtnTextDark}>CLEAR</Text>
                   </AnimatedPressable>
+
+                  <AnimatedPressable
+                    style={[styles.cbtBtn, styles.cbtPaletteBtn, styles.gridBtn2x2]}
+                    containerStyle={styles.gridCell2x2}
+                    onPress={() => setMobilePaletteVisible(true)}
+                    scaleTo={0.96}
+                    accessibilityLabel="Open question palette"
+                  >
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                      <Grid size={14} color={C.primary} />
+                      <Text style={[styles.cbtBtnTextDark, { color: C.primary }]}>PALETTE</Text>
+                    </View>
+                  </AnimatedPressable>
                 </View>
 
                 {/* Row 2 of 2x2 Parallel Grid */}
@@ -828,7 +841,7 @@ export default function ExamEngineScreen() {
               </View>
             )}
 
-            {/* Bottom Nav Row: Back, Palette (phones), Next, Submit — equal widths */}
+            {/* Bottom Nav Row: Back, Next, Submit — equal widths */}
             <View style={styles.ntaButtonRowBottom}>
               <AnimatedPressable
                 style={[styles.cbtNavBtn, currentQuestionIndex === 0 && { opacity: 0.5 }]}
@@ -842,18 +855,6 @@ export default function ExamEngineScreen() {
                 <Text style={styles.cbtNavBtnText}>BACK</Text>
               </AnimatedPressable>
 
-              {!isDesktopWeb && (
-                <AnimatedPressable
-                  style={[styles.cbtNavBtn, styles.cbtPaletteBtn]}
-                  containerStyle={styles.navCell}
-                  onPress={() => setMobilePaletteVisible(true)}
-                  scaleTo={0.95}
-                  accessibilityLabel="Open question palette"
-                >
-                  <Grid size={14} color={C.primary} />
-                  <Text style={[styles.cbtNavBtnText, { color: C.primary }]}>PALETTE</Text>
-                </AnimatedPressable>
-              )}
 
               <AnimatedPressable
                 style={[styles.cbtNavBtn, currentQuestionIndex === questions.length - 1 && { opacity: 0.5 }]}
@@ -1163,7 +1164,7 @@ const styles = StyleSheet.create({
     backgroundColor: C.white,
   },
   saveStatusText: {
-    fontSize: 12,
+    fontSize: 13.5,
     fontWeight: "700",
     color: C.slate300,
     marginLeft: "auto",
@@ -1219,13 +1220,14 @@ const styles = StyleSheet.create({
   ntaHeaderMobile: {
     flexDirection: "column",
     alignItems: "stretch",
-    gap: 8,
+    gap: 12,
+    paddingBottom: 16,
   },
   examTitleMobile: {
-    fontSize: 15,
+    fontSize: 19,
     fontWeight: "800",
     color: C.white,
-    lineHeight: 20,
+    lineHeight: 25,
   },
   exitBtn: {
     flexDirection: "row",
@@ -1234,12 +1236,12 @@ const styles = StyleSheet.create({
     backgroundColor: C.slate800,
     borderWidth: 1,
     borderColor: C.slate600,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: 8,
   },
   exitBtnText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: "800",
     color: C.white,
   },
@@ -1365,6 +1367,7 @@ const styles = StyleSheet.create({
   },
   questionScrollContent: {
     padding: 24,
+    paddingTop: 32,
   },
   qSubHeader: {
     flexDirection: "row",
@@ -1381,7 +1384,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   qNumberLabel: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: "900",
     color: C.slate900,
   },
@@ -1420,10 +1423,10 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   qStatementText: {
-    fontSize: 15.5,
+    fontSize: 17,
     fontWeight: "600",
     color: C.slate900,
-    lineHeight: 25,
+    lineHeight: 27,
   },
   qImage: {
     width: "100%",
@@ -1568,6 +1571,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   cbtPaletteBtn: {
+    backgroundColor: C.white,
     borderColor: C.primary,
     borderWidth: 1.5,
   },
