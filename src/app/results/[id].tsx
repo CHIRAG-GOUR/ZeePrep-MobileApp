@@ -510,17 +510,14 @@ export default function ResultsScreen() {
     (report as any).unansweredCount !== undefined
       ? (report as any).unansweredCount
       : Math.max(0, totalQuestions - (correctCount + wrongCount));
-  const attemptedCount = correctCount + wrongCount;
 
-  const totalSecs = Math.max(0, report.timeSpentSeconds || 0);
+  // Time on the questions themselves; older reports stored start-to-submit, gaps included.
+  const activeSecs = (report.detailedAnalysis || []).reduce((sum, q) => sum + (Number(q.timeSpentSeconds) || 0), 0);
+  const storedSecs = Math.max(0, report.timeSpentSeconds || 0);
+  const totalSecs = activeSecs > 0 && storedSecs > 0 ? Math.min(storedSecs, activeSecs) : storedSecs || activeSecs;
   const mins = Math.floor(totalSecs / 60);
   const secs = totalSecs % 60;
   const totalTimeDisplay = mins > 0 ? `${mins} min${secs > 0 ? ` ${secs}s` : ""}` : `${secs}s`;
-
-  const avgSecsPerQ = totalQuestions > 0 ? Math.round(totalSecs / totalQuestions) : 0;
-  const avgMins = Math.floor(avgSecsPerQ / 60);
-  const avgSecs = avgSecsPerQ % 60;
-  const avgTimeDisplay = avgMins > 0 ? `${avgMins}m ${avgSecs}s` : `${avgSecs}s`;
 
   // Performance Rating calculation
   const percentage = report.percentage || 0;
@@ -973,17 +970,6 @@ export default function ResultsScreen() {
               </View>
             </View>
 
-            {/* Board Preparation Forecast (student-facing) */}
-            <BoardForecastCard
-              variant="student"
-              snapshot={forecastSnap}
-              profile={forecastProfile}
-              record={forecastRecord}
-              loading={forecastLoading}
-              isDesktopWeb={isDesktopWeb}
-              width={forecastWidth}
-            />
-
             {/* Evidence-Based Actionable AI Feedback */}
             <AiReviewPointers
               pointers={reportPointers}
@@ -991,104 +977,31 @@ export default function ResultsScreen() {
               isDesktopWeb={isDesktopWeb}
             />
 
-            {/* 2. Question Summary Table */}
-            <View style={styles.cardSection}>
-              <Text style={styles.cardSectionTitle}>QUESTION SUMMARY</Text>
-              <View style={styles.summaryTable}>
-                <View style={styles.tableRow}>
-                  <Text style={styles.tableLabel}>Total Questions</Text>
-                  <Text style={styles.tableValue}>{totalQuestions}</Text>
-                </View>
-                <View style={styles.tableDivider} />
-                <View style={styles.tableRow}>
-                  <Text style={styles.tableLabel}>Attempted</Text>
-                  <Text style={styles.tableValue}>{attemptedCount}</Text>
-                </View>
-                <View style={styles.tableDivider} />
-                <View style={styles.tableRow}>
-                  <View style={styles.labelWithDot}>
-                    <View style={[styles.dot, { backgroundColor: C.emerald500 }]} />
-                    <Text style={styles.tableLabel}>Correct</Text>
-                  </View>
-                  <Text style={[styles.tableValue, { color: C.emerald600, fontWeight: "800" }]}>
-                    {correctCount}
-                  </Text>
-                </View>
-                <View style={styles.tableDivider} />
-                <View style={styles.tableRow}>
-                  <View style={styles.labelWithDot}>
-                    <View style={[styles.dot, { backgroundColor: C.red500 }]} />
-                    <Text style={styles.tableLabel}>Wrong</Text>
-                  </View>
-                  <Text style={[styles.tableValue, { color: C.red600, fontWeight: "800" }]}>
-                    {wrongCount}
-                  </Text>
-                </View>
-                <View style={styles.tableDivider} />
-                <View style={styles.tableRow}>
-                  <View style={styles.labelWithDot}>
-                    <View style={[styles.dot, { backgroundColor: C.inkMuted }]} />
-                    <Text style={styles.tableLabel}>Unanswered</Text>
-                  </View>
-                  <Text style={[styles.tableValue, { color: C.slate500 }]}>
-                    {unansweredCount}
-                  </Text>
-                </View>
+            {/* At a glance: one row instead of a table and a separate time section */}
+            <View style={styles.glanceRow}>
+              <View style={[styles.glanceCell, { backgroundColor: C.emerald50 }]}>
+                <Text style={[styles.glanceNum, { color: C.emerald600 }]}>{correctCount}</Text>
+                <Text style={styles.glanceLbl}>Correct</Text>
               </View>
-            </View>
-
-            {/* 3. Time Analysis */}
-            <View style={styles.cardSection}>
-              <Text style={styles.cardSectionTitle}>TIME ANALYSIS</Text>
-              <View style={styles.timeSummaryGrid}>
-                <View style={styles.timeSummaryBox}>
-                  <Clock size={16} color={C.indigo500} />
-                  <Text style={styles.timeSummaryVal}>{totalTimeDisplay}</Text>
-                  <Text style={styles.timeSummaryLbl}>Total Time</Text>
-                </View>
-                <View style={styles.timeSummaryBox}>
-                  <Target size={16} color={C.indigo500} />
-                  <Text style={styles.timeSummaryVal}>{avgTimeDisplay}</Text>
-                  <Text style={styles.timeSummaryLbl}>Avg / Question</Text>
-                </View>
+              <View style={[styles.glanceCell, { backgroundColor: C.red50 }]}>
+                <Text style={[styles.glanceNum, { color: C.red600 }]}>{wrongCount}</Text>
+                <Text style={styles.glanceLbl}>Wrong</Text>
               </View>
-              {report.mostTimeSpentTopic ? (
-                <View style={styles.mostTimeSpentCard}>
-                  <Text style={styles.mostTimeSpentLabel}>Most Time Spent On</Text>
-                  <Text style={styles.mostTimeSpentValue}>{report.mostTimeSpentTopic}</Text>
-                </View>
-              ) : null}
-            </View>
-
-            {/* 4. Your Weak Topics */}
-            <View style={styles.cardSection}>
-              <Text style={styles.cardSectionTitle}>YOUR WEAK TOPICS</Text>
-              {weakTopicsData.length > 0 ? (
-                <View style={styles.weakTopicsList}>
-                  {weakTopicsData.map((wt, idx) => (
-                    <View key={idx} style={styles.weakTopicItem}>
-                      <View style={styles.weakTopicHeaderRow}>
-                        <Text style={styles.weakTopicName}>• {wt.topic}</Text>
-                        <Text style={styles.weakTopicAccBadge}>{wt.accuracy}% Accuracy</Text>
-                      </View>
-                    </View>
-                  ))}
-                </View>
-              ) : (
-                <View style={styles.masteryCard}>
-                  <CheckCircle2 size={20} color={C.emerald500} />
-                  <Text style={styles.masteryText}>
-                    Great job! No weak topics identified on this test.
-                  </Text>
-                </View>
-              )}
+              <View style={[styles.glanceCell, { backgroundColor: C.slate100 }]}>
+                <Text style={[styles.glanceNum, { color: C.slate600 }]}>{unansweredCount}</Text>
+                <Text style={styles.glanceLbl}>Skipped</Text>
+              </View>
+              <View style={[styles.glanceCell, { backgroundColor: C.indigo50 }]}>
+                <Text style={[styles.glanceNum, { color: C.indigo600, fontSize: 15 }]} numberOfLines={1} adjustsFontSizeToFit>{totalTimeDisplay}</Text>
+                <Text style={styles.glanceLbl}>Time taken</Text>
+              </View>
             </View>
 
             {/* 4.5. Specific Math Problem Types & Formulas Struggled With */}
             {wrongCount + unansweredCount > 0 && (
               <View style={styles.cardSection}>
                 <View style={styles.sectionHeaderRow}>
-                  <Text style={styles.cardSectionTitle}>PROBLEM TYPES & FORMULAS STRUGGLED WITH</Text>
+                  <Text style={styles.cardSectionTitle}>WHERE YOU LOST MARKS</Text>
                   <View style={styles.aiPillBadge}>
                     <BrainCircuit size={13} color={C.primary} />
                     <Text style={styles.aiPillBadgeText}>AI Diagnostic</Text>
@@ -1099,7 +1012,7 @@ export default function ResultsScreen() {
                   {(() => {
                     const allQs = report?.detailedAnalysis || [];
                     const missed = allQs.filter((q) => !q.isCorrect);
-                    return missed.slice(0, 6).map((q, idx) => {
+                    return missed.slice(0, 3).map((q, idx) => {
                       const origIdx = allQs.findIndex((item) => item === q);
                       const isUnans = !q.studentAnswer || String(q.studentAnswer).trim() === "";
                       const diag = deriveAcademicProblemDiagnosis(
@@ -1140,7 +1053,7 @@ export default function ResultsScreen() {
 
             {/* 5. Improve Your Weak Topics (Suggested Resources) */}
             <View style={styles.cardSection}>
-              <Text style={styles.cardSectionTitle}>IMPROVE YOUR WEAK TOPICS</Text>
+              <Text style={styles.cardSectionTitle}>TOPICS TO PRACTISE</Text>
               {weakTopicsData.length > 0 ? (
                 weakTopicsData.map((wt, wtIdx) => (
                   <View key={wtIdx} style={styles.resourceTopicGroup}>
@@ -1222,9 +1135,23 @@ export default function ResultsScreen() {
                   </View>
                 ))
               ) : (
-                <Text style={styles.allSetText}>You're all set! Review completed topics in your library.</Text>
+                <View style={styles.masteryCard}>
+                  <CheckCircle2 size={20} color={C.emerald500} />
+                  <Text style={styles.masteryText}>Great job! No weak topics on this test.</Text>
+                </View>
               )}
             </View>
+
+            {/* Board Preparation Forecast (student-facing), after the actionable sections */}
+            <BoardForecastCard
+              variant="student"
+              snapshot={forecastSnap}
+              profile={forecastProfile}
+              record={forecastRecord}
+              loading={forecastLoading}
+              isDesktopWeb={isDesktopWeb}
+              width={forecastWidth}
+            />
 
             {/* 6. Question-by-Question Detailed Review (Student View) */}
             {renderQuestionAnalysisSection(false)}
@@ -1260,7 +1187,7 @@ export default function ResultsScreen() {
                 </View>
                 <View style={styles.studentMetaItem}>
                   <Text style={styles.studentMetaLabel}>Section</Text>
-                  <Text style={styles.studentMetaVal}>{report.section || "A"}</Text>
+                  <Text style={styles.studentMetaVal}>{report.section || "—"}</Text>
                 </View>
                 <View style={styles.studentMetaItem}>
                   <Text style={styles.studentMetaLabel}>Subject</Text>
@@ -1295,7 +1222,7 @@ export default function ResultsScreen() {
               <View style={styles.statCard}>
                 <Clock color={C.amber500} size={20} />
                 <Text style={styles.statVal}>{totalTimeDisplay}</Text>
-                <Text style={styles.statLbl}>Total Time</Text>
+                <Text style={styles.statLbl}>Time Taken</Text>
               </View>
             </View>
 
@@ -1315,20 +1242,9 @@ export default function ResultsScreen() {
               </View>
               <View style={[styles.countBadge, { backgroundColor: C.slate100 }]}>
                 <Text style={[styles.countNumber, { color: C.slate500 }]}>{unansweredCount}</Text>
-                <Text style={styles.countLabel}>Unanswered</Text>
+                <Text style={styles.countLabel}>Skipped</Text>
               </View>
             </View>
-
-            {/* Board Preparation Forecast (faculty diagnostics) */}
-            <BoardForecastCard
-              variant="teacher"
-              snapshot={forecastSnap}
-              profile={forecastProfile}
-              record={forecastRecord}
-              loading={forecastLoading}
-              isDesktopWeb={isDesktopWeb}
-              width={forecastWidth}
-            />
 
             {/* Evidence-Based Actionable AI Feedback */}
             <AiReviewPointers
@@ -1338,7 +1254,7 @@ export default function ResultsScreen() {
             />
 
             {/* 1. Overall Teacher Remarks & Observations */}
-            <Text style={styles.sectionTitle}>Teacher Remarks & Academic Observations</Text>
+            <Text style={styles.sectionTitle}>Your Remarks for the Student</Text>
             <View style={styles.remarksCard}>
               <View style={styles.remarksHeaderRow}>
                 <MessageSquare size={16} color={C.primary} />
@@ -1361,7 +1277,7 @@ export default function ResultsScreen() {
             {/* 3. Topic-Specific Teacher Remarks */}
             {weakTopicsData.length > 0 && (
               <View style={{ marginTop: 8 }}>
-                <Text style={styles.sectionTitle}>Topic-Specific Remedial Notes</Text>
+                <Text style={styles.sectionTitle}>Weak Topics: Advice per Topic</Text>
                 {weakTopicsData.map((wt, idx) => (
                   <View key={idx} style={styles.topicRemarkCard}>
                     <View style={styles.topicRemarkHeader}>
@@ -1429,6 +1345,17 @@ export default function ResultsScreen() {
               )}
             </View>
 
+            {/* Board Preparation Forecast (faculty diagnostics) */}
+            <BoardForecastCard
+              variant="teacher"
+              snapshot={forecastSnap}
+              profile={forecastProfile}
+              record={forecastRecord}
+              loading={forecastLoading}
+              isDesktopWeb={isDesktopWeb}
+              width={forecastWidth}
+            />
+
             {/* Complete Itemized Question Analysis (Shown AFTER AI and Teacher Remarks) */}
             {renderQuestionAnalysisSection(true)}
           </View>
@@ -1456,6 +1383,28 @@ export default function ResultsScreen() {
 }
 
 const styles = StyleSheet.create({
+  glanceRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 16,
+  },
+  glanceCell: {
+    flex: 1,
+    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 4,
+    alignItems: "center",
+    gap: 2,
+  },
+  glanceNum: {
+    fontSize: 20,
+    fontWeight: "900",
+  },
+  glanceLbl: {
+    fontSize: 11.5,
+    fontWeight: "700",
+    color: C.slate600,
+  },
   container: {
     flex: 1,
     backgroundColor: C.canvas,

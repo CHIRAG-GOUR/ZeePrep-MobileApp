@@ -189,14 +189,16 @@ export function calculateExamReport(
 
   const accuracy = Math.round((correctCount / Math.max(1, correctCount + wrongCount)) * 100);
 
-  // Elapsed wall-clock time is authoritative when both timestamps are known; the
-  // per-question tally (client-measured) is kept for question-level analysis.
+  // Time taken = time actually spent on the questions (client tally), so a student who
+  // leaves and resumes is not charged for the gap. The server's start-to-submit window
+  // caps it (a client cannot claim more) and is the fallback when no tally was sent.
   const startedAt = options.timing?.startedAt || new Date().toISOString();
   const submittedAt = options.timing?.submittedAt || new Date().toISOString();
   const elapsed = Math.round((Date.parse(submittedAt) - Date.parse(startedAt)) / 1000);
-  const timeSpentSeconds = options.timing?.startedAt && options.timing?.submittedAt && Number.isFinite(elapsed) && elapsed >= 0
-    ? elapsed
-    : totalTimeSpentSeconds;
+  const hasWindow = !!(options.timing?.startedAt && options.timing?.submittedAt) && Number.isFinite(elapsed) && elapsed >= 0;
+  const timeSpentSeconds = !hasWindow
+    ? totalTimeSpentSeconds
+    : totalTimeSpentSeconds > 0 ? Math.min(totalTimeSpentSeconds, elapsed) : elapsed;
 
   const docId = options.attemptId || buildAttemptId(user.uid, exam.id, attemptNum);
 
